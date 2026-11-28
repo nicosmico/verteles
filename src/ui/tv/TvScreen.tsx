@@ -4,15 +4,23 @@ import { createTuner, type TunerClock, type TunerState } from '../../domain/play
 import { zapIndex } from '../../domain/playback/zap';
 import type { Channel } from '../../domain/playlist/channel';
 import type { Storage } from '../../platform/types';
+import { createControlsVisibility } from '../input/controlsVisibility';
+import { createFullscreen } from '../input/fullscreen';
+import { initialInputMode, inputMode, swipeDirection, type InputEvent } from '../input/inputMode';
 import { createExitGuard } from '../shell/exitGuard';
 import type { KeyBus } from '../shell/keyBus';
 import { ChannelBanner } from './ChannelBanner';
 import { createBannerVisibility } from './bannerVisibility';
+import { Controls, PortraitZap } from './Controls';
+import { UpDownArrows } from './icons';
 import styles from './TvScreen.module.css';
 
 const SOURCE_TIMEOUT_MS = 8000;
 const BANNER_MS = 4000;
 const EXIT_WINDOW_MS = 2000;
+const CONTROLS_IDLE_MS = 3000;
+/** A touch that moves less than this (CSS px) is a tap, not the start of a swipe. */
+const TAP_SLOP_PX = 12;
 const LAST_CHANNEL = 'lastChannel';
 
 const clock: TunerClock = {
@@ -41,8 +49,10 @@ interface Props {
 }
 
 /**
- * Ver TV: the Channel full screen, Zapping with CH± / ▲▼, and the Banner de
- * canal. Opens on the last Channel watched, or Channel 1.
+ * Ver TV: the Channel full screen, Zapping, and the Banner de canal. Opens on
+ * the last Channel watched, or Channel 1. It adapts to how it is being used
+ * (ADR-0012): remote and keyboard get key help, a mouse gets a bar of controls,
+ * a finger taps the video for them or swipes it to zap.
  */
 export function TvScreen(props: Props) {
   let container!: HTMLDivElement;
@@ -104,8 +114,57 @@ export function TvScreen(props: Props) {
   };
   onCleanup(() => clearTimeout(hidePrompt));
 
+  // How it is being used: decided by the last event (the pure rule is in input/inputMode.ts).
+  const [mode, setMode] = createSignal(
+    initialInputMode({ platform: platform.name, coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false }),
+  );
+  const [controlsVisible, setControlsVisible] = createSignal(false);
+  const controls = createControlsVisibility({ clock, idleMs: CONTROLS_IDLE_MS, onChange: setControlsVisible });
+  const fullscreen = createFullscreen();
+  const noteInput = (event: InputEvent) => setMode(inputMode(event, platform.name));
+  onCleanup(() => controls.hide());
+
+  // A TV's remote may also move a pointer (air-mouse): only where the platform takes pointer input do we listen.
+  if (platform.pointerInput) {
+    let lastX = NaN;
+    let lastY = NaN;
+    const onPointerMove = (event: PointerEvent) => {
+      // Touch has its own events. A repeated position is the browser re-running hover after a layout change.
+      if (event.pointerType !== 'mouse' || (event.clientX === lastX && event.clientY === lastY)) return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      noteInput('pointer-move');
+      controls.show();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') noteInput('touch');
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    onCleanup(() => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+    });
+  }
+
+  // Taps and swipes over the video. Only the coordinates of the touch are read, never layout.
+  let touchStart: { id: number; x: number; y: number } | null = null;
+  const onVideoDown = (event: PointerEvent) => {
+    if (event.pointerType !== 'mouse') touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  };
+  const onVideoUp = (event: PointerEvent) => {
+    if (!touchStart || touchStart.id !== event.pointerId) return;
+    const drag = { dx: event.clientX - touchStart.x, dy: event.clientY - touchStart.y };
+    touchStart = null;
+    const swipe = swipeDirection(drag);
+    if (swipe) zap(swipe === 'up' ? 1 : -1);
+    else if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) controls.toggle();
+  };
+
   onCleanup(
     props.keys.listen(({ key }) => {
+      noteInput('key');
+      controls.hide();
       if (key === 'ChannelUp' || key === 'Up') zap(1);
       else if (key === 'ChannelDown' || key === 'Down') zap(-1);
       else if (key === 'Ok') banner.show();
@@ -114,8 +173,15 @@ export function TvScreen(props: Props) {
   );
 
   return (
-    <section class={styles.screen} data-testid="tv">
-      <div ref={container} class={styles.video} />
+    <section class={styles.screen} data-testid="tv" data-input={mode()} data-controls={controlsVisible() ? 'shown' : 'hidden'}>
+      <div
+        ref={container}
+        class={styles.video}
+        data-testid="video"
+        onPointerDown={onVideoDown}
+        onPointerUp={onVideoUp}
+        onPointerCancel={() => (touchStart = null)}
+      />
       <Show when={state()}>
         {(current) => (
           <>
@@ -133,35 +199,30 @@ export function TvScreen(props: Props) {
           </>
         )}
       </Show>
-      {/* A TV has only its remote: it gets the key help; on the web, buttons until ticket 04's controls. */}
-      <Show
-        when={platform.pointerInput}
-        fallback={
-          <div
-            class={styles.pill}
-            classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() }}
-            data-testid="key-help"
-          >
-            <span class={styles.keyHint}>
-              <UpDownArrows />
-              Cambiar canal
-            </span>
-            <span class={styles.keyHint}>
-              <kbd class={styles.key}>OK</kbd>
-              Ver canal
-            </span>
-          </div>
-        }
-      >
-        <div class={styles.zapButtons}>
-          <button type="button" tabIndex={-1} aria-label="Canal anterior" onClick={() => zap(-1)}>
-            <Arrow down />
-            Anterior
-          </button>
-          <button type="button" tabIndex={-1} aria-label="Canal siguiente" onClick={() => zap(1)}>
-            <Arrow />
-            Siguiente
-          </button>
+      {/* Remote and keyboard: no buttons, the key help. Pointer and touch: buttons, and no help for keys. */}
+      <Show when={platform.pointerInput}>
+        <Controls
+          visible={controlsVisible()}
+          onPrevious={() => zap(-1)}
+          onNext={() => zap(1)}
+          fullscreen={fullscreen}
+        />
+        <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
+      </Show>
+      <Show when={mode() === 'remote'}>
+        <div
+          class={styles.pill}
+          classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() }}
+          data-testid="key-help"
+        >
+          <span class={styles.keyHint}>
+            <UpDownArrows />
+            Cambiar canal
+          </span>
+          <span class={styles.keyHint}>
+            <kbd class={styles.key}>OK</kbd>
+            Ver canal
+          </span>
         </div>
       </Show>
       <div role="status" class={styles.pill} classList={{ [styles.hidden as string]: !exitPrompt() }}>
@@ -190,22 +251,5 @@ function UnavailableCard(props: { sources: number }) {
         Prueba con otro canal.
       </p>
     </div>
-  );
-}
-
-/** Drawn, not typed: the fonts carry no ▲ or ▼. */
-function Arrow(props: { down?: boolean }) {
-  return (
-    <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" class={styles.arrow}>
-      <path d={props.down ? 'M2 3h16L10 14z' : 'M2 13h16L10 2z'} fill="currentColor" />
-    </svg>
-  );
-}
-
-function UpDownArrows() {
-  return (
-    <svg width="18" height="28" viewBox="0 0 18 28" aria-hidden="true" class={styles.arrow}>
-      <path d="M1 12h16L9 1z M1 16h16L9 27z" fill="currentColor" />
-    </svg>
   );
 }
