@@ -94,9 +94,9 @@
 [data-orientation='portrait'] .bar {
   left: auto;
   right: var(--space-2);
-  /* Bottom edge of the 405 px tall video, less the margin. */
+  /* Bottom edge of the video, less the margin. */
   bottom: auto;
-  top: calc(405px - 88px - var(--space-2));
+  top: calc(var(--portrait-video-h) - var(--portrait-tap) - var(--space-2));
   padding: 0;
   background: none;
   box-shadow: none;
@@ -107,11 +107,10 @@
   transform: translateY(16px);
 }
 
-/* 88 canvas px is 48 CSS px on a 390 px wide phone. */
 [data-orientation='portrait'] .bar button,
 [data-input='touch'][data-orientation='portrait'] .bar button {
-  width: 88px;
-  height: 88px;
+  width: var(--portrait-tap);
+  height: var(--portrait-tap);
   border-radius: 24px;
   background: rgba(28, 40, 50, 0.9);
 }
@@ -126,8 +125,7 @@
   position: absolute;
   left: var(--space-4);
   right: var(--space-4);
-  /* Under the Banner card (its top, its height and a margin). */
-  top: 657px;
+  top: var(--portrait-zap-top);
   display: flex;
   gap: var(--space-2);
 }

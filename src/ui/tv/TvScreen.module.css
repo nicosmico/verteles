@@ -151,18 +151,19 @@
   flex-shrink: 0;
 }
 
-/* Phone held upright: the video is the top 16:9 (720 × 405), and what sits over it is centred there. */
+/* Phone held upright: the video is the top 16:9 (--portrait-video-h), and what sits over it is centred there. */
 [data-orientation='portrait'] .video {
   bottom: auto;
-  height: 405px;
+  height: var(--portrait-video-h);
 }
 
 [data-orientation='portrait'] .dots {
-  top: 202px;
+  top: calc(var(--portrait-video-h) / 2);
 }
 
 [data-orientation='portrait'] .card {
-  top: 190px;
+  /* A little above the middle, clear of the full screen button. */
+  top: calc(var(--portrait-video-h) / 2 - var(--space-2));
   width: auto;
   left: var(--space-4);
   right: var(--space-4);

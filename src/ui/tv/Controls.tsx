@@ -17,6 +17,7 @@ interface Props {
  * its Anterior/Siguiente buttons under the video, so here only full screen stays.
  */
 export function Controls(props: Props) {
+  const fullscreenLabel = () => (props.fullscreen.active() ? 'Salir de pantalla completa' : 'Pantalla completa');
   return (
     <div class={styles.bar} classList={{ [styles.hidden as string]: !props.visible }} data-testid="controls">
       <div class={styles.zap}>
@@ -31,8 +32,8 @@ export function Controls(props: Props) {
         <button
           type="button"
           tabIndex={-1}
-          aria-label={props.fullscreen.active() ? 'Salir de pantalla completa' : 'Pantalla completa'}
-          title={props.fullscreen.active() ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          aria-label={fullscreenLabel()}
+          title={fullscreenLabel()}
           onClick={props.fullscreen.toggle}
         >
           <FullscreenIcon exit={props.fullscreen.active()} />
