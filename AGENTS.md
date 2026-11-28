@@ -36,5 +36,6 @@ Elige el modelo según la complejidad de la tarea delegada: **Sonnet** (esfuerzo
 
 ## Convenciones
 
+- **Habla con el usuario siempre en español**: mensajes, resúmenes, preguntas y descripciones de PR. Sin excepciones, aunque el contexto técnico esté en inglés.
 - Docs en español. Código, identificadores y commits en inglés.
 - Commits con Conventional Commits: `<tipo>(<ámbito>): <descripción>`.
