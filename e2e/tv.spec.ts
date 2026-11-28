@@ -79,11 +79,40 @@ test('the app reopens on the last Channel tuned', async ({ page }) => {
   await expect(channel(page)).toHaveText('1 24 horas');
   await page.keyboard.press('PageUp');
   await expect(channel(page)).toHaveText('2 Radio ADN');
-  await expect.poll(() => storedLastChannel(page)).toBe('radio adn [cl]');
+  await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: 'radio adn [cl]' });
 
   await page.reload();
 
   await expect(channel(page)).toHaveText('2 Radio ADN');
+});
+
+test('reopening tunes the last Channel before the saved Lista is read, and Zapping continues from it', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(channel(page)).toHaveText('1 24 horas');
+  await page.keyboard.press('PageUp');
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: 'radio adn [cl]' });
+
+  // On the next launch, reading the saved Lista takes 3 s.
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+      const request = get.call(this, key);
+      if (typeof key !== 'string' || !key.startsWith('playlist:')) return request;
+      let handler: ((event: Event) => void) | null = null;
+      request.addEventListener('success', (event) => setTimeout(() => handler?.call(request, event), 3000));
+      Object.defineProperty(request, 'onsuccess', { set: (next) => (handler = next), get: () => handler });
+      return request;
+    };
+  });
+  await page.reload();
+
+  await expect(channel(page)).toHaveText('2 Radio ADN', { timeout: 1500 });
+  // Once the Lista arrives, Zapping goes on from Channel 2.
+  await page.waitForTimeout(3000);
+  await page.keyboard.press('PageUp');
+  await expect(channel(page)).toHaveText('3 AGRICULTURA TV');
 });
 
 test('a slow startup never overrides a Channel the viewer already chose', async ({ page }) => {

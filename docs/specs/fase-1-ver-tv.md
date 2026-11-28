@@ -29,7 +29,7 @@ Las pantallas del spike desaparecen; Diagnóstico queda escondida tras la tecla 
 
 | Situación | Comportamiento |
 |---|---|
-| Apertura con Lista guardada | Sintoniza el último Canal (o el 1) al instante; actualiza la Lista en segundo plano. Si el Canal ya no existe en la Lista nueva, se queda en el actual hasta el próximo Zapping |
+| Apertura con Lista guardada | Sintoniza el último Canal (o el 1) al instante, sin esperar a leer la Lista (el último Canal se guarda completo, ticket 07); actualiza la Lista en segundo plano. Si el Canal ya no existe en la Lista nueva, se queda en el actual hasta el próximo Zapping |
 | Primera apertura | Pantalla "Cargando la Lista de Chile…" con el logo |
 | Sin internet y sin Lista guardada | "No pudimos cargar los canales" + **Reintentar** (con foco) |
 | Zapping | El Banner cambia en el mismo cuadro de la tecla; el video llega después |

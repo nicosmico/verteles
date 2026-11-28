@@ -13,7 +13,8 @@ export interface ListaSummary {
 interface Props {
   info: SystemInfo;
   lastKey: KeyPress | null;
-  lista: ListaSummary;
+  /** Null while the Lista is still loading (Ver TV may already be tuning the last Channel). */
+  lista: ListaSummary | null;
   /** Launch count, or null when the platform cannot persist. Undefined while loading. */
   launches: number | null | undefined;
   /** Navigation start to first interactive frame; null until measured. */
@@ -83,7 +84,9 @@ const ORIGINS: Record<ListaSummary['origin'], string> = {
   refreshed: 'copia guardada, actualizada',
 };
 
-function describeLista({ channels, origin }: ListaSummary): string {
+function describeLista(lista: ListaSummary | null): string {
+  if (!lista) return 'Cargando…';
+  const { channels, origin } = lista;
   const sources = channels.reduce((total, channel) => total + channel.sources.length, 0);
   return `${channels.length} Canales · ${sources} Fuentes · ${ORIGINS[origin]}`;
 }
