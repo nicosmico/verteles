@@ -1,0 +1,104 @@
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-8);
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--font-display, var(--font-family));
+  font-size: 120px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.wordmark span {
+  color: var(--color-accent);
+}
+
+.dots {
+  display: flex;
+  gap: 20px;
+}
+
+.dots span {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--color-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.message {
+  margin: 0;
+  font-size: 30px;
+  color: var(--color-text-muted);
+}
+
+.card {
+  max-width: 960px;
+  box-sizing: border-box;
+  padding: var(--space-8) 72px;
+  border-radius: 36px;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.retry {
+  margin-top: var(--space-2);
+  height: 80px;
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font: inherit;
+  font-size: 28px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.retry:focus {
+  outline: none;
+  box-shadow: 0 0 0 6px rgba(255, 166, 73, 0.35);
+}
+
+[data-orientation='portrait'] .wordmark {
+  font-size: 88px;
+}
+
+[data-orientation='portrait'] .card {
+  padding: var(--space-6) var(--space-4);
+}

@@ -1,11 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 
 const tizenIndex = pathToFileURL(`${process.cwd()}/dist-tizen/index.html`).href;
 
-// Keep these tests offline: Diagnóstico downloads the Lista de Chile on start.
+// Keep these tests offline: the Lista de Chile comes from the fixture, every other request fails.
+const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
 test.beforeEach(async ({ page }) => {
-  await page.route(/^https?:\/\//, (route) => route.fulfill({ status: 503 }));
+  await page.route(/^https?:\/\//, (route) =>
+    /raw\.githubusercontent\.com/.test(route.request().url())
+      ? route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } })
+      : route.fulfill({ status: 503 }),
+  );
 });
 
 test('the Tizen build boots from local files and identifies itself as Tizen', async ({ page }) => {
@@ -82,10 +88,6 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
 });
 
 test('on a TV, Reproducción shows no touch buttons: the remote changes Channels', async ({ page }) => {
-  const fixture = (await import('node:fs')).readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
-  await page.route(/raw\.githubusercontent\.com/, (route) =>
-    route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } }),
-  );
   await page.goto(tizenIndex);
   await page.evaluate(() => {
     const event = new KeyboardEvent('keydown', { bubbles: true });
