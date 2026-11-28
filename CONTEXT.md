@@ -66,6 +66,14 @@ _Avoid_: reproductor, player (para la pantalla)
 El aviso breve que aparece al sintonizar un Canal, con su Número, logo, nombre, Grupo y estado (*En vivo*, *Conectando…*). Desaparece solo a los 4 s; se queda mientras el Canal conecta o no está disponible.
 _Avoid_: OSD, info bar, playback bar
 
+**Forma de uso** (`InputMode`):
+Cómo se está usando la app ahora: `remote` (control remoto o teclado), `pointer` (mouse) o `touch` (dedo). Es la del último evento recibido; el televisor siempre está en `remote`. Cada forma de uso decide qué se ve (ayuda de teclas, barra de controles, botones sobre el video). Ver ADR-0012.
+_Avoid_: modo de entrada, dispositivo (para la forma de uso)
+
+**Controles** (`Controls`):
+Los botones sobre el video de las formas de uso *puntero* y *toque*: ▲▼ (Canal anterior/siguiente) y pantalla completa. Con el puntero aparecen al mover el mouse y se ocultan, con el cursor, tras 3 s quieto; con toque, al tocar el video. El control remoto no tiene Controles.
+_Avoid_: barra de reproducción, toolbar
+
 **Selector de canales** (`ChannelPicker`):
 El panel superpuesto que se abre con OK para elegir Canal, con una columna de Grupos y otra de Canales.
 _Avoid_: sidebar, lista de canales, guía
