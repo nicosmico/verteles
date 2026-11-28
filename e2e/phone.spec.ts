@@ -104,7 +104,9 @@ test('tapping the video shows the controls over it, and tapping again hides them
   await expect(fullscreen).toBeVisible();
   expect((await fullscreen.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 
-  await page.getByTestId('video').tap({ position: { x: 100, y: 60 } });
+  // Bottom left of the video: clear of the full screen button and of the sound pill (top right), which shows
+  // whenever the browser happens to block sound.
+  await page.getByTestId('video').tap({ position: { x: 60, y: 170 } });
   await expect(fullscreen).toBeHidden();
 });
 

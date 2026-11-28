@@ -18,6 +18,13 @@ export function createWebPlayer(container: HTMLElement): Player {
   let hls: Hls | null = null;
   let onEvent: ((event: PlayerEvent) => void) | null = null;
   let shownFrame = false;
+  let soundBlocked = false;
+  const blockedListeners = new Set<(blocked: boolean) => void>();
+  const setSoundBlocked = (blocked: boolean) => {
+    if (soundBlocked === blocked) return;
+    soundBlocked = blocked;
+    blockedListeners.forEach((listener) => listener(blocked));
+  };
 
   const emit = (event: PlayerEvent) => onEvent?.(event);
   video.addEventListener('playing', () => {
@@ -32,6 +39,7 @@ export function createWebPlayer(container: HTMLElement): Player {
       // Autoplay with sound needs a user gesture; muted playback is always allowed.
       if (error.name !== 'NotAllowedError') return;
       video.muted = true;
+      setSoundBlocked(true);
       void video.play().catch(() => {});
     });
 
@@ -74,8 +82,26 @@ export function createWebPlayer(container: HTMLElement): Player {
       }
     },
     stop,
+    onSoundBlockedChange(listener) {
+      blockedListeners.add(listener);
+      return () => blockedListeners.delete(listener);
+    },
+    setMuted(muted) {
+      video.muted = muted;
+      if (muted || !soundBlocked) return;
+      // Lifting the browser's block. Still refused (no user activation): stay silent and keep reporting it.
+      if (!video.paused) return setSoundBlocked(false);
+      video.play().then(
+        () => setSoundBlocked(false),
+        () => {
+          video.muted = true;
+          void video.play().catch(() => {});
+        },
+      );
+    },
     destroy() {
       stop();
+      blockedListeners.clear();
       hls?.destroy();
       hls = null;
       video.remove();

@@ -12,6 +12,7 @@ import type { KeyBus } from '../shell/keyBus';
 import { ChannelBanner } from './ChannelBanner';
 import { createBannerVisibility } from './bannerVisibility';
 import { Controls, PortraitZap } from './Controls';
+import { SoundPill } from './SoundPill';
 import { UpDownArrows } from './icons';
 import styles from './TvScreen.module.css';
 
@@ -59,6 +60,14 @@ export function TvScreen(props: Props) {
   const [state, setState] = createSignal<TunerState | null>(null);
   const [bannerVisible, setBannerVisible] = createSignal(true);
   const [exitPrompt, setExitPrompt] = createSignal(false);
+  // Sound: blocked by the browser's autoplay policy (the pill asks for a tap), or muted by the viewer (the bar's button).
+  const [soundBlocked, setSoundBlocked] = createSignal(false);
+  const [viewerMuted, setViewerMuted] = createSignal(false);
+  let setPlayerMuted: (muted: boolean) => void = () => {};
+  const setMuted = (muted: boolean) => {
+    setViewerMuted(muted);
+    setPlayerMuted(muted);
+  };
   const banner = createBannerVisibility({ clock, durationMs: BANNER_MS, onChange: setBannerVisible });
   let index = 0;
   let tune: (channel: Channel) => void = () => {};
@@ -81,6 +90,8 @@ export function TvScreen(props: Props) {
   onMount(() => {
     const player = platform.createPlayer(container);
     onCleanup(() => player.destroy());
+    onCleanup(player.onSoundBlockedChange(setSoundBlocked));
+    setPlayerMuted = (muted) => player.setMuted(muted);
     const tuner = createTuner({
       player,
       clock,
@@ -204,7 +215,14 @@ export function TvScreen(props: Props) {
       <Show when={fullscreen}>
         {(fullscreen) => (
           <>
-            <Controls visible={controlsVisible()} onPrevious={() => zap(-1)} onNext={() => zap(1)} fullscreen={fullscreen()} />
+            <Controls
+              visible={controlsVisible()}
+              onPrevious={() => zap(-1)}
+              onNext={() => zap(1)}
+              fullscreen={fullscreen()}
+              muted={soundBlocked() || viewerMuted()}
+              onToggleSound={() => setMuted(!(soundBlocked() || viewerMuted()))}
+            />
             <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
           </>
         )}
@@ -225,6 +243,7 @@ export function TvScreen(props: Props) {
           </span>
         </div>
       </Show>
+      <SoundPill blocked={soundBlocked()} onUnmute={() => setMuted(false)} />
       <div role="status" class={styles.pill} classList={{ [styles.hidden as string]: !exitPrompt() }}>
         <Show when={exitPrompt()}>
           <kbd class={styles.key}>Back</kbd> <span>Presiona otra vez para salir</span>
