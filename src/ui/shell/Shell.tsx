@@ -3,7 +3,7 @@ import { createEffect, createSignal, Match, onCleanup, onMount, Show, Switch } f
 import type { Channel } from '../../domain/playlist/channel';
 import { CHILE } from '../../domain/playlist/suggested';
 import type { KeyPress, Storage } from '../../platform/types';
-import { Diagnostics, type ListaSummary } from '../diagnostics/Diagnostics';
+import { Diagnostics, type ListaSummary, type OpeningTimes } from '../diagnostics/Diagnostics';
 import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
 import { loadPlaylist } from '../playlist/loadPlaylist';
@@ -75,11 +75,13 @@ export function Shell() {
   // video is part of the page, and what is around it (a phone held upright) keeps the app's color.
   createEffect(() => (document.documentElement.dataset.screen = watching() && platform.name === 'tizen' ? 'tv' : 'startup'));
 
-  const [openToVideoMs, setOpenToVideoMs] = createSignal<number | null>(null);
+  const [opening, setOpening] = createSignal<OpeningTimes | null>(null);
   const [zapSamples, setZapSamples] = createSignal<number[]>([]);
   const onFirstFrame = (frame: FirstFrame) => {
     if (frame.zapping) setZapSamples((all) => [...all, Math.round(frame.firstFrameMs)].slice(-ZAP_SAMPLES));
-    else if (openToVideoMs() === null) setOpenToVideoMs(Math.round(frame.sinceLaunchMs));
+    else if (opening() === null) {
+      setOpening({ totalMs: Math.round(frame.sinceLaunchMs), tuneStartMs: Math.round(frame.sinceLaunchMs - frame.firstFrameMs) });
+    }
   };
 
   const keys = createKeyBus();
@@ -103,7 +105,7 @@ export function Shell() {
             lista={typeof lista() === 'object' ? (lista() as ListaSummary) : null}
             launches={launches()}
             startupMs={startupMs()}
-            openToVideoMs={openToVideoMs()}
+            opening={opening()}
             zapSamples={zapSamples()}
           />
         </Show>
