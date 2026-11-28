@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Verteles">
+  <!-- Logo A: la V aparece en el hueco ámbar entre dos tarjetas pizarra inclinadas. -->
+  <defs><clipPath id="r"><rect width="100" height="100" rx="22"/></clipPath></defs>
+  <g clip-path="url(#r)">
+    <rect width="100" height="100" fill="#FFA649"/>
+    <rect x="17" y="15" width="26" height="70" rx="7" fill="#283845" transform="rotate(-14 30 50)"/>
+    <rect x="57" y="15" width="26" height="70" rx="7" fill="#283845" transform="rotate(14 70 50)"/>
+  </g>
+</svg>
