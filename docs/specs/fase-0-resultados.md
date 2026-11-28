@@ -8,13 +8,19 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 |---|---|---|---|---|
 | H1 | Instalación reproducible | Un comando desde un clon limpio | Instalada y abierta con el SDK de la extensión de VS Code (`tz pack` + `sdb`). El script original suponía el CLI clásico `tizen`; se reescribió como `npm run tizen:deploy` | ✅ (verificar el comando único) |
 | H2 | Todas las teclas llegan | ↑↓←→, OK, Back, CH±, Play/Pause, 0–9, colores | Todas llegan (flechas, OK, CH±, Play/Pausa, colores y números) | ✅ |
-| H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | Se ve video con AVPlay; falta la mediana | |
-| H4 | Lista de Chile en el televisor | Sin errores; procesamiento < 100 ms | | |
-| H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | | |
+| H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | Video con AVPlay y la página transparente encima. Primer cuadro 604 ms (Canal 10, 1 muestra); faltan más muestras | ⏳ |
+| H4 | Lista de Chile en el televisor | Sin errores; procesamiento < 100 ms | 106 Canales · 188 Fuentes · descarga 633 ms · **procesamiento 80 ms** | ✅ (justo) |
+| H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | 48 FPS · peor cuadro 100 ms **sin desplazarse** (foco en el Canal 1, logos cargando); falta medir manteniendo ↓ | ⏳ |
 | H6 | Persistencia | Sobrevive a cerrar la app y a apagar el televisor | | |
-| H7 | Arranque rápido | < 3 s hasta poder usarla; JS inicial < 60 KiB | Web 13,3 KiB · Tizen 14,2 KiB (CI) | |
+| H7 | Arranque rápido | < 3 s hasta poder usarla; JS inicial < 60 KiB | *Arranque* 776 ms · JS inicial Tizen 14,7 KiB | ✅ |
 
-**Datos del televisor**: Tizen **9.0** y CPU **armv7** (32 bits), según `sdb capability`. Pendiente de la foto de Diagnóstico: Chromium, firmware y resolución.
+**Datos del televisor** (Diagnóstico, 28-11-2026): versión 0.1.0 · Tizen **9.0** · Chromium **120.0.6099.5** · QN50QEF1AGXZS · firmware T-RSLFUABC-0090-1300.9 · 1920×1080 @1x · CPU **armv7** (32 bits, según `sdb capability`).
+
+**Observaciones**
+
+- El procesamiento de la Lista (80 ms para 247 entradas, ~0,3 ms por entrada) escalaría a cientos de ms con listas de miles de canales: optimizar el parser antes de la fase 3 (catálogo iptv-org).
+- La mediana de Zapping y el medidor de FPS se reinician al cambiar de pantalla, y la mediana solo cuenta Canales que llegan a reproducir. En la fase 1 conviene registrar también los fallos.
+- En el televisor se ven los botones táctiles "Canal anterior / siguiente" de Reproducción: sobran ahí (solo deberían verse con entrada táctil).
 
 **Canales de Chile que muestran video:** __ de los primeros 20 en el televisor.
 
