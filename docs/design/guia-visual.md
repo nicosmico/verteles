@@ -33,3 +33,35 @@ Los mensajes al usuario ("Canal no disponible", "Conectando…") van en Inter: l
 - **Canal no disponible**: Banner atenuado (sin ámbar) y una tarjeta central con ícono, mensaje en Inter y "Prueba con otro canal".
 - **Ayuda de teclas**: pastilla abajo al centro (`▲▼ Cambiar canal · OK Canales`), solo en el televisor.
 - **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como tarjeta y dos botones táctiles (Anterior en superficie, **Siguiente en ámbar**). Teléfono horizontal: el lienzo del televisor.
+
+## Selector de canales (fase 2)
+
+- **Televisor**: OK abre un panel a la izquierda (~55 % del ancho) sobre el video, que sigue visible a la derecha. Dos columnas: **Grupos** (Favoritos, Todos, Grupos de la Lista; al final Listas y Ajustes) y **Canales** (filas con logo y `Número NOMBRE`, el Canal actual marcado "● Viendo"). Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
+- **Foco** (control remoto y teclado): superficie `--color-surface-raised`, borde interior ámbar de 4 px y `scale(1.02)`. **Seleccionado** (el Grupo activo): texto ámbar y fondo ámbar al 12 %, sin borde.
+- **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, chips de Grupos deslizables, filas tocables). No hace falta abrir nada.
+
+## Tres formas de uso
+
+Una sola interfaz; la app detecta la última forma de uso y se adapta (detalle en ADR-0012).
+
+| | Control remoto / teclado | Puntero | Toque |
+|---|---|---|---|
+| Se ve | Foco ámbar, sin botones | Barra de controles al mover el mouse; se oculta (con el cursor) tras 3 s quieto | Controles al tocar el video; otro toque los oculta |
+| Cambiar Canal | ▲▼ / CH± | Botones ▲▼ | Botones ▲▼ o deslizar ▲▼ sobre el video |
+| Selector | OK | Botón "Canales" | Vertical: lista bajo el video; horizontal: botón "Canales" |
+| Sonido / pantalla completa | La TV | Botones de la barra | Botones sobre el video |
+
+El hover del puntero usa el mismo borde ámbar que el foco. Objetivos táctiles de al menos 44 px CSS.
+
+## Estados de la app
+
+- **Primera apertura** (sin Lista guardada): logo y "Cargando la Lista de Chile…". Las siguientes aperturas sintonizan de inmediato el último Canal con la Lista guardada y la actualizan en segundo plano.
+- **Sin internet y sin Lista guardada**: mensaje y botón **Reintentar** (con foco).
+- **Salir**: el primer Back muestra la pastilla "Back · Presiona otra vez para salir".
+
+## Reglas de experiencia
+
+- **Respuesta inmediata**: al presionar CH± el Banner cambia en el mismo cuadro, aunque el video tarde; nunca se espera a la red para dar feedback.
+- **Zona segura**: todo el contenido dentro del 5 % de margen del lienzo (96 px a los lados, 54 px arriba y abajo), porque algunos televisores recortan los bordes.
+- **Animaciones**: solo `transform` y `opacity`, ≤ 200 ms.
+- **Canal sin video** (solo audio): mostrar el logo grande en vez de pantalla negra (pendiente, fase posterior).
