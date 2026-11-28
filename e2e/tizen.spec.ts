@@ -95,10 +95,18 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
   await expect.poll(async () => (await samsung()).exited).toBe(1);
 });
 
-test('on a TV, Ver TV shows no touch buttons but the key help: the remote changes Channels', async ({ page }) => {
+test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, even if a pointer moves', async ({ page }) => {
   await page.goto(tizenIndex);
 
   await expect(channel(page)).toHaveText('1 24 horas');
-  await expect(page.getByRole('button', { name: 'Canal siguiente' })).toHaveCount(0);
+  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByTestId('controls')).toHaveCount(0);
+  await expect(page.getByTestId('key-help')).toContainText('Cambiar canal');
+
+  // An air-mouse remote moves a pointer: the TV stays on the remote.
+  await page.mouse.move(400, 300);
+  await page.mouse.move(420, 320);
+  await expect(page.getByTestId('tv')).toHaveAttribute('data-input', 'remote');
+  await expect(page.getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('key-help')).toContainText('Cambiar canal');
 });

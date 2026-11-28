@@ -61,8 +61,9 @@ export function Shell() {
     load();
   });
 
-  // On a TV, AVPlay draws behind the page: Ver TV must leave the page transparent.
-  createEffect(() => (document.documentElement.dataset.screen = channels() ? 'tv' : 'startup'));
+  // On a TV, AVPlay draws behind the page: Ver TV must leave the page transparent. On the web the
+  // video is part of the page, and what is around it (a phone held upright) keeps the app's color.
+  createEffect(() => (document.documentElement.dataset.screen = channels() && platform.name === 'tizen' ? 'tv' : 'startup'));
 
   const [openToVideoMs, setOpenToVideoMs] = createSignal<number | null>(null);
   const [zapSamples, setZapSamples] = createSignal<number[]>([]);

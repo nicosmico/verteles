@@ -6,10 +6,19 @@
 .video {
   position: absolute;
   inset: 0;
+  /* Taps and swipes on the video are ours (Zapping, controls), not the browser's (scroll, zoom). */
+  touch-action: none;
+}
+
+/* The pointer hides with the controls: still for 3 seconds, no cursor over the picture. */
+.screen[data-input='pointer'][data-controls='hidden'] {
+  cursor: none;
 }
 
 /* Conectando…: three amber dots in the middle, while no frame has arrived. */
 .dots {
+  /* Taps go through to the video. */
+  pointer-events: none;
   position: absolute;
   left: 50%;
   top: 50%;
@@ -41,6 +50,7 @@
 
 /* Canal no disponible. */
 .card {
+  pointer-events: none;
   position: absolute;
   left: 50%;
   top: 56%;
@@ -137,52 +147,40 @@
   font-size: 22px;
 }
 
-.arrow {
+.keyHint svg {
   flex-shrink: 0;
 }
 
-/* On the web, until the controls of ticket 04. */
-.zapButtons {
-  position: absolute;
-  right: var(--safe-x);
-  bottom: var(--safe-y);
-  display: flex;
-  gap: var(--space-2);
+/* Phone held upright: the video is the top 16:9 (720 × 405), and what sits over it is centred there. */
+[data-orientation='portrait'] .video {
+  bottom: auto;
+  height: 405px;
 }
 
-.zapButtons button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 72px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: 20px;
-  background: rgba(40, 56, 69, 0.95);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 24px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.zapButtons button:hover {
-  box-shadow: 0 0 0 4px var(--color-accent);
-}
-
-[data-orientation='portrait'] .zapButtons {
-  left: var(--space-4);
-  right: var(--space-4);
-  bottom: var(--space-6);
-}
-
-[data-orientation='portrait'] .zapButtons button {
-  flex: 1;
-  justify-content: center;
-  height: 96px;
-  font-size: 30px;
+[data-orientation='portrait'] .dots {
+  top: 202px;
 }
 
 [data-orientation='portrait'] .card {
-  padding: var(--space-6) var(--space-4);
+  top: 190px;
+  width: auto;
+  left: var(--space-4);
+  right: var(--space-4);
+  padding: var(--space-3);
+  gap: 12px;
+  border-radius: 28px;
+  transform: translateY(-50%);
+}
+
+[data-orientation='portrait'] .card svg {
+  width: 48px;
+  height: 48px;
+}
+
+[data-orientation='portrait'] .cardTitle {
+  font-size: 40px;
+}
+
+[data-orientation='portrait'] .cardText {
+  font-size: 26px;
 }

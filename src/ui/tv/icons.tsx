@@ -1,0 +1,27 @@
+// Drawn, not typed: the fonts carry no ▲ or ▼.
+
+/** ▲ (next Channel) or, with `down`, ▼ (previous Channel). */
+export function Arrow(props: { down?: boolean }) {
+  return (
+    <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+      <path d={props.down ? 'M2 3h16L10 14z' : 'M2 13h16L10 2z'} fill="currentColor" />
+    </svg>
+  );
+}
+
+export function UpDownArrows() {
+  return (
+    <svg width="18" height="28" viewBox="0 0 18 28" aria-hidden="true">
+      <path d="M1 12h16L9 1z M1 16h16L9 27z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Four corners pointing out, or in (`exit`) when already in full screen. */
+export function FullscreenIcon(props: { exit?: boolean }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d={props.exit ? 'M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6' : 'M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6'} />
+    </svg>
+  );
+}

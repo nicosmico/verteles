@@ -1,0 +1,153 @@
+/* Controls for the pointer and touch input modes: a bar at the bottom, over the video. */
+.bar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--safe-y);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+  border-radius: 40px;
+  background: rgba(28, 40, 50, 0.9);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+  transition: opacity var(--duration-normal), transform var(--duration-normal);
+}
+
+/* Hidden: faded out, then out of the accessibility tree once the fade ends. */
+.bar.hidden {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  visibility: hidden;
+  transition: opacity var(--duration-normal), transform var(--duration-normal), visibility 0s var(--duration-normal);
+}
+
+.zap {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.bar button,
+.portraitZap button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+  /* A tap is a tap: no double-tap zoom, no 300 ms wait. */
+  touch-action: manipulation;
+}
+
+.bar button {
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+}
+
+.bar svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* The pointer's hover is the TV's focus: raised surface and an amber inner border. */
+@media (hover: hover) {
+  .bar button:hover,
+  .portraitZap button:hover {
+    background: var(--color-surface-raised);
+    box-shadow: inset 0 0 0 4px var(--color-accent);
+  }
+
+  .portraitZap .primary:hover {
+    background: var(--color-accent);
+    box-shadow: inset 0 0 0 4px var(--color-text);
+  }
+}
+
+/* A finger needs 44 CSS px, and a phone on its side draws the 1920 px canvas at about a third. */
+[data-input='touch'] .bar button {
+  width: 132px;
+  height: 132px;
+  border-radius: 36px;
+}
+
+[data-input='touch'] .bar svg {
+  width: 56px;
+  height: 56px;
+}
+
+[data-input='touch'] .bar {
+  border-radius: 56px;
+}
+
+/* Phone held upright: below the video are the big buttons, so the bar keeps only full screen, in the video's corner. */
+.portraitZap {
+  display: none;
+}
+
+[data-orientation='portrait'] .zap {
+  display: none;
+}
+
+[data-orientation='portrait'] .bar {
+  left: auto;
+  right: var(--space-2);
+  /* Bottom edge of the 405 px tall video, less the margin. */
+  bottom: auto;
+  top: calc(405px - 88px - var(--space-2));
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+[data-orientation='portrait'] .bar.hidden {
+  transform: translateY(16px);
+}
+
+/* 88 canvas px is 48 CSS px on a 390 px wide phone. */
+[data-orientation='portrait'] .bar button,
+[data-input='touch'][data-orientation='portrait'] .bar button {
+  width: 88px;
+  height: 88px;
+  border-radius: 24px;
+  background: rgba(28, 40, 50, 0.9);
+}
+
+[data-orientation='portrait'] .bar svg,
+[data-input='touch'][data-orientation='portrait'] .bar svg {
+  width: 40px;
+  height: 40px;
+}
+
+[data-orientation='portrait'] .portraitZap {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  /* Under the Banner card (its top, its height and a margin). */
+  top: 657px;
+  display: flex;
+  gap: var(--space-2);
+}
+
+[data-orientation='portrait'] .portraitZap button {
+  flex: 1;
+  gap: var(--space-1);
+  height: 120px;
+  border-radius: 32px;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+[data-orientation='portrait'] .portraitZap svg {
+  width: 28px;
+  height: 22px;
+}
+
+/* Siguiente is the main action: the one amber thing. */
+.portraitZap .primary {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}

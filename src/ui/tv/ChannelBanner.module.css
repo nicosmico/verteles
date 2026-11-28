@@ -149,13 +149,22 @@
 }
 
 /* Phone held upright: a 720 px wide stage, so everything is smaller but no text under ~14 CSS px. */
+/* The Banner is a card under the 16:9 video (405 px tall), always on screen, never over the picture. */
 [data-orientation='portrait'] .banner {
   left: var(--space-4);
-  top: var(--space-4);
-  max-width: calc(100% - 2 * var(--space-4));
+  right: var(--space-4);
+  top: calc(405px + var(--space-4));
+  max-width: none;
+  height: 188px;
   padding: 20px 28px 20px 20px;
   gap: 24px;
   border-radius: 28px;
+}
+
+[data-orientation='portrait'] .banner.hidden {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
 }
 
 [data-orientation='portrait'] .logo,
