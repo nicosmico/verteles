@@ -12,7 +12,14 @@ La base visual de la fase 1, sin cambiar comportamiento:
 
 ## Criterios de aceptación
 
-- [ ] Las pantallas actuales usan la paleta nueva sin regresiones en los e2e.
-- [ ] Las fuentes cargan desde el bundle (ninguna petición a Google Fonts) en web y en el build de Tizen desde `file://`.
-- [ ] `npm run size` sigue bajo 60 KiB de JS inicial; el peso total de las fuentes queda anotado en el PR.
-- [ ] Ícono y favicon con el logo A.
+- [x] Las pantallas actuales usan la paleta nueva sin regresiones en los e2e.
+- [x] Las fuentes cargan desde el bundle (ninguna petición a Google Fonts) en web y en el build de Tizen desde `file://`.
+- [x] `npm run size` sigue bajo 60 KiB de JS inicial; el peso total de las fuentes queda anotado en el PR.
+- [x] Ícono y favicon con el logo A.
+
+## Notas de implementación
+
+- Implementado por un subagente Sonnet (esfuerzo medio) y revisado con la skill `code-review`: sin violaciones de estándares; la spec se cumple.
+- Fuentes vendorizadas: Big Shoulders Display 900 (14 KB) + Inter 400/500/600 (≈ 24 KB c/u) = **≈ 84 KiB**, subconjunto latino con tildes, ñ, ¿ y ¡. No incluyen `● ○ ▲ ▼` (ver ticket 03).
+- En el build de Tizen el CSS va dentro del JS y las fuentes se resuelven relativas al script, así que cargan desde `file://`.
+- `icon.png` del televisor: 512×512 desde `docs/design/logo.svg`; favicon SVG y PNG 32×32.
