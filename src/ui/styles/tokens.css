@@ -38,6 +38,14 @@
   --focus-ring: 0 0 0 6px var(--color-accent);
   --focus-scale: 1.04;
 
+  /* Phone held upright (Stage canvas 720 px wide): the video on top, then the Banner card, then the buttons. */
+  --portrait-video-h: calc(720px * 9 / 16);
+  --portrait-banner-top: calc(var(--portrait-video-h) + var(--space-4));
+  --portrait-banner-h: 188px;
+  --portrait-zap-top: calc(var(--portrait-banner-top) + var(--portrait-banner-h) + var(--space-4));
+  /* 88 canvas px are 48 CSS px on a 390 px wide phone. */
+  --portrait-tap: 88px;
+
   --duration-fast: 120ms;
   --duration-normal: 200ms;
 }

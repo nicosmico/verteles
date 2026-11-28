@@ -116,11 +116,12 @@ export function TvScreen(props: Props) {
 
   // How it is being used: decided by the last event (the pure rule is in input/inputMode.ts).
   const [mode, setMode] = createSignal(
-    initialInputMode({ platform: platform.name, coarsePointer: window.matchMedia?.('(pointer: coarse)').matches ?? false }),
+    initialInputMode({ platform: platform.name, coarsePointer: platform.pointerInput && window.matchMedia('(pointer: coarse)').matches }),
   );
   const [controlsVisible, setControlsVisible] = createSignal(false);
   const controls = createControlsVisibility({ clock, idleMs: CONTROLS_IDLE_MS, onChange: setControlsVisible });
-  const fullscreen = createFullscreen();
+  // Controls exist only where there is a pointer: a TV renders none, so it has no full screen to follow.
+  const fullscreen = platform.pointerInput ? createFullscreen() : null;
   const noteInput = (event: InputEvent) => setMode(inputMode(event, platform.name));
   onCleanup(() => controls.hide());
 
@@ -200,14 +201,13 @@ export function TvScreen(props: Props) {
         )}
       </Show>
       {/* Remote and keyboard: no buttons, the key help. Pointer and touch: buttons, and no help for keys. */}
-      <Show when={platform.pointerInput}>
-        <Controls
-          visible={controlsVisible()}
-          onPrevious={() => zap(-1)}
-          onNext={() => zap(1)}
-          fullscreen={fullscreen}
-        />
-        <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
+      <Show when={fullscreen}>
+        {(fullscreen) => (
+          <>
+            <Controls visible={controlsVisible()} onPrevious={() => zap(-1)} onNext={() => zap(1)} fullscreen={fullscreen()} />
+            <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
+          </>
+        )}
       </Show>
       <Show when={mode() === 'remote'}>
         <div
