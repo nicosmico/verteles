@@ -1,46 +1,26 @@
 import { platform } from '@platform';
-import { createEffect, createSignal, For, Match, onCleanup, onMount, Switch } from 'solid-js';
-import type { RemoteKey } from '../../domain/remote/remoteKey';
-import type { KeyPress } from '../../platform/types';
-import { CHILE } from '../../domain/playlist/suggested';
-import { Diagnostics } from '../diagnostics/Diagnostics';
-import { probePlaylist, type PlaylistProbe } from '../diagnostics/probePlaylist';
-import { loadPlaylist } from '../playlist/loadPlaylist';
-import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
+import { createEffect, createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
-import { ListScreen } from '../list/ListScreen';
-import { Playback } from '../playback/Playback';
-import type { Storage } from '../../platform/types';
-import { createKeyBus } from './keyBus';
+import { CHILE } from '../../domain/playlist/suggested';
+import type { KeyPress, Storage } from '../../platform/types';
+import { Diagnostics, type ListaSummary } from '../diagnostics/Diagnostics';
 import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
-import { createExitGuard } from './exitGuard';
-import styles from './Shell.module.css';
+import { loadPlaylist } from '../playlist/loadPlaylist';
+import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
+import { TvScreen, type FirstFrame } from '../tv/TvScreen';
+import { createKeyBus } from './keyBus';
 
-type Screen = 'diagnostics' | 'playback' | 'list';
+const ZAP_SAMPLES = 10;
 
-const SCREEN_KEYS: Partial<Record<RemoteKey, Screen>> = {
-  Red: 'diagnostics',
-  Green: 'playback',
-  Yellow: 'list',
-};
-
-const LEGEND: Array<{ screen: Screen; label: string; color: 'red' | 'green' | 'yellow' }> = [
-  { screen: 'diagnostics', label: 'Diagnóstico', color: 'red' },
-  { screen: 'playback', label: 'Reproducción', color: 'green' },
-  { screen: 'list', label: 'Lista 2000', color: 'yellow' },
-];
-
-const EXIT_WINDOW_MS = 2000;
-
-/** The phase 0 spike: three test screens switched with the remote's color keys. */
+/**
+ * The app: loads the Lista de Chile, then Ver TV. Diagnóstico opens on top
+ * with the blue key, to measure each version on the TV.
+ */
 export function Shell() {
-  const [screen, setScreen] = createSignal<Screen>('diagnostics');
-  const [lastKey, setLastKey] = createSignal<KeyPress | null>(null);
-  const [exitPrompt, setExitPrompt] = createSignal(false);
-  const [playlist, setPlaylist] = createSignal<PlaylistProbe>({ state: 'loading' });
   const systemInfo = platform.systemInfo();
-  void probePlaylist(CHILE, platform.fetchText).then(setPlaylist);
+  const [lastKey, setLastKey] = createSignal<KeyPress | null>(null);
+  const [diagnostics, setDiagnostics] = createSignal(false);
   const [launches, setLaunches] = createSignal<number | null | undefined>(undefined);
   // undefined while opening; null when the platform cannot persist.
   const [storage, setStorage] = createSignal<Storage | null | undefined>(undefined);
@@ -56,22 +36,21 @@ export function Shell() {
   );
   const [startupMs, setStartupMs] = createSignal<number | null>(null);
   onMount(() => void measureStartup().then(setStartupMs));
-  const keys = createKeyBus();
 
   // The Lista de Chile: the saved copy at once when there is one, refreshed in the background.
-  const [catalog, setCatalog] = createSignal<'loading' | 'failed' | Channel[]>('loading');
-  const channels = () => {
-    const current = catalog();
-    return Array.isArray(current) ? current : null;
+  const [lista, setLista] = createSignal<'loading' | 'failed' | ListaSummary>('loading');
+  const channels = (): Channel[] | null => {
+    const current = lista();
+    return typeof current === 'object' ? current.channels : null;
   };
   const load = () => {
-    setCatalog('loading');
+    setLista('loading');
     loadPlaylist({ playlist: CHILE, storage: storage() ?? null, fetchText: platform.fetchText }).then(
       (loaded) => {
-        setCatalog(loaded.channels);
-        void loaded.refreshed.then((fresh) => fresh && setCatalog(fresh));
+        setLista({ channels: loaded.channels, origin: loaded.source });
+        void loaded.refreshed.then((fresh) => fresh && setLista({ channels: fresh, origin: 'refreshed' }));
       },
-      () => setCatalog('failed'),
+      () => setLista('failed'),
     );
   };
   // Storage first (undefined while opening): the saved copy decides how fast the app can start.
@@ -82,63 +61,51 @@ export function Shell() {
     load();
   });
 
-  // On a TV, AVPlay draws behind the page: Reproducción must leave the page transparent.
-  createEffect(() => (document.documentElement.dataset.screen = screen()));
+  // On a TV, AVPlay draws behind the page: Ver TV must leave the page transparent.
+  createEffect(() => (document.documentElement.dataset.screen = channels() ? 'tv' : 'startup'));
 
-  const exitGuard = createExitGuard({ windowMs: EXIT_WINDOW_MS });
-  let hidePrompt: ReturnType<typeof setTimeout> | undefined;
-
-  const onKey = (press: KeyPress) => {
-    setLastKey(press);
-    keys.emit(press);
-    const target = press.key && SCREEN_KEYS[press.key];
-    if (target) setScreen(target);
-    if (press.key === 'Back') onBack();
+  const [openToVideoMs, setOpenToVideoMs] = createSignal<number | null>(null);
+  const [zapSamples, setZapSamples] = createSignal<number[]>([]);
+  const onFirstFrame = (frame: FirstFrame) => {
+    if (frame.zapping) setZapSamples((all) => [...all, Math.round(frame.firstFrameMs)].slice(-ZAP_SAMPLES));
+    else if (openToVideoMs() === null) setOpenToVideoMs(Math.round(frame.sinceLaunchMs));
   };
 
-  const onBack = () => {
-    if (exitGuard.pressBack(performance.now()) === 'exit') return platform.exit();
-    setExitPrompt(true);
-    clearTimeout(hidePrompt);
-    hidePrompt = setTimeout(() => setExitPrompt(false), EXIT_WINDOW_MS);
-  };
-
-  onCleanup(platform.listenKeys(onKey));
-  onCleanup(() => clearTimeout(hidePrompt));
+  const keys = createKeyBus();
+  onCleanup(
+    platform.listenKeys((press) => {
+      setLastKey(press);
+      if (press.key === 'Blue') return setDiagnostics((open) => !open);
+      if (press.key === 'Back' && diagnostics()) return setDiagnostics(false);
+      keys.emit(press);
+    }),
+  );
 
   return (
     <Switch>
-      <Match when={catalog() === 'loading'}>
+      <Match when={lista() === 'loading'}>
         <LoadingScreen />
       </Match>
-      <Match when={catalog() === 'failed'}>
+      <Match when={lista() === 'failed'}>
         <LoadErrorScreen onRetry={load} />
       </Match>
       <Match when={channels()}>
-        <Switch>
-          <Match when={screen() === 'diagnostics'}>
-            <Diagnostics info={systemInfo} lastKey={lastKey()} playlist={playlist()} launches={launches()} startupMs={startupMs()} />
-          </Match>
-          <Match when={screen() === 'playback'}>
-            <Playback channels={channels() ?? []} storage={storage() ?? null} keys={keys} />
-          </Match>
-          <Match when={screen() === 'list'}>
-            <ListScreen channels={channels()} keys={keys} />
-          </Match>
-        </Switch>
-        <nav class={styles.legend}>
-          <For each={LEGEND}>
-            {(item) => (
-              // Tappable on phones; the remote reaches screens through the color keys instead.
-              <button type="button" tabIndex={-1} class={styles[item.color]} onClick={() => setScreen(item.screen)}>
-                {item.label}
-              </button>
-            )}
-          </For>
-        </nav>
-        <div role="status" class={styles.toast} classList={{ [styles.visible as string]: exitPrompt() }}>
-          {exitPrompt() ? 'Presiona Back otra vez para salir' : ''}
-        </div>
+        {(ready) => (
+          <>
+            <TvScreen channels={ready()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} />
+            <Show when={diagnostics()}>
+              <Diagnostics
+                info={systemInfo}
+                lastKey={lastKey()}
+                lista={lista() as ListaSummary}
+                launches={launches()}
+                startupMs={startupMs()}
+                openToVideoMs={openToVideoMs()}
+                zapSamples={zapSamples()}
+              />
+            </Show>
+          </>
+        )}
       </Match>
     </Switch>
   );

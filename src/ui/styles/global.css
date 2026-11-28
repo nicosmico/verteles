@@ -19,11 +19,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* On a TV, AVPlay draws on a plane behind the page: while Reproducción is on
+/* On a TV, AVPlay draws on a plane behind the page: while Ver TV is on
    screen, every layer above it must be transparent. */
-:root[data-screen='playback'],
-:root[data-screen='playback'] body,
-:root[data-screen='playback'] [data-viewport],
-:root[data-screen='playback'] [data-stage] {
+:root[data-screen='tv'],
+:root[data-screen='tv'] body,
+:root[data-screen='tv'] [data-viewport],
+:root[data-screen='tv'] [data-stage] {
   background: transparent;
 }

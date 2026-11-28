@@ -1,0 +1,153 @@
+import { expect, test, type Page } from '@playwright/test';
+import { failStreams, playStreams, serveLista, serveLogos, storedLastChannel } from './support';
+
+// Ver TV: opening the app is watching TV (docs/specs/fase-1-ver-tv.md).
+const banner = (page: Page) => page.getByRole('region', { name: 'Canal actual' });
+const channel = (page: Page) => banner(page).getByRole('heading', { level: 1 });
+
+test.beforeEach(async ({ page }) => {
+  await serveLista(page);
+  await serveLogos(page);
+});
+
+test('the app opens on Channel 1 with its Banner: number, name, Grupo and state', async ({ page }) => {
+  await playStreams(page);
+  await page.goto('/');
+
+  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(banner(page)).toContainText('Noticias');
+  await expect(banner(page)).toContainText('En vivo');
+});
+
+test('CH+ and CH− change the Banner at once, wrapping around the Lista', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(channel(page)).toHaveText('1 24 horas');
+
+  await page.keyboard.press('PageUp');
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(banner(page)).toContainText('Música');
+
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('PageDown');
+  await expect(channel(page)).toHaveText('106 Canal 13 (Señal de Pruebas)');
+});
+
+test('the Banner hides 4 seconds after the Channel plays, and OK shows it again', async ({ page }) => {
+  await page.clock.install();
+  await playStreams(page);
+  await page.goto('/');
+  await expect(banner(page)).toContainText('En vivo');
+
+  await page.clock.runFor(3000);
+  await expect(banner(page)).toBeVisible();
+  await page.clock.runFor(1500);
+  await expect(banner(page)).toBeHidden();
+
+  await page.keyboard.press('Enter');
+  await expect(banner(page)).toBeVisible();
+});
+
+test('while connecting, the Banner says so and names the Source being tried', async ({ page }) => {
+  // Streams never answer: the Channel stays connecting.
+  await page.route(/\.m3u8|\/live\/|\/hls\//, () => {});
+  await page.goto('/');
+  await expect(banner(page)).toContainText('Conectando…');
+  await page.keyboard.press('PageUp');
+  await page.keyboard.press('PageUp'); // Channel 3 has two Sources.
+
+  await expect(banner(page)).toContainText('Conectando… · Fuente 1 de 2');
+});
+
+test('an unavailable Channel keeps its Banner and says so in a card; the viewer can still zap', async ({ page }) => {
+  await page.clock.install();
+  await failStreams(page);
+  await page.goto('/');
+
+  await expect(page.getByRole('heading', { name: 'Canal no disponible' })).toBeVisible();
+  await expect(page.getByText('Probamos su fuente y no respondió.')).toBeVisible();
+  await page.clock.runFor(10_000);
+  await expect(banner(page)).toBeVisible();
+
+  await page.keyboard.press('PageUp');
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+});
+
+test('the app reopens on the last Channel tuned', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(channel(page)).toHaveText('1 24 horas');
+  await page.keyboard.press('PageUp');
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect.poll(() => storedLastChannel(page)).toBe('radio adn [cl]');
+
+  await page.reload();
+
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+});
+
+test('a slow startup never overrides a Channel the viewer already chose', async ({ page }) => {
+  await failStreams(page);
+  // The saved Lista loads at once, but looking up the last Channel takes 1.5 s.
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+      const request = get.call(this, key);
+      if (key !== 'lastChannel') return request;
+      let handler: ((event: Event) => void) | null = null;
+      request.addEventListener('success', (event) => setTimeout(() => handler?.call(request, event), 1500));
+      Object.defineProperty(request, 'onsuccess', { set: (next) => (handler = next), get: () => handler });
+      return request;
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('tv')).toBeVisible();
+  await expect(channel(page)).toHaveCount(0);
+
+  await page.keyboard.press('PageUp');
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await page.waitForTimeout(2000); // The delayed lookup finishes in here.
+
+  await expect(channel(page)).toHaveText('2 Radio ADN');
+});
+
+test('the first Back asks to press it again; the pill shows the key', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(channel(page)).toBeVisible();
+
+  await page.keyboard.press('Escape');
+
+  await expect(page.getByRole('status')).toHaveText('Back Presiona otra vez para salir');
+});
+
+test('the blue key (F4 or ?) opens and closes Diagnóstico over Ver TV; Back also closes it', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(channel(page)).toBeVisible();
+
+  await page.keyboard.press('F4');
+  await expect(page.getByRole('heading', { name: 'Diagnóstico' })).toBeVisible();
+  await page.keyboard.press('F4');
+  await expect(page.getByRole('heading', { name: 'Diagnóstico' })).toHaveCount(0);
+
+  await page.keyboard.press('?');
+  await expect(page.getByRole('heading', { name: 'Diagnóstico' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Diagnóstico' })).toHaveCount(0);
+  // Back closed Diagnóstico instead of asking to exit.
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
+test('the spike screens are gone: the color keys no longer switch screens', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(channel(page)).toBeVisible();
+
+  await page.keyboard.press('F2');
+  await page.keyboard.press('F3');
+
+  await expect(page.getByRole('heading', { name: 'Reproducción' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Lista 2000' })).toHaveCount(0);
+  await expect(channel(page)).toBeVisible();
+});
