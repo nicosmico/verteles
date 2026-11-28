@@ -4,6 +4,12 @@ Dirección elegida el 28-11-2026 a partir de tres exploraciones (Transmisión, C
 
 **Base: "Cristal"** (tarjetas flotantes, como Apple TV), con dos detalles de "Cine" (tipografía con presencia y línea de acento) y la paleta pizarra y ámbar.
 
+## Marca
+
+- **Logo** ([`logo.svg`](logo.svg)): dos tarjetas pizarra inclinadas sobre fondo ámbar; **la V aparece en el hueco** entre ellas. Usa el mismo lenguaje de tarjetas que la interfaz. Elegido el 28-11-2026 entre cuatro ideas (las otras quedan en la página Exploración del lienzo); puede revisarse más adelante.
+- **Nombre**: `VERTELES` en Big Shoulders Display 900, con **VER** en crema y **TELES** en ámbar (ver + teles).
+- El logo es la fuente del ícono de la app en el televisor, el favicon y la pantalla de carga.
+
 ## Paleta
 
 | Token | Color | Uso |
