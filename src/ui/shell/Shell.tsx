@@ -8,6 +8,7 @@ import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
 import { loadPlaylist } from '../playlist/loadPlaylist';
 import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
+import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
@@ -24,13 +25,20 @@ export function Shell() {
   const [launches, setLaunches] = createSignal<number | null | undefined>(undefined);
   // undefined while opening; null when the platform cannot persist.
   const [storage, setStorage] = createSignal<Storage | null | undefined>(undefined);
+  // The last Channel watched: read first, so Ver TV can tune it while the Lista still loads.
+  const [resume, setResume] = createSignal<LastChannel | null | undefined>(undefined);
   void platform.openStorage().then(
     async (opened) => {
       setStorage(opened);
+      void opened.get(LAST_CHANNEL).then(
+        (stored) => setResume(readLastChannel(stored)),
+        () => setResume(null),
+      );
       setLaunches(await recordLaunch(opened).catch(() => null));
     },
     () => {
       setStorage(null);
+      setResume(null);
       setLaunches(null);
     },
   );
@@ -43,6 +51,8 @@ export function Shell() {
     const current = lista();
     return typeof current === 'object' ? current.channels : null;
   };
+  // Ver TV shows once the Lista is ready, or before it when the last Channel was saved whole.
+  const watching = () => !!channels() || !!resume()?.channel;
   const load = () => {
     setLista('loading');
     loadPlaylist({ playlist: CHILE, storage: storage() ?? null, fetchText: platform.fetchText }).then(
@@ -63,7 +73,7 @@ export function Shell() {
 
   // On a TV, AVPlay draws behind the page: Ver TV must leave the page transparent. On the web the
   // video is part of the page, and what is around it (a phone held upright) keeps the app's color.
-  createEffect(() => (document.documentElement.dataset.screen = channels() && platform.name === 'tizen' ? 'tv' : 'startup'));
+  createEffect(() => (document.documentElement.dataset.screen = watching() && platform.name === 'tizen' ? 'tv' : 'startup'));
 
   const [openToVideoMs, setOpenToVideoMs] = createSignal<number | null>(null);
   const [zapSamples, setZapSamples] = createSignal<number[]>([]);
@@ -84,29 +94,25 @@ export function Shell() {
 
   return (
     <Switch>
+      <Match when={watching()}>
+        <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} />
+        <Show when={diagnostics()}>
+          <Diagnostics
+            info={systemInfo}
+            lastKey={lastKey()}
+            lista={typeof lista() === 'object' ? (lista() as ListaSummary) : null}
+            launches={launches()}
+            startupMs={startupMs()}
+            openToVideoMs={openToVideoMs()}
+            zapSamples={zapSamples()}
+          />
+        </Show>
+      </Match>
       <Match when={lista() === 'loading'}>
         <LoadingScreen />
       </Match>
       <Match when={lista() === 'failed'}>
         <LoadErrorScreen onRetry={load} />
-      </Match>
-      <Match when={channels()}>
-        {(ready) => (
-          <>
-            <TvScreen channels={ready()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} />
-            <Show when={diagnostics()}>
-              <Diagnostics
-                info={systemInfo}
-                lastKey={lastKey()}
-                lista={lista() as ListaSummary}
-                launches={launches()}
-                startupMs={startupMs()}
-                openToVideoMs={openToVideoMs()}
-                zapSamples={zapSamples()}
-              />
-            </Show>
-          </>
-        )}
       </Match>
     </Switch>
   );

@@ -81,5 +81,6 @@ En builds locales sin `VERTELES_VERSION`, Diagnóstico muestra `dev`.
 
 - **No aparece la ventana de Developer mode**: en modelos 2024+ el código va en la configuración de Apps (paso 2). Revisa también que el televisor tenga internet y sesión iniciada en la cuenta Samsung.
 - **`sdb connect` no conecta** (`failed to connect` o `target not found`): el televisor solo acepta la IP configurada en *Host PC IP*, y la del computador puede cambiar (por ejemplo, al despertar de reposo). Compara `ipconfig getifaddr en0` con el `developerIP` que muestra `curl -sk https://<ip-tv>:8002/api/v2/`; si difieren, actualiza *Host PC IP* (paso 2) y reinicia el televisor. Para que no vuelva a pasar, reserva una IP fija para el computador en el router (reserva DHCP).
+- **`sdb connect` sigue sin conectar con la IP correcta** (pasó el 28-11-2026 al cambiar de red): el servidor `sdb` del computador quedó con la red anterior. Reinícialo con `~/.tizen-extension-platform/server/sdktools/data/tools/sdb kill-server` y vuelve a conectar.
 - **La instalación falla por la firma**: el DUID del televisor no está en el certificado de distribuidor. Vuelve a crearlo con el televisor conectado.
 - **Pantalla negra al abrir**: el build de Tizen debe cargar JS como script clásico, no como módulo (lo cubre el e2e `e2e/tizen.spec.ts`).

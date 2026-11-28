@@ -1,5 +1,5 @@
 import { platform } from '@platform';
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { createTuner, type TunerClock, type TunerState } from '../../domain/playback/tuner';
 import { zapIndex } from '../../domain/playback/zap';
 import type { Channel } from '../../domain/playlist/channel';
@@ -11,6 +11,7 @@ import { createExitGuard } from '../shell/exitGuard';
 import type { KeyBus } from '../shell/keyBus';
 import { ChannelBanner } from './ChannelBanner';
 import { createBannerVisibility } from './bannerVisibility';
+import { LAST_CHANNEL, type LastChannel } from './lastChannel';
 import { Controls, PortraitZap } from './Controls';
 import { SoundPill } from './SoundPill';
 import { UpDownArrows } from './icons';
@@ -22,7 +23,6 @@ const EXIT_WINDOW_MS = 2000;
 const CONTROLS_IDLE_MS = 3000;
 /** A touch that moves less than this (CSS px) is a tap, not the start of a swipe. */
 const TAP_SLOP_PX = 12;
-const LAST_CHANNEL = 'lastChannel';
 
 const clock: TunerClock = {
   now: () => performance.now(),
@@ -42,7 +42,10 @@ export interface FirstFrame {
 }
 
 interface Props {
-  channels: Channel[];
+  /** The Lista's Channels; null while it is still loading. */
+  channels: Channel[] | null;
+  /** The last Channel watched: undefined while Storage is being read, null when there is none. */
+  resume: LastChannel | null | undefined;
   /** Null when the platform cannot persist. */
   storage: Storage | null;
   keys: KeyBus;
@@ -69,20 +72,29 @@ export function TvScreen(props: Props) {
     setPlayerMuted(muted);
   };
   const banner = createBannerVisibility({ clock, durationMs: BANNER_MS, onChange: setBannerVisible });
+  // Position of the current Channel in the Lista, once both are known.
   let index = 0;
+  let current: Channel | null = null;
   let tune: (channel: Channel) => void = () => {};
   // Set by the first Zapping, so a slow startup never overrides the viewer's choice.
   let tunedByViewer = false;
 
-  const tuneAt = (next: number) => {
-    const channel = props.channels[next];
-    if (!channel) return;
-    index = next;
+  const tuneChannel = (channel: Channel) => {
+    current = channel;
     tune(channel);
     banner.show();
-    void props.storage?.set(LAST_CHANNEL, channel.key).catch(() => {});
+    // Saved whole, so the next launch can tune it before the Lista loads.
+    void props.storage?.set(LAST_CHANNEL, channel).catch(() => {});
+  };
+  const tuneAt = (next: number) => {
+    const channel = props.channels?.[next];
+    if (!channel) return;
+    index = next;
+    tuneChannel(channel);
   };
   const zap = (step: 1 | -1) => {
+    // Until the Lista arrives there is nowhere to zap to.
+    if (!props.channels) return;
     tunedByViewer = true;
     tuneAt(zapIndex({ count: props.channels.length, from: index, step }));
   };
@@ -107,12 +119,26 @@ export function TvScreen(props: Props) {
     });
     tune = (channel) => tuner.tune(channel);
 
-    void (async () => {
-      const lastKey = await props.storage?.get<string>(LAST_CHANNEL).catch(() => undefined);
-      if (tunedByViewer) return;
-      const last = props.channels.findIndex((channel) => channel.key === lastKey);
+    // Opening: the last Channel saved whole tunes at once, before the Lista; one saved by an older
+    // version (just its key) waits for the Lista; with none, Channel 1.
+    createEffect(() => {
+      const { resume, channels } = props;
+      if (current || tunedByViewer) return;
+      if (resume?.channel) return tuneChannel(resume.channel);
+      if (resume === undefined || !channels) return;
+      const last = resume ? channels.findIndex((channel) => channel.key === resume.key) : -1;
       tuneAt(last >= 0 ? last : 0);
-    })();
+    });
+  });
+
+  // When the Lista arrives (or is refreshed), Zapping continues from the Channel on screen.
+  // If it is no longer in the Lista, it stays on screen and Zapping starts from its old Número.
+  createEffect(() => {
+    const channels = props.channels;
+    const on = current;
+    if (!channels || !on) return;
+    const found = channels.findIndex((channel) => channel.key === on.key);
+    index = found >= 0 ? found : Math.min(Math.max(on.number - 1, 0), channels.length - 1);
   });
 
   const exitGuard = createExitGuard({ windowMs: EXIT_WINDOW_MS });
