@@ -58,8 +58,12 @@ El código de país de un Canal, tomado de la etiqueta final de su nombre en el 
 Pasar al Canal anterior o siguiente de la Lista activa sin salir de la pantalla completa.
 _Avoid_: cambiar de canal (cuando se refiere específicamente a ↑/↓ o CH+/CH−)
 
+**Ver TV** (`TvScreen`):
+La pantalla principal: el Canal a pantalla completa, con Zapping y el Banner de canal. Abrir la app es ver TV.
+_Avoid_: reproductor, player (para la pantalla)
+
 **Banner de canal** (`ChannelBanner`):
-El aviso breve que aparece al sintonizar un Canal, con su Número, logo, nombre y Grupo, y que desaparece solo.
+El aviso breve que aparece al sintonizar un Canal, con su Número, logo, nombre, Grupo y estado (*En vivo*, *Conectando…*). Desaparece solo a los 4 s; se queda mientras el Canal conecta o no está disponible.
 _Avoid_: OSD, info bar, playback bar
 
 **Selector de canales** (`ChannelPicker`):
@@ -69,6 +73,9 @@ _Avoid_: sidebar, lista de canales, guía
 **Canal no disponible** (`unavailable`):
 El estado de un Canal cuando ninguna de sus Fuentes se puede reproducir en la Plataforma actual, sin importar la causa.
 _Avoid_: error de stream, canal caído
+
+**Diagnóstico** (`Diagnostics`):
+La capa oculta, sobre Ver TV, que muestra versión, Plataforma, Lista y tiempos medidos (arranque, apertura → video, Zapping). Se abre y cierra con la tecla azul (F4 o `?` en el teclado).
 
 ### Plataformas
 

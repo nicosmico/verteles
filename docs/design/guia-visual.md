@@ -37,7 +37,7 @@ Los mensajes al usuario ("Canal no disponible", "Conectando…") van en Inter: l
 - **Banner de canal**: tarjeta arriba a la izquierda con **un solo cuadrado, el logo**, y al lado `Grupo` (con línea de acento), **`7 TVN`** (Número en ámbar + nombre en crema, misma tipografía condensada) y `● En vivo`. Sin logo: la inicial del nombre sobre `--color-surface-raised`.
 - **Conectando…**: el mismo Banner con `○ Conectando… · Fuente 1 de 2` y tres puntos ámbar al centro (solo `opacity` animada).
 - **Canal no disponible**: Banner atenuado (sin ámbar) y una tarjeta central con ícono, mensaje en Inter y "Prueba con otro canal".
-- **Ayuda de teclas**: pastilla abajo al centro (`▲▼ Cambiar canal · OK Canales`), solo en el televisor.
+- **Ayuda de teclas**: pastilla abajo al centro (`▲▼ Cambiar canal · OK Canales`), solo en el televisor; aparece y se oculta junto al Banner. En la fase 1, sin Selector, dice `OK Ver canal` (OK vuelve a mostrar el Banner). Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
 - **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como tarjeta y dos botones táctiles (Anterior en superficie, **Siguiente en ámbar**). Teléfono horizontal: el lienzo del televisor.
 
 ## Selector de canales (fase 2)
