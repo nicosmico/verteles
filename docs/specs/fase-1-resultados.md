@@ -1,14 +1,14 @@
 # Fase 1: resultados en el televisor
 
-Mediciones de los criterios de salida de la [spec](fase-1-ver-tv.md) en el televisor real (Samsung QN50QEF1AGXZS), con Diagnóstico (tecla azul). Sesión del 28-11-2026, versión **0.2.0**.
+Mediciones de los criterios de salida de la [spec](fase-1-ver-tv.md) en el televisor real (Samsung QN50QEF1AGXZS), con Diagnóstico (tecla azul). Sesión del 28-11-2026, versiones **0.2.0**, **0.2.1** y una versión de medición con el desglose de la apertura.
 
 ## Criterios de salida
 
-| Criterio | Umbral | v0.2.0 | ¿Cumple? |
+| Criterio | Umbral | Medido | ¿Cumple? |
 |---|---|---|---|
 | Zapping (tecla → primer cuadro) | Mediana < 1,5 s | **Mediana de 9: 1152 ms** | ✅ |
 | Feedback del Banner | Cambia en el mismo cuadro de la tecla | El Banner cambia al instante, antes del video | ✅ |
-| Apertura con Lista guardada → video | < 2 s al primer cuadro del último Canal | **2203 ms** y **1835 ms** (dos aperturas) | ⚠️ en el límite → ticket 07 |
+| Apertura con Lista guardada → la app pide el último Canal | < 1 s | **537, 629 y 564 ms** | ✅ |
 | JS inicial | < 60 KiB gzip | 18,0 KiB (Tizen) | ✅ |
 
 **Otros datos de Diagnóstico**
@@ -21,12 +21,22 @@ Mediciones de los criterios de salida de la [spec](fase-1-ver-tv.md) en el telev
 
 ## Análisis de la apertura
 
-*Apertura → video* varía entre 1,8 y 2,2 s de una apertura a otra, así que queda justo en el límite. La de 2203 ms se reparte así:
+El criterio original era **< 2 s desde que se abre la app hasta el primer cuadro del último Canal**. Las mediciones:
 
-- Unos 1150 ms son de AVPlay: es lo mismo que mide el Zapping.
-- Unos 1050 ms son de la app antes de sintonizar, todo en serie: cargar la página, abrir Storage, leer y procesar la Lista guardada, montar Ver TV y leer el último Canal.
+| Versión | Apertura → video |
+|---|---|
+| 0.2.0 | 2203 y 1835 ms |
+| 0.2.1 (ticket 07: sintoniza sin esperar la Lista) | 2061, 2035 y 1941 ms |
+| Medición con desglose | 3771 ms = la app sintoniza a los **537 ms** + 3234 ms de video |
+| | 2073 ms = **629 ms** + 1444 ms |
+| | 3897 ms = **564 ms** + 3333 ms |
 
-El ticket 07 ataca la segunda parte. El último Canal se guarda completo y se sintoniza apenas abre Storage, sin esperar la Lista.
+- **La parte de la app** es estable: pide el Canal entre 0,54 y 0,63 s, unos 100 ms después de que la interfaz está lista (*Arranque* 450–580 ms).
+- **La parte del video** varía de 1,4 a 3,3 s con el mismo Canal: es AVPlay bajando el manifiesto y el primer segmento del servidor del Canal, que la app no controla.
+
+**Decisión (28-11-2026, con el dueño del televisor):** el criterio pasa a medir solo la parte de la app (**< 1 s hasta pedir el Canal**), que se cumple. El tiempo del video queda para el **análisis de mejoras** al final del roadmap; una idea es ajustar el *buffering* inicial de AVPlay. Diagnóstico muestra ahora la apertura desglosada (`… ms · sintoniza a los … ms + … ms de video`).
+
+**Veredicto: fase 1 cerrada.**
 
 ## Operación
 

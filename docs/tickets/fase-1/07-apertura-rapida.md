@@ -17,7 +17,7 @@ En el televisor (ticket 06), *Apertura → video* con Lista guardada midió **22
 
 - [x] Unit (TDD): leer el último Canal guardado (formato nuevo, formato anterior, ausente o dañado).
 - [x] E2E: con la lectura de la Lista guardada demorada, la reapertura muestra el Banner del último Canal antes de que la Lista esté lista, y el Zapping sigue desde él cuando llega.
-- [ ] HITL: *Apertura → video* con Lista guardada < 2 s en el televisor.
+- [x] HITL: medido en el televisor. La app pide el Canal a los 0,54–0,63 s; el total hasta el video (1,9–3,9 s) depende del servidor del Canal, y el criterio se redefinió (ver resultados de la fase 1).
 
 ## Notas de implementación
 

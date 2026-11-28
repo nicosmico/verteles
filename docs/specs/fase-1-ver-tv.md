@@ -1,6 +1,6 @@
 # Spec — Fase 1: Ver TV
 
-**Versión:** `v0.2.0` · **Estado:** aprobada (28-11-2026)
+**Versión:** `v0.2.x` · **Estado:** cerrada (28-11-2026), ver [resultados](fase-1-resultados.md)
 
 ## Problema
 
@@ -72,5 +72,5 @@ Selector de canales, Favoritos, números del control y botón "Canales" (fase 2)
 |---|---|
 | Zapping (tecla → primer cuadro) | Mediana < 1,5 s (fase 0: 870 ms) |
 | Feedback del Banner | Cambia en el mismo cuadro de la tecla |
-| Apertura con Lista guardada → video | < 2 s hasta el primer cuadro del último Canal |
+| Apertura con Lista guardada → la app pide el último Canal | < 1 s (cambiado el 28-11-2026: el criterio original, < 2 s hasta el primer cuadro, depende sobre todo del servidor del Canal; ver resultados) |
 | JS inicial | < 60 KiB gzip |
