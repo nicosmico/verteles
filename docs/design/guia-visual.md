@@ -1,8 +1,10 @@
 # Guía visual
 
-Dirección elegida el 28-11-2026 a partir de tres exploraciones (Transmisión, Cristal y Cine). Mocks: [lienzo de diseño](https://claude.ai/artifact/GKqrF9XPChGnr7BEd2bViz), fila **Final**.
+**Dirección actual: "Archivo ámbar"** (elegida el 28-11-2026 para la fase 2). Es una oficina retro-futurista de los 70: fondo marrón casi negro, paneles con forma de aparato, ámbar y crema, y rótulos en monoespaciada. Mocks: [lienzo de diseño](https://claude.ai/artifact/GKqrF9XPChGnr7BEd2bViz), página **3 · Archivo ámbar**.
 
-**Base: "Cristal"** (tarjetas flotantes, como Apple TV), con dos detalles de "Cine" (tipografía con presencia y línea de acento) y la paleta pizarra y ámbar.
+**Inspiración, no simulación**: la época se nota en la paleta, la tipografía y las formas. Nada de parpadeos, ruido, scanlines ni glitches. Además de ser una decisión de estilo, es una regla de rendimiento: todo se dibuja con colores planos y bordes.
+
+La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y paleta pizarra, página **1** del lienzo). La fase 2 aplica *Archivo ámbar* a lo existente y construye el Selector con ella.
 
 ## Marca
 
@@ -14,37 +16,50 @@ Dirección elegida el 28-11-2026 a partir de tres exploraciones (Transmisión, C
 
 | Token | Color | Uso |
 |---|---|---|
-| `--color-bg` | `#1C2832` | Fondo de pantallas sin video |
-| `--color-surface` | `#283845` | Tarjetas, botones, pastillas |
-| `--color-surface-raised` | `#3A4C5B` | Elementos atenuados (Canal no disponible) |
-| `--color-text` | `#F6EFE6` | Texto principal (crema, menos duro que el blanco en TV) |
-| `--color-text-muted` | `rgba(246, 239, 230, 0.7)` | Texto secundario |
-| `--color-accent` | `#FFA649` | **Único acento**: Número de canal, línea de Grupo, "En vivo", acción principal |
+| `--color-bg` | `#17110C` | Fondo de pantallas sin video y de los paneles sobre el video |
+| `--color-surface` | `#241A13` | Botones, chips, superficies dentro de un panel |
+| `--color-surface-raised` | `#33261C` | Elementos atenuados (Canal no disponible, inicial sin logo) |
+| `--color-line` | `rgba(243, 230, 208, 0.16)` | Bordes de paneles y líneas divisorias (2 px) |
+| `--color-text` | `#F3E6D0` | Texto principal (crema "papel") |
+| `--color-text-muted` | `rgba(243, 230, 208, 0.62)` | Rótulos y texto secundario |
+| `--color-accent` | `#F08A3E` | **Único acento**: Número de canal, "En vivo", foco, acción principal. El texto sobre ámbar va en `--color-bg` |
 
-Sobre video, las tarjetas usan la superficie con opacidad (`rgba(28, 40, 50, 0.9)`). **Nunca `backdrop-filter`**: el desenfoque es lo más caro para la GPU del televisor.
+Los paneles sobre video son opacos (`--color-bg`) con borde `--color-line`. **Nunca `backdrop-filter`**: el desenfoque es lo más caro para la GPU del televisor.
+
+Pendiente: el logo todavía usa la paleta pizarra. Se revisa cuando se aplique la paleta nueva.
 
 ## Tipografía
 
 | Familia | Uso |
 |---|---|
 | **Big Shoulders Display** 900, mayúsculas | **Solo** el Número y el nombre del Canal |
-| **Inter** 400–600 | Todo lo demás: mensajes al usuario, Grupo, estados, ayudas |
+| **IBM Plex Mono** 400–600, mayúsculas con espaciado | **Rótulos y datos**: `CANAL 007`, Grupo, estado (`EN VIVO`), Números en listas, encabezados de panel, ayuda de teclas, Diagnóstico |
+| **Inter** 400–600 | **Frases para el usuario**: "Canal no disponible", "Prueba con otro canal", "Cargando la Lista de Chile…", Reintentar |
 
-Los mensajes al usuario ("Canal no disponible", "Conectando…") van en Inter: la tipografía condensada pierde fuerza si aparece en todas partes. Las fuentes se incluyen en el paquete de la app (woff2 propio, subconjunto latino): el televisor no las descarga al abrir.
+Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una frase, en Inter. Las tres fuentes se incluyen en el paquete de la app (woff2 propio, subconjunto latino, licencia OFL): el televisor no las descarga al abrir.
 
 ## Componentes
 
-- **Banner de canal**: tarjeta arriba a la izquierda con **un solo cuadrado, el logo**, y al lado `Grupo` (con línea de acento), **`7 TVN`** (Número en ámbar + nombre en crema, misma tipografía condensada) y `● En vivo`. Sin logo: la inicial del nombre sobre `--color-surface-raised`.
-- **Conectando…**: el mismo Banner con `○ Conectando… · Fuente 1 de 2` y tres puntos ámbar al centro (solo `opacity` animada).
-- **Canal no disponible**: Banner atenuado (sin ámbar) y una tarjeta central con ícono, mensaje en Inter y "Prueba con otro canal".
-- **Ayuda de teclas**: pastilla abajo al centro (`▲▼ Cambiar canal · OK Canales`), solo en el televisor; aparece y se oculta junto al Banner. En la fase 1, sin Selector, dice `OK Ver canal` (OK vuelve a mostrar el Banner). Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
-- **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como tarjeta y dos botones táctiles (Anterior en superficie, **Siguiente en ámbar**). Teléfono horizontal: el lienzo del televisor.
+- **Panel**: la pieza básica. Fondo `--color-bg`, borde de 2 px `--color-line` y esquinas de 28 px (de aparato, no de tarjeta flotante). Opcionalmente lleva una **franja de rótulos** arriba, separada por una línea: tres datos en monoespaciada repartidos a lo ancho.
+- **Banner de canal**: un panel arriba a la izquierda.
+  - Franja: `CANAL 007` (el Número en ámbar) · `NOTICIAS` · `● EN VIVO`.
+  - Cuerpo: el logo en un cuadrado crema y, al lado, **`7 TVN`** (Número en ámbar + nombre en crema, Big Shoulders), con un dato en monoespaciada debajo (`FUENTE 1 DE 2`).
+  - Sin logo: la inicial del nombre sobre `--color-surface-raised`.
+- **Conectando…**: el mismo Banner con `○ CONECTANDO` en la franja y tres puntos ámbar al centro (solo `opacity` animada).
+- **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter y "Prueba con otro canal".
+- **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`▲▼ CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
+- **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde, **Siguiente en ámbar**), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
 
 ## Selector de canales (fase 2)
 
-- **Televisor**: OK abre un panel a la izquierda (~55 % del ancho) sobre el video, que sigue visible a la derecha. Dos columnas: **Grupos** (Favoritos, Todos, Grupos de la Lista; al final Listas y Ajustes) y **Canales** (filas con logo y `Número NOMBRE`, el Canal actual marcado "● Viendo"). Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
-- **Foco** (control remoto y teclado): superficie `--color-surface-raised`, borde interior ámbar de 4 px y `scale(1.02)`. **Seleccionado** (el Grupo activo): texto ámbar y fondo ámbar al 12 %, sin borde.
+- **Televisor**: OK abre un panel a la izquierda (~55 % del ancho) sobre el video, que sigue visible a la derecha.
+  - Encabezado: `LISTA DE CHILE` · `106 CANALES`.
+  - Dos columnas: **Grupos** en monoespaciada (Favoritos, Todos, Grupos de la Lista; al final, tras una línea, Listas y Ajustes) y **Canales** (filas con Número en monoespaciada `007`, logo y nombre en Big Shoulders; el Canal actual dice `VIENDO`).
+  - Pie: la ayuda de teclas (`▲▼ RECORRER · OK VER · ◀ GRUPOS · BACK CERRAR`).
+  - Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
+- **Foco** (control remoto y teclado): la fila se **llena de ámbar** con el texto en `--color-bg`. Es inequívoco desde el sillón y no anima nada. **Seleccionado** (el Grupo activo, sin foco): borde de 2 px crema al 40 %.
 - **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, chips de Grupos deslizables, filas tocables). No hace falta abrir nada.
+- La alternativa *Menú de video* (estilo videograbadora, VT323 sobre azul) quedó en el lienzo como idea. Podría volver en algún detalle, pero se descartó como base porque se aleja de la paleta y la fuente pixelada se lee peor desde lejos.
 
 ## Tres formas de uso
 
@@ -57,7 +72,7 @@ Una sola interfaz; la app detecta la última forma de uso y se adapta (detalle e
 | Selector | OK | Botón "Canales" | Vertical: lista bajo el video; horizontal: botón "Canales" |
 | Sonido / pantalla completa | La TV | Botones de la barra | Botones sobre el video |
 
-El hover del puntero usa el mismo borde ámbar que el foco. Objetivos táctiles de al menos 44 px CSS.
+El hover del puntero usa el mismo estilo que el foco. Objetivos táctiles de al menos 44 px CSS.
 
 ## Estados de la app
 

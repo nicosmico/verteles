@@ -1,6 +1,6 @@
 # Roadmap
 
-La web funciona en computador y en teléfono (ADR-0010). Dirección visual: [`design/guia-visual.md`](design/guia-visual.md).
+La web funciona en computador y en teléfono (ADR-0010). Dirección visual: [`design/guia-visual.md`](design/guia-visual.md) (*Archivo ámbar* desde la fase 2).
 
 Cada fase termina en un **lanzamiento**: versión web en GitHub Pages y `.wgt` adjunto a un GitHub Release (más adelante también `.ipk` y APK). La versión final se publicará en Firebase Hosting por su dominio.
 
@@ -10,7 +10,7 @@ Cada fase se trabaja así: **spec → tickets → TDD** (ver `AGENTS.md`).
 |---|---|---|---|
 | 0 | `v0.1.x` | Prueba de concepto ✅ | Stack validado en el televisor real. [Spec](specs/fase-0-prueba-de-concepto.md) · [Resultados](specs/fase-0-resultados.md) |
 | 1 | `v0.2.x` | Ver TV ✅ | [Spec](specs/fase-1-ver-tv.md) · [Tickets](tickets/fase-1/README.md) · [Resultados](specs/fase-1-resultados.md). Lista de Chile guardada, abre en el último Canal, Banner de canal con el diseño nuevo, tres formas de uso. |
-| 2 | `v0.3.0` | Navegar | Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control. |
+| 2 | `v0.3.0` | Navegar | [Spec](specs/fase-2-navegar.md) (borrador). Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control; dirección visual *Archivo ámbar*. |
 | 3 | `v0.4.0` | Mis Listas | Catálogo de Listas sugeridas por país (iptv-org); agregar por URL; eliminar; cambiar la Lista activa; ocultar Canales; Ajustes. |
 | 4 | `v0.5.0` | LG | Plataforma webOS. |
 | 5 | `v0.6.0` | Android TV | Wrapper nativo con adaptador `Player` sobre ExoPlayer. |
