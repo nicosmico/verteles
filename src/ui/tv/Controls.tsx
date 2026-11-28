@@ -1,7 +1,7 @@
 import { Show } from 'solid-js';
 import type { createFullscreen } from '../input/fullscreen';
 import styles from './Controls.module.css';
-import { Arrow, FullscreenIcon } from './icons';
+import { Arrow, FullscreenIcon, SoundIcon } from './icons';
 
 interface Props {
   /** Shown: the mouse moved, or a tap asked for them. */
@@ -9,15 +9,19 @@ interface Props {
   onPrevious(): void;
   onNext(): void;
   fullscreen: ReturnType<typeof createFullscreen>;
+  /** Silent, whether the browser blocked the sound or the viewer muted it. */
+  muted: boolean;
+  onToggleSound(): void;
 }
 
 /**
  * Controls over the video for the pointer and touch input modes (ADR-0012):
- * ▲▼ and full screen. The remote has no buttons. Held upright, a phone has
+ * ▲▼, sound and full screen. The remote has no buttons. Held upright, a phone has
  * its Anterior/Siguiente buttons under the video, so here only full screen stays.
  */
 export function Controls(props: Props) {
   const fullscreenLabel = () => (props.fullscreen.active() ? 'Salir de pantalla completa' : 'Pantalla completa');
+  const soundLabel = () => (props.muted ? 'Activar sonido' : 'Silenciar');
   return (
     <div class={styles.bar} classList={{ [styles.hidden as string]: !props.visible }} data-testid="controls">
       <div class={styles.zap}>
@@ -28,6 +32,9 @@ export function Controls(props: Props) {
           <Arrow />
         </button>
       </div>
+      <button type="button" tabIndex={-1} aria-label={soundLabel()} title={soundLabel()} data-sound-toggle onClick={props.onToggleSound}>
+        <SoundIcon muted={props.muted} />
+      </button>
       <Show when={props.fullscreen.supported}>
         <button
           type="button"

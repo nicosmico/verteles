@@ -110,3 +110,11 @@ test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, e
   await expect(page.getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('key-help')).toContainText('Cambiar canal');
 });
+
+test('on a TV, the "Toca para activar el sonido" pill never appears: AVPlay is never muted by a browser', async ({ page }) => {
+  await page.goto(tizenIndex);
+
+  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(page.getByTestId('sound-pill')).toHaveText('');
+  await expect(page.getByText('Toca para activar el sonido')).toHaveCount(0);
+});

@@ -59,6 +59,9 @@ export function createTizenPlayer(container: HTMLElement): Player {
       }
     },
     stop,
+    // AVPlay is never muted by a browser policy, and a TV has its own mute key.
+    onSoundBlockedChange: () => () => {},
+    setMuted() {},
     destroy() {
       stop();
       surface.remove();

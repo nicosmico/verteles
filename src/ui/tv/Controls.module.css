@@ -82,7 +82,7 @@
   border-radius: 56px;
 }
 
-/* Phone held upright: below the video are the big buttons, so the bar keeps only full screen, in the video's corner. */
+/* Phone held upright: below the video are the big buttons, so the bar keeps sound and full screen, in the video's corner. */
 .portraitZap {
   display: none;
 }

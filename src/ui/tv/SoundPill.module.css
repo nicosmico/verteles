@@ -1,0 +1,30 @@
+/* Top right: the Banner de canal owns the top left, and the bottom holds the key help and the exit pill. */
+.pill {
+  position: absolute;
+  right: var(--safe-x);
+  top: var(--safe-y);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 36px;
+  border-radius: 999px;
+  background: rgba(28, 40, 50, 0.9);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--color-text);
+  white-space: nowrap;
+  transition: opacity var(--duration-normal), transform var(--duration-normal);
+}
+
+.hidden {
+  /* Invisible, so it must not catch taps meant for the video. */
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
+.icon {
+  flex-shrink: 0;
+  stroke: var(--color-accent);
+}

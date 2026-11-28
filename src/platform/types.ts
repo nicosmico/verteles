@@ -31,6 +31,18 @@ export interface Storage {
 
 /** Plays one Source at a time inside a container element. */
 export interface Player extends TunerPlayer {
+  /**
+   * Reports whether playback is silent because the browser blocked sound
+   * (autoplay policy), as opposed to the viewer muting it. Returns a function
+   * that stops listening.
+   */
+  onSoundBlockedChange(listener: (blocked: boolean) => void): () => void;
+  /**
+   * Mutes or unmutes at the viewer's request. Unmuting also lifts a browser
+   * block, so call it from a user gesture; if the browser still refuses, the
+   * sound stays blocked.
+   */
+  setMuted(muted: boolean): void;
   /** Stops playback and removes the player from the page. */
   destroy(): void;
 }

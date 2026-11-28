@@ -25,3 +25,13 @@ export function FullscreenIcon(props: { exit?: boolean }) {
     </svg>
   );
 }
+
+/** A speaker with waves, or crossed out (`muted`). */
+export function SoundIcon(props: { muted?: boolean }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d={props.muted ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11'} />
+    </svg>
+  );
+}
