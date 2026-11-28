@@ -39,3 +39,6 @@ test-results/
 
 # Build outputs
 dist-tizen
+
+# Subagent worktrees
+.claude/worktrees/

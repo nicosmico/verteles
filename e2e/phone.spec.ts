@@ -1,4 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+
+const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
+test.beforeEach(async ({ page }) => {
+  await page.route(/raw\.githubusercontent\.com/, (route) =>
+    route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } }),
+  );
+});
 
 // A phone held upright: 390×844 CSS px, touch only.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -10,8 +18,9 @@ test('on a phone held upright the text is readable', async ({ page }) => {
   // their viewport (and fire resize) just after load, so wait for the stable value.
   const renderedFontPx = () =>
     page.evaluate(() => {
-      const stage = document.querySelector('[data-stage]') as HTMLElement;
-      const cell = document.querySelector('td') as HTMLElement;
+      const stage = document.querySelector('[data-stage]') as HTMLElement | null;
+      const cell = document.querySelector('td');
+      if (!stage || !cell) return 0; // Still on the loading screen.
       const scale = stage.getBoundingClientRect().width / stage.offsetWidth;
       return parseFloat(getComputedStyle(cell).fontSize) * scale;
     });

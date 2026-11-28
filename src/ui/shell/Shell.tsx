@@ -1,11 +1,13 @@
 import { platform } from '@platform';
-import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { createEffect, createSignal, For, Match, onCleanup, onMount, Switch } from 'solid-js';
 import type { RemoteKey } from '../../domain/remote/remoteKey';
 import type { KeyPress } from '../../platform/types';
 import { CHILE } from '../../domain/playlist/suggested';
 import { Diagnostics } from '../diagnostics/Diagnostics';
 import { probePlaylist, type PlaylistProbe } from '../diagnostics/probePlaylist';
-import { Placeholder } from '../placeholder/Placeholder';
+import { loadPlaylist } from '../playlist/loadPlaylist';
+import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
+import type { Channel } from '../../domain/playlist/channel';
 import { ListScreen } from '../list/ListScreen';
 import { Playback } from '../playback/Playback';
 import type { Storage } from '../../platform/types';
@@ -55,10 +57,30 @@ export function Shell() {
   const [startupMs, setStartupMs] = createSignal<number | null>(null);
   onMount(() => void measureStartup().then(setStartupMs));
   const keys = createKeyBus();
+
+  // The Lista de Chile: the saved copy at once when there is one, refreshed in the background.
+  const [catalog, setCatalog] = createSignal<'loading' | 'failed' | Channel[]>('loading');
   const channels = () => {
-    const probe = playlist();
-    return probe.state === 'loaded' ? probe.channels : null;
+    const current = catalog();
+    return Array.isArray(current) ? current : null;
   };
+  const load = () => {
+    setCatalog('loading');
+    loadPlaylist({ playlist: CHILE, storage: storage() ?? null, fetchText: platform.fetchText }).then(
+      (loaded) => {
+        setCatalog(loaded.channels);
+        void loaded.refreshed.then((fresh) => fresh && setCatalog(fresh));
+      },
+      () => setCatalog('failed'),
+    );
+  };
+  // Storage first (undefined while opening): the saved copy decides how fast the app can start.
+  let started = false;
+  createEffect(() => {
+    if (started || storage() === undefined) return;
+    started = true;
+    load();
+  });
 
   // On a TV, AVPlay draws behind the page: Reproducción must leave the page transparent.
   createEffect(() => (document.documentElement.dataset.screen = screen()));
@@ -85,40 +107,39 @@ export function Shell() {
   onCleanup(() => clearTimeout(hidePrompt));
 
   return (
-    <>
-      <Switch>
-        <Match when={screen() === 'diagnostics'}>
-          <Diagnostics info={systemInfo} lastKey={lastKey()} playlist={playlist()} launches={launches()} startupMs={startupMs()} />
-        </Match>
-        <Match when={screen() === 'playback'}>
-          <Show
-            when={channels() !== null && storage() !== undefined}
-            fallback={<Placeholder title="Reproducción" detail={describeLoading(playlist())} />}
-          >
+    <Switch>
+      <Match when={catalog() === 'loading'}>
+        <LoadingScreen />
+      </Match>
+      <Match when={catalog() === 'failed'}>
+        <LoadErrorScreen onRetry={load} />
+      </Match>
+      <Match when={channels()}>
+        <Switch>
+          <Match when={screen() === 'diagnostics'}>
+            <Diagnostics info={systemInfo} lastKey={lastKey()} playlist={playlist()} launches={launches()} startupMs={startupMs()} />
+          </Match>
+          <Match when={screen() === 'playback'}>
             <Playback channels={channels() ?? []} storage={storage() ?? null} keys={keys} />
-          </Show>
-        </Match>
-        <Match when={screen() === 'list'}>
-          <ListScreen channels={channels()} keys={keys} />
-        </Match>
-      </Switch>
-      <nav class={styles.legend}>
-        <For each={LEGEND}>
-          {(item) => (
-            // Tappable on phones; the remote reaches screens through the color keys instead.
-            <button type="button" tabIndex={-1} class={styles[item.color]} onClick={() => setScreen(item.screen)}>
-              {item.label}
-            </button>
-          )}
-        </For>
-      </nav>
-      <div role="status" class={styles.toast} classList={{ [styles.visible as string]: exitPrompt() }}>
-        {exitPrompt() ? 'Presiona Back otra vez para salir' : ''}
-      </div>
-    </>
+          </Match>
+          <Match when={screen() === 'list'}>
+            <ListScreen channels={channels()} keys={keys} />
+          </Match>
+        </Switch>
+        <nav class={styles.legend}>
+          <For each={LEGEND}>
+            {(item) => (
+              // Tappable on phones; the remote reaches screens through the color keys instead.
+              <button type="button" tabIndex={-1} class={styles[item.color]} onClick={() => setScreen(item.screen)}>
+                {item.label}
+              </button>
+            )}
+          </For>
+        </nav>
+        <div role="status" class={styles.toast} classList={{ [styles.visible as string]: exitPrompt() }}>
+          {exitPrompt() ? 'Presiona Back otra vez para salir' : ''}
+        </div>
+      </Match>
+    </Switch>
   );
-}
-
-function describeLoading(probe: PlaylistProbe): string {
-  return probe.state === 'failed' ? `No se pudo descargar la Lista de Chile (${probe.reason}).` : 'Cargando la Lista de Chile…';
 }
