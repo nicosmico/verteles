@@ -1,6 +1,6 @@
 # Spec — Fase 0: Prueba de concepto
 
-**Versión:** `v0.1.0` · **Estado:** propuesta
+**Versión:** `v0.1.0` · **Estado:** cerrada (28-11-2026) — resultados en [`fase-0-resultados.md`](fase-0-resultados.md)
 
 ## Problema
 

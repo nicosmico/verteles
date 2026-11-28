@@ -8,8 +8,8 @@
 
 ## Criterios de aceptación
 
-- [ ] Todas las hipótesis tienen un valor medido en el televisor.
-- [ ] Veredicto explícito: seguir con la fase 1 tal cual, o con qué cambios.
+- [x] Todas las hipótesis tienen un valor medido en el televisor.
+- [x] Veredicto explícito: seguir con la fase 1 tal cual, o con qué cambios.
 
 ## Notas
 
