@@ -9,7 +9,7 @@ Cada fase se trabaja así: **spec → tickets → TDD** (ver `AGENTS.md`).
 | Fase | Versión | Nombre | Entrega |
 |---|---|---|---|
 | 0 | `v0.1.x` | Prueba de concepto ✅ | Stack validado en el televisor real. [Spec](specs/fase-0-prueba-de-concepto.md) · [Resultados](specs/fase-0-resultados.md) |
-| 1 | `v0.2.0` | Ver TV | Lista sugerida de Chile activa por defecto; abre en el último Canal; Zapping con ↑↓ y CH±; Banner de canal; Fuentes con respaldo automático; Canal no disponible. |
+| 1 | `v0.2.0` | Ver TV | [Spec](specs/fase-1-ver-tv.md) · [Tickets](tickets/fase-1/README.md). Lista de Chile guardada, abre en el último Canal, Banner de canal con el diseño nuevo, tres formas de uso. |
 | 2 | `v0.3.0` | Navegar | Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control. |
 | 3 | `v0.4.0` | Mis Listas | Catálogo de Listas sugeridas por país (iptv-org); agregar por URL; eliminar; cambiar la Lista activa; ocultar Canales; Ajustes. |
 | 4 | `v0.5.0` | LG | Plataforma webOS. |

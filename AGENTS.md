@@ -19,7 +19,7 @@ Los Releases los crea el workflow `release` de GitHub Actions, no un push de tag
 
 ## Delegación a subagentes
 
-Elige el modelo según la complejidad de la tarea delegada: **Sonnet** (esfuerzo alto) para trabajo mecánico o acotado, como búsquedas, cambios repetitivos, docs o revisar logs de CI; **Haiku** si es trivial; el modelo principal solo para diseño, depuración difícil o decisiones de arquitectura.
+El agente principal **orquesta**: escribe specs y tickets, toma las decisiones de diseño, delega la implementación acotada en subagentes más baratos, revisa su trabajo (skill `code-review`) y hace los merges. Elige el modelo según la complejidad de la tarea delegada: **Sonnet** (esfuerzo alto) para trabajo mecánico o acotado, como búsquedas, cambios repetitivos, docs o revisar logs de CI; **Haiku** si es trivial; el modelo principal solo para diseño, depuración difícil o decisiones de arquitectura.
 
 ## Reglas de arquitectura
 
