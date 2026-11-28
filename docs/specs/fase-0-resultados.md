@@ -21,7 +21,6 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 - El procesamiento de la Lista (80 ms para 247 entradas, ~0,3 ms por entrada) escalaría a cientos de ms con listas de miles de canales: optimizar el parser antes de la fase 3 (catálogo iptv-org).
 - La mediana de Zapping y el medidor de FPS se reinician al cambiar de pantalla, y la mediana solo cuenta Canales que llegan a reproducir. En la fase 1 conviene registrar también los fallos.
 - En el televisor se veían los botones táctiles "Canal anterior / siguiente" de Reproducción. Corregido: la plataforma declara si hay entrada por toque o puntero (`pointerInput`), y en Tizen no se muestran.
-- Después de la sesión, cada fila de la lista virtualizada pasó a tener su propio desplazamiento en vez de moverse dentro de un contenedor de 2.000 filas: no corrige un problema observado (una foto hizo parecer vacías las filas), pero evita que el televisor maneje una capa gigante.
 
 **Canales de Chile que muestran video:** la mayoría de los Canales 7 a 17; el 17 (Canal Sur Patagonia) no, con sus 3 Fuentes caídas.
 
