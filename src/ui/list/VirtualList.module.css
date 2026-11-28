@@ -2,12 +2,13 @@
   position: relative;
   overflow: hidden;
   touch-action: none;
+  /* The list's layout and paint never leak out of its own box. */
+  contain: strict;
 }
 
 .rows {
   position: absolute;
   inset: 0;
-  will-change: transform;
 }
 
 .row {

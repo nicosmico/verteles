@@ -80,3 +80,19 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
   await pressKeyCode(10009);
   await expect.poll(async () => (await samsung()).exited).toBe(1);
 });
+
+test('on a TV, Reproducción shows no touch buttons: the remote changes Channels', async ({ page }) => {
+  const fixture = (await import('node:fs')).readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
+  await page.route(/raw\.githubusercontent\.com/, (route) =>
+    route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } }),
+  );
+  await page.goto(tizenIndex);
+  await page.evaluate(() => {
+    const event = new KeyboardEvent('keydown', { bubbles: true });
+    Object.defineProperty(event, 'keyCode', { value: 404 }); // Green
+    window.dispatchEvent(event);
+  });
+
+  await expect(page.getByTestId('now-playing')).toContainText('1 · 24 horas');
+  await expect(page.getByRole('button', { name: 'Canal siguiente' })).toHaveCount(0);
+});

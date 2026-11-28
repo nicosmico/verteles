@@ -19,8 +19,11 @@ interface Props<T> {
 const OVERSCAN = 3;
 
 /**
- * Keeps only the visible rows (plus a small margin) in the DOM and moves them
- * with `transform`, so a 2,000-row list costs the same as a 20-row one.
+ * Keeps only the visible rows (plus a small margin) in the DOM, each placed
+ * with its own `transform` relative to the first visible row, so a 2,000-row
+ * list costs the same as a 20-row one. Rows are never inside one tall moving
+ * layer: on a TV the GPU cannot paint such a layer fast enough and shows it
+ * blank while scrolling.
  */
 export function VirtualList<T>(props: Props<T>) {
   const indices = createMemo(() => {
@@ -55,14 +58,14 @@ export function VirtualList<T>(props: Props<T>) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <div class={styles.rows} style={{ transform: `translateY(${-props.first * props.rowHeight}px)` }}>
+      <div class={styles.rows}>
         <For each={indices()}>
           {(index) => (
             <div
               role="option"
               aria-selected={index === props.focused}
               class={styles.row}
-              style={{ height: `${props.rowHeight}px`, transform: `translateY(${index * props.rowHeight}px)` }}
+              style={{ height: `${props.rowHeight}px`, transform: `translateY(${(index - props.first) * props.rowHeight}px)` }}
               onClick={() => props.onRowTap?.(index)}
             >
               {props.renderRow(props.items[index] as T, index)}

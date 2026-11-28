@@ -10,7 +10,7 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 | H2 | Todas las teclas llegan | ↑↓←→, OK, Back, CH±, Play/Pause, 0–9, colores | Todas llegan (flechas, OK, CH±, Play/Pausa, colores y números) | ✅ |
 | H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | Video con AVPlay y la página transparente encima. Primer cuadro 604 ms (Canal 10, 1 muestra); faltan más muestras | ⏳ |
 | H4 | Lista de Chile en el televisor | Sin errores; procesamiento < 100 ms | 106 Canales · 188 Fuentes · descarga 633 ms · **procesamiento 80 ms** | ✅ (justo) |
-| H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | 48 FPS · peor cuadro 100 ms **sin desplazarse** (foco en el Canal 1, logos cargando); falta medir manteniendo ↓ | ⏳ |
+| H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | Manteniendo ↓: **56 FPS · peor cuadro 33 ms**, pero **las filas se veían vacías** mientras se desplazaba: la lista movía un contenedor de 2.000 × 96 px y la GPU no alcanzaba a pintarlo. Corregido (cada fila se posiciona respecto de la primera visible); falta volver a medir | ⏳ |
 | H6 | Persistencia | Sobrevive a cerrar la app y a apagar el televisor | | |
 | H7 | Arranque rápido | < 3 s hasta poder usarla; JS inicial < 60 KiB | *Arranque* 776 ms · JS inicial Tizen 14,7 KiB | ✅ |
 
@@ -20,7 +20,8 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 
 - El procesamiento de la Lista (80 ms para 247 entradas, ~0,3 ms por entrada) escalaría a cientos de ms con listas de miles de canales: optimizar el parser antes de la fase 3 (catálogo iptv-org).
 - La mediana de Zapping y el medidor de FPS se reinician al cambiar de pantalla, y la mediana solo cuenta Canales que llegan a reproducir. En la fase 1 conviene registrar también los fallos.
-- En el televisor se ven los botones táctiles "Canal anterior / siguiente" de Reproducción: sobran ahí (solo deberían verse con entrada táctil).
+- En el televisor se veían los botones táctiles "Canal anterior / siguiente" de Reproducción. Corregido: la plataforma declara si hay entrada por toque o puntero (`pointerInput`), y en Tizen no se muestran.
+- Los FPS altos no garantizan que se vea contenido: una capa que la GPU no alcanza a pintar se mueve a 60 FPS en blanco. En la fase 1, al medir listas, mirar también la pantalla.
 
 **Canales de Chile que muestran video:** __ de los primeros 20 en el televisor.
 

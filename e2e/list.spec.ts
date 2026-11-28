@@ -31,6 +31,22 @@ test('Down moves focus through 2,000 Channels while the DOM keeps only a few row
   expect(await list(page).getByRole('option').count()).toBeLessThanOrEqual(30);
 });
 
+test('rows stay positioned inside the visible area, so the TV never moves a huge layer', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('F3');
+  for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowDown');
+  await expect(focused(page)).toContainText('26 ·');
+
+  // Each row's own offset, as set in its transform: bounded by the window (8 visible + 3 overscan each side).
+  const offsets = await list(page)
+    .getByRole('option')
+    .evaluateAll((rows) => rows.map((row) => new DOMMatrix(getComputedStyle(row).transform).m42));
+  const rowHeight = 96;
+  for (const y of offsets) {
+    expect(Math.abs(y)).toBeLessThanOrEqual((8 + 3) * rowHeight);
+  }
+});
+
 test('the list shows frame-rate stats for the last 10 seconds', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('F3');
