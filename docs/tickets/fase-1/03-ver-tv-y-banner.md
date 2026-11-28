@@ -9,6 +9,8 @@ La pantalla principal que reemplaza al spike: video a pantalla completa, sintoni
 - `domain/playlist/groupLabel.ts`: traducción de Grupos.
 - `ui/tv/bannerVisibility.ts`: visible 4 s tras sintonizar, abrir u OK; permanente mientras conecta o no está disponible.
 
+**De la revisión del ticket 01:** las fuentes propias no traen `● ○ ▲ ▼`. Dibujar el punto de "En vivo", el círculo de "Conectando…" y las flechas de la ayuda de teclas como elementos (CSS o SVG inline), no como caracteres. Borrar `src/ui/playback/Playback.module.css` del spike, que aún usa el color viejo y peso 700.
+
 ## Criterios de aceptación
 
 - [ ] Unit (TDD): `groupLabel`; `bannerVisibility` con reloj falso.
