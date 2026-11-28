@@ -6,12 +6,12 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 
 | # | Hipótesis | Umbral | Medido | ¿Cumple? |
 |---|---|---|---|---|
-| H1 | Instalación reproducible | Un comando desde un clon limpio | Instalada y abierta con el SDK de la extensión de VS Code (`tz pack` + `sdb`). El script original suponía el CLI clásico `tizen`; se reescribió como `npm run tizen:deploy` | ✅ (verificar el comando único) |
+| H1 | Instalación reproducible | Un comando desde un clon limpio | `npm run tizen:deploy` compiló, firmó, instaló y abrió la app (SDK de la extensión Tizen de VS Code: `tz pack` + `sdb`) | ✅ |
 | H2 | Todas las teclas llegan | ↑↓←→, OK, Back, CH±, Play/Pause, 0–9, colores | Todas llegan (flechas, OK, CH±, Play/Pausa, colores y números) | ✅ |
 | H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | **Mediana de 10: 870 ms** (Canales 7–17). Video con AVPlay y la página transparente encima. El respaldo de Fuentes funcionó: el Canal 17 probó sus 3 Fuentes antes de quedar como Canal no disponible | ✅ |
 | H4 | Lista de Chile en el televisor | Sin errores; procesamiento < 100 ms | 106 Canales · 188 Fuentes · descarga 633 ms · **procesamiento 80 ms** | ✅ (justo) |
 | H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | Manteniendo ↓: **56 FPS · peor cuadro 33 ms**, con nombres y logos visibles | ✅ |
-| H6 | Persistencia | Sobrevive a cerrar la app y a apagar el televisor | | |
+| H6 | Persistencia | Sobrevive a cerrar la app y a apagar el televisor | *Aperturas* pasó de 1 a 2 tras un reinicio completo del televisor | ✅ |
 | H7 | Arranque rápido | < 3 s hasta poder usarla; JS inicial < 60 KiB | *Arranque* 776 ms · JS inicial Tizen 14,7 KiB | ✅ |
 
 **Datos del televisor** (Diagnóstico, 28-11-2026): versión 0.1.0 · Tizen **9.0** · Chromium **120.0.6099.5** · QN50QEF1AGXZS · firmware T-RSLFUABC-0090-1300.9 · 1920×1080 @1x · CPU **armv7** (32 bits, según `sdb capability`).
@@ -24,7 +24,11 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 
 **Canales de Chile que muestran video:** la mayoría de los Canales 7 a 17; el 17 (Canal Sur Patagonia) no, con sus 3 Fuentes caídas.
 
-**Veredicto:** _(seguir con la fase 1 tal cual, o con qué cambios)_
+**Veredicto (28-11-2026): seguir con la fase 1 tal cual.** Las 7 hipótesis se cumplen en el televisor real (Tizen 9.0, armv7), y SolidJS, el gestor de foco propio y AVPlay quedan confirmados (ADR-0007, ADR-0008). Ajustes que entran al plan:
+
+- **Antes de la fase 3:** optimizar el parser M3U. 80 ms para 247 entradas no escala a listas de miles de Canales.
+- **En la fase 1:** las mediciones de Zapping registran también los fallos y no se reinician al cambiar de pantalla.
+- **Operación:** el televisor solo acepta la IP del computador configurada en *Host PC IP*. Si cambia la IP del computador, hay que actualizarla (ver `docs/tizen.md`).
 
 ## Guía de la sesión (≈ 1 hora)
 
