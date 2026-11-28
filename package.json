@@ -18,7 +18,8 @@
     "tizen:package": "node --env-file-if-exists=.env.local scripts/tizen.mjs package",
     "tizen:install": "node --env-file-if-exists=.env.local scripts/tizen.mjs install",
     "tizen:run": "node --env-file-if-exists=.env.local scripts/tizen.mjs run",
-    "size": "node scripts/bundle-size.mjs dist && node scripts/bundle-size.mjs dist-tizen"
+    "size": "node scripts/bundle-size.mjs dist && node scripts/bundle-size.mjs dist-tizen",
+    "tizen:deploy": "node --env-file-if-exists=.env.local scripts/tizen.mjs deploy"
   },
   "dependencies": {
     "hls.js": "^1.7.4",

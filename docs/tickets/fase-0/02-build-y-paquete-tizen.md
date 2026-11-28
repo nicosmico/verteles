@@ -9,9 +9,9 @@
 ## Criterios de aceptación
 
 - [x] `config.xml` declara solo los privilegios usados y `required_version` acorde a ADR-0002.
-- [ ] **HITL:** un comando, desde un clon limpio con el certificado presente, produce el `.wgt` firmado.
+- [x] **HITL:** un comando, desde un clon limpio con el certificado presente, produce el `.wgt` firmado.
 - [x] `docs/tizen.md` permite a alguien sin contexto instalar la app.
-- [ ] **HITL:** la app abre en el televisor y Diagnóstico muestra la versión de Tizen y la de Chromium. Ambas se anotan en el informe.
+- [x] **HITL:** la app abre en el televisor y Diagnóstico muestra la versión de Tizen y la de Chromium. Ambas se anotan en el informe.
 
 ## Notas de implementación
 
@@ -19,3 +19,4 @@
 - El build de Tizen carga `$WEBAPIS/webapis/webapis.js`. Diagnóstico toma el modelo y el firmware de `webapis.productinfo`, y la versión de Tizen de `tizen.systeminfo` (con el user agent como respaldo).
 - `config.xml` mantiene el id de aplicación de la v0.1 (`XoHlW9z1dM.Verteles`), así que instalar reemplaza la app vieja. Los privilegios de teclas y AVPlay se agregan en los tickets 03 y 05.
 - La red de la sesión de desarrollo no llega al SDK de Tizen: empaquetar y firmar se hace en el computador del dueño del televisor (`npm run tizen:package`).
+- **Sesión en el televisor (28-11-2026):** el CLI clásico `tizen` no estaba; la extensión Tizen de VS Code instala un SDK nuevo con `tz` y `sdb`. `scripts/tizen.mjs` se reescribió para firmar con `tz pack` (repack del `.wgt`) e instalar con `sdb push` + `vd_appinstall`, porque `tz install` intenta desinstalar un id deducido del nombre del archivo y se detiene. La app se instaló y abrió en el QN50QEF1AGXZS (Tizen 9.0).

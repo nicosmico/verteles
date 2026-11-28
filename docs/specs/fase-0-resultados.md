@@ -6,15 +6,15 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 
 | # | Hipótesis | Umbral | Medido | ¿Cumple? |
 |---|---|---|---|---|
-| H1 | Instalación reproducible | Un comando desde un clon limpio | | |
-| H2 | Todas las teclas llegan | ↑↓←→, OK, Back, CH±, Play/Pause, 0–9, colores | | |
-| H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | | |
+| H1 | Instalación reproducible | Un comando desde un clon limpio | Instalada y abierta con el SDK de la extensión de VS Code (`tz pack` + `sdb`). El script original suponía el CLI clásico `tizen`; se reescribió como `npm run tizen:deploy` | ✅ (verificar el comando único) |
+| H2 | Todas las teclas llegan | ↑↓←→, OK, Back, CH±, Play/Pause, 0–9, colores | Todas llegan (flechas, OK, CH±, Play/Pausa, colores y números) | ✅ |
+| H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | Se ve video con AVPlay; falta la mediana | |
 | H4 | Lista de Chile en el televisor | Sin errores; procesamiento < 100 ms | | |
 | H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | | |
 | H6 | Persistencia | Sobrevive a cerrar la app y a apagar el televisor | | |
 | H7 | Arranque rápido | < 3 s hasta poder usarla; JS inicial < 60 KiB | Web 13,3 KiB · Tizen 14,2 KiB (CI) | |
 
-**Datos del televisor** (de Diagnóstico): Versión · Tizen · Chromium · Modelo · Firmware · Resolución.
+**Datos del televisor**: Tizen **9.0** y CPU **armv7** (32 bits), según `sdb capability`. Pendiente de la foto de Diagnóstico: Chromium, firmware y resolución.
 
 **Canales de Chile que muestran video:** __ de los primeros 20 en el televisor.
 
@@ -24,7 +24,7 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 
 Antes, una sola vez: pasos 1 a 4 de [`docs/tizen.md`](../tizen.md) (Tizen Studio, modo desarrollador, certificado y `.env.local`).
 
-1. **H1 · Instalar.** En un clon limpio: `git checkout v0.1.0 && npm ci && npm run tizen:package && npm run tizen:install`. Anota si funcionó sin pasos manuales y cualquier error. La app abre en **Diagnóstico**.
+1. **H1 · Instalar.** En un clon limpio: `git checkout v0.1.0 && npm ci && VERTELES_VERSION=0.1.0 npm run tizen:deploy`. Anota si funcionó sin pasos manuales y cualquier error. La app abre en **Diagnóstico**.
 2. **Datos del televisor.** Anota Versión, Tizen, Chromium, Modelo, Firmware y Resolución.
 3. **H4 · Lista.** Anota la fila *Lista de Chile*: Canales, Fuentes, descarga y procesamiento.
 4. **H2 · Teclas.** Presiona cada tecla de la tabla y mira *Última tecla*: debe decir su nombre (por ejemplo `ChannelUp (427)`). Anota cualquiera que no llegue o que haga otra cosa (por ejemplo, abrir un menú del televisor). Al final, Back dos veces debe cerrar la app.
