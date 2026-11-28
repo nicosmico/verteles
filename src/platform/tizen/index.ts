@@ -10,6 +10,7 @@ const samsung = () => window as SamsungGlobals;
 
 export const platform: PlatformAdapter = {
   name: 'tizen',
+  pointerInput: false,
   systemInfo: tizenSystemInfo,
   listenKeys(onKey) {
     // Without registering, the TV keeps CH±, media, color and number keys for itself.

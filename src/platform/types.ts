@@ -37,6 +37,8 @@ export interface Player extends TunerPlayer {
 
 export interface PlatformAdapter {
   name: PlatformName;
+  /** Whether people may tap or click: on-screen buttons mirror the remote. A TV has only its remote. */
+  pointerInput: boolean;
   systemInfo(): SystemInfo;
   /** Starts delivering key presses; returns a function that stops it. */
   listenKeys(onKey: (press: KeyPress) => void): () => void;

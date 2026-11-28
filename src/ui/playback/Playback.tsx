@@ -109,14 +109,16 @@ export function Playback(props: Props) {
           </div>
         )}
       </Show>
-      <div class={styles.zapButtons}>
-        <button type="button" tabIndex={-1} aria-label="Canal anterior" onClick={() => zap(-1)}>
-          ▼ Canal anterior
-        </button>
-        <button type="button" tabIndex={-1} aria-label="Canal siguiente" onClick={() => zap(1)}>
-          ▲ Canal siguiente
-        </button>
-      </div>
+      <Show when={platform.pointerInput}>
+        <div class={styles.zapButtons}>
+          <button type="button" tabIndex={-1} aria-label="Canal anterior" onClick={() => zap(-1)}>
+            ▼ Canal anterior
+          </button>
+          <button type="button" tabIndex={-1} aria-label="Canal siguiente" onClick={() => zap(1)}>
+            ▲ Canal siguiente
+          </button>
+        </div>
+      </Show>
     </section>
   );
 }

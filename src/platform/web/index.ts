@@ -7,6 +7,7 @@ import { createWebPlayer } from './player';
 
 export const platform: PlatformAdapter = {
   name: 'web',
+  pointerInput: true,
   systemInfo: () => browserSystemInfo('web'),
   listenKeys(onKey) {
     const onKeyDown = (event: KeyboardEvent) => {

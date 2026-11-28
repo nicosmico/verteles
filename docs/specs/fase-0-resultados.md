@@ -8,9 +8,9 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 |---|---|---|---|---|
 | H1 | Instalación reproducible | Un comando desde un clon limpio | Instalada y abierta con el SDK de la extensión de VS Code (`tz pack` + `sdb`). El script original suponía el CLI clásico `tizen`; se reescribió como `npm run tizen:deploy` | ✅ (verificar el comando único) |
 | H2 | Todas las teclas llegan | ↑↓←→, OK, Back, CH±, Play/Pause, 0–9, colores | Todas llegan (flechas, OK, CH±, Play/Pausa, colores y números) | ✅ |
-| H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | Video con AVPlay y la página transparente encima. Primer cuadro 604 ms (Canal 10, 1 muestra); faltan más muestras | ⏳ |
+| H3 | Zapping rápido | Mediana < 1,5 s (10 Zappings) | **Mediana de 10: 870 ms** (Canales 7–17). Video con AVPlay y la página transparente encima. El respaldo de Fuentes funcionó: el Canal 17 probó sus 3 Fuentes antes de quedar como Canal no disponible | ✅ |
 | H4 | Lista de Chile en el televisor | Sin errores; procesamiento < 100 ms | 106 Canales · 188 Fuentes · descarga 633 ms · **procesamiento 80 ms** | ✅ (justo) |
-| H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | 48 FPS · peor cuadro 100 ms **sin desplazarse** (foco en el Canal 1, logos cargando); falta medir manteniendo ↓ | ⏳ |
+| H5 | Lista fluida | ≥ 50 FPS promedio; ningún cuadro > 100 ms | Manteniendo ↓: **56 FPS · peor cuadro 33 ms**, con nombres y logos visibles | ✅ |
 | H6 | Persistencia | Sobrevive a cerrar la app y a apagar el televisor | | |
 | H7 | Arranque rápido | < 3 s hasta poder usarla; JS inicial < 60 KiB | *Arranque* 776 ms · JS inicial Tizen 14,7 KiB | ✅ |
 
@@ -20,9 +20,9 @@ Mediciones de las hipótesis de la [spec](fase-0-prueba-de-concepto.md) en el te
 
 - El procesamiento de la Lista (80 ms para 247 entradas, ~0,3 ms por entrada) escalaría a cientos de ms con listas de miles de canales: optimizar el parser antes de la fase 3 (catálogo iptv-org).
 - La mediana de Zapping y el medidor de FPS se reinician al cambiar de pantalla, y la mediana solo cuenta Canales que llegan a reproducir. En la fase 1 conviene registrar también los fallos.
-- En el televisor se ven los botones táctiles "Canal anterior / siguiente" de Reproducción: sobran ahí (solo deberían verse con entrada táctil).
+- En el televisor se veían los botones táctiles "Canal anterior / siguiente" de Reproducción. Corregido: la plataforma declara si hay entrada por toque o puntero (`pointerInput`), y en Tizen no se muestran.
 
-**Canales de Chile que muestran video:** __ de los primeros 20 en el televisor.
+**Canales de Chile que muestran video:** la mayoría de los Canales 7 a 17; el 17 (Canal Sur Patagonia) no, con sus 3 Fuentes caídas.
 
 **Veredicto:** _(seguir con la fase 1 tal cual, o con qué cambios)_
 
