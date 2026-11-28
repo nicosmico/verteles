@@ -1,6 +1,6 @@
 # Roadmap
 
-La web funciona en computador y en teléfono (ADR-0010).
+La web funciona en computador y en teléfono (ADR-0010). Dirección visual: [`design/guia-visual.md`](design/guia-visual.md).
 
 Cada fase termina en un **lanzamiento**: versión web en GitHub Pages y `.wgt` adjunto a un GitHub Release (más adelante también `.ipk` y APK). La versión final se publicará en Firebase Hosting por su dominio.
 
