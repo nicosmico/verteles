@@ -64,4 +64,4 @@ El hover del puntero usa el mismo borde ámbar que el foco. Objetivos táctiles 
 - **Respuesta inmediata**: al presionar CH± el Banner cambia en el mismo cuadro, aunque el video tarde; nunca se espera a la red para dar feedback.
 - **Zona segura**: todo el contenido dentro del 5 % de margen del lienzo (96 px a los lados, 54 px arriba y abajo), porque algunos televisores recortan los bordes.
 - **Animaciones**: solo `transform` y `opacity`, ≤ 200 ms.
-- **Canal sin video** (solo audio): mostrar el logo grande en vez de pantalla negra (pendiente, fase posterior).
+- **Canal sin video** (solo audio, pendiente para una fase posterior): mostrar el logo grande con **ondas animadas que indican sonido**, al estilo de la animación de voz de Claude en el celular, en vez de pantalla negra. En el televisor, AVPlay no entrega el audio a la página, así que las ondas son decorativas (animadas solo con `transform`/`opacity`), no una lectura real del volumen; en la web podrían reaccionar al audio cuando el stream lo permita (CORS).
