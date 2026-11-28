@@ -1,0 +1,188 @@
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+}
+
+/* Conectando…: three amber dots in the middle, while no frame has arrived. */
+.dots {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  gap: 20px;
+  transform: translate(-50%, -50%);
+}
+
+.dots span {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--color-accent);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+/* Canal no disponible. */
+.card {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 900px;
+  max-width: calc(100% - 2 * var(--space-4));
+  padding: 56px 64px;
+  border-radius: 36px;
+  background: rgba(40, 56, 69, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+
+.card svg {
+  stroke: var(--color-accent);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+.cardText {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.4;
+  color: rgba(246, 239, 230, 0.75);
+}
+
+/* Pills at the bottom: key help on a TV, and "Back · Presiona otra vez para salir". */
+.pill {
+  /* A notice never captures taps meant for what is underneath. */
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-8);
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  padding: 16px 32px;
+  border-radius: 999px;
+  background: rgba(28, 40, 50, 0.9);
+  font-size: 24px;
+  color: rgba(246, 239, 230, 0.8);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: opacity var(--duration-normal), transform var(--duration-normal);
+}
+
+.pill.hidden {
+  opacity: 0;
+  transform: translate(-50%, 16px);
+}
+
+.pill[role='status'] {
+  gap: 20px;
+  padding: 24px 40px;
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--color-text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.keyHint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 2px rgba(246, 239, 230, 0.25);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.pill[role='status'] .key {
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 22px;
+}
+
+.arrow {
+  flex-shrink: 0;
+}
+
+/* On the web, until the controls of ticket 04. */
+.zapButtons {
+  position: absolute;
+  right: var(--safe-x);
+  bottom: var(--safe-y);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.zapButtons button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 72px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 20px;
+  background: rgba(40, 56, 69, 0.95);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.zapButtons button:hover {
+  box-shadow: 0 0 0 4px var(--color-accent);
+}
+
+[data-orientation='portrait'] .zapButtons {
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-6);
+}
+
+[data-orientation='portrait'] .zapButtons button {
+  flex: 1;
+  justify-content: center;
+  height: 96px;
+  font-size: 30px;
+}
+
+[data-orientation='portrait'] .card {
+  padding: var(--space-6) var(--space-4);
+}

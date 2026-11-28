@@ -17,6 +17,7 @@ describe('webRemoteKey', () => {
     ['F2', 'Green'],
     ['F3', 'Yellow'],
     ['F4', 'Blue'],
+    ['?', 'Blue'],
     ['0', 'Digit0'],
     ['7', 'Digit7'],
   ])('maps the keyboard key %j to the remote key %s', (key, remoteKey) => {

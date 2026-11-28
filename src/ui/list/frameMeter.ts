@@ -13,7 +13,7 @@ export function createFrameMeter({ windowMs }: { windowMs: number }) {
       for (let i = 1; i < frames.length; i++) {
         worstFrameMs = Math.max(worstFrameMs, (frames[i] as number) - (frames[i - 1] as number));
       }
-      const span = (frames.at(-1) as number) - (frames[0] as number);
+      const span = (frames[frames.length - 1] as number) - (frames[0] as number);
       return { fps: Math.round(((frames.length - 1) / span) * 1000), worstFrameMs };
     },
   };

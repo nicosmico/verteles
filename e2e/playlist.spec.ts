@@ -1,33 +1,20 @@
-import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { failStreams, LISTA, listaOffline, serveLista } from './support';
 
-const ALPLOX_URL = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
-const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
+test.beforeEach(async ({ page }) => failStreams(page));
 
-test('Diagnóstico downloads the Lista de Chile and summarizes its Channels and Sources', async ({ page }) => {
-  await page.route(ALPLOX_URL, (route) =>
-    route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } }),
-  );
-
+test('Diagnóstico summarizes the Lista de Chile and says where it came from', async ({ page }) => {
+  await serveLista(page);
   await page.goto('/');
+  await page.keyboard.press('F4');
 
   const row = page.getByRole('row', { name: /Lista de Chile/ });
-  await expect(row).toContainText('106 Canales');
-  await expect(row).toContainText('188 Fuentes');
-  await expect(row).toContainText(/descarga \d+ ms/);
-  await expect(row).toContainText(/procesamiento \d+ ms/);
-});
+  await expect(row).toContainText('106 Canales · 188 Fuentes · descargada');
 
-test('with a saved Lista, Diagnóstico still reports when a fresh download fails', async ({ page }) => {
-  await page.route(ALPLOX_URL, (route) =>
-    route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } }),
-  );
-  await page.goto('/');
-  await expect(page.getByRole('row', { name: /Lista de Chile/ })).toContainText('106 Canales');
-
-  await page.unroute(ALPLOX_URL);
-  await page.route(ALPLOX_URL, (route) => route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' } }));
+  await page.unroute(LISTA);
+  await listaOffline(page);
   await page.reload();
+  await page.keyboard.press('F4');
 
-  await expect(page.getByRole('row', { name: /Lista de Chile/ })).toContainText('No se pudo descargar (HTTP 503)');
+  await expect(row).toContainText('106 Canales · 188 Fuentes · copia guardada');
 });

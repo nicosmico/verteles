@@ -1,16 +1,27 @@
 import { For } from 'solid-js';
+import type { Channel } from '../../domain/playlist/channel';
 import type { KeyPress, SystemInfo } from '../../platform/types';
 import styles from './Diagnostics.module.css';
-import type { PlaylistProbe } from './probePlaylist';
+import { median } from './median';
+
+/** The Lista in use and where it came from: the saved copy, the network, or the saved copy refreshed. */
+export interface ListaSummary {
+  channels: Channel[];
+  origin: 'saved' | 'network' | 'refreshed';
+}
 
 interface Props {
   info: SystemInfo;
   lastKey: KeyPress | null;
-  playlist: PlaylistProbe;
+  lista: ListaSummary;
   /** Launch count, or null when the platform cannot persist. Undefined while loading. */
   launches: number | null | undefined;
   /** Navigation start to first interactive frame; null until measured. */
   startupMs: number | null;
+  /** Navigation start to the first frame of the first Channel; null until it plays. */
+  openToVideoMs: number | null;
+  /** Tuning to first frame of the latest Zappings, oldest first. */
+  zapSamples: number[];
 }
 
 const PLATFORM_LABELS: Record<SystemInfo['platform'], string> = {
@@ -32,8 +43,10 @@ export function Diagnostics(props: Props) {
         label: 'Resolución',
         value: `${info.viewport.width}×${info.viewport.height} @${info.viewport.pixelRatio}x`,
       },
-      { label: 'Lista de Chile', value: describePlaylist(props.playlist) },
+      { label: 'Lista de Chile', value: describeLista(props.lista) },
       { label: 'Arranque', value: props.startupMs === null ? '…' : `${props.startupMs} ms` },
+      { label: 'Apertura → video', value: props.openToVideoMs === null ? '…' : `${props.openToVideoMs} ms` },
+      { label: 'Zapping', value: describeZapping(props.zapSamples) },
       { label: 'Aperturas', value: describeLaunches(props.launches) },
       { label: 'Última tecla', value: describeKey(props.lastKey) },
       { label: 'User agent', value: info.userAgent, long: true },
@@ -41,7 +54,7 @@ export function Diagnostics(props: Props) {
   };
 
   return (
-    <section class={styles.screen}>
+    <section class={styles.screen} aria-label="Diagnóstico">
       <h1 class={styles.title}>Diagnóstico</h1>
       <table class={styles.table}>
         <tbody>
@@ -64,15 +77,22 @@ function describeKey(press: KeyPress | null): string {
   return `${press.key ?? 'Desconocida'} (${press.raw})`;
 }
 
-function describePlaylist(probe: PlaylistProbe): string {
-  switch (probe.state) {
-    case 'loading':
-      return 'Descargando…';
-    case 'failed':
-      return `No se pudo descargar (${probe.reason})`;
-    case 'loaded':
-      return `${probe.channels.length} Canales · ${probe.sources} Fuentes · descarga ${probe.downloadMs} ms · procesamiento ${probe.parseMs} ms`;
-  }
+const ORIGINS: Record<ListaSummary['origin'], string> = {
+  saved: 'copia guardada',
+  network: 'descargada',
+  refreshed: 'copia guardada, actualizada',
+};
+
+function describeLista({ channels, origin }: ListaSummary): string {
+  const sources = channels.reduce((total, channel) => total + channel.sources.length, 0);
+  return `${channels.length} Canales · ${sources} Fuentes · ${ORIGINS[origin]}`;
+}
+
+/** Tuning to first frame (H3): what the viewer waits for after each key. */
+function describeZapping(samples: number[]): string {
+  const last = samples[samples.length - 1];
+  if (last === undefined) return 'Cambia de canal para medir';
+  return `último ${last} ms · mediana de ${samples.length}: ${Math.round(median(samples) ?? 0)} ms`;
 }
 
 function describeLaunches(launches: number | null | undefined): string {

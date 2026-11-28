@@ -16,6 +16,8 @@ const KEYBOARD: Readonly<Record<string, RemoteKey>> = {
   F2: 'Green',
   F3: 'Yellow',
   F4: 'Blue',
+  // Easier to find than F4 on a laptop: opens Diagnóstico like the blue key.
+  '?': 'Blue',
 };
 
 /** Translates `KeyboardEvent.key` into a RemoteKey, or null for keys the remote lacks. */

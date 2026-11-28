@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const tizenIndex = pathToFileURL(`${process.cwd()}/dist-tizen/index.html`).href;
 
@@ -14,8 +14,21 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test('the Tizen build boots from local files and identifies itself as Tizen', async ({ page }) => {
+const pressKeyCode = (page: Page, keyCode: number) =>
+  page.evaluate((code) => {
+    // Samsung remotes only report keyCode, which KeyboardEvent's constructor cannot set.
+    const event = new KeyboardEvent('keydown', { bubbles: true });
+    Object.defineProperty(event, 'keyCode', { value: code });
+    window.dispatchEvent(event);
+  }, keyCode);
+const BLUE = 406;
+const channel = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
+
+test('the Tizen build boots from local files into Ver TV, and the blue key opens Diagnóstico', async ({ page }) => {
   await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('1 24 horas');
+
+  await pressKeyCode(page, BLUE);
 
   await expect(page.getByRole('heading', { name: 'Diagnóstico' })).toBeVisible();
   await expect(page.getByRole('row', { name: /Plataforma/ })).toContainText('Tizen (Samsung)');
@@ -42,6 +55,8 @@ test("on a TV, Diagnóstico shows the model, firmware and Tizen version reported
   });
 
   await page.goto(tizenIndex);
+  await expect(channel(page)).toBeVisible();
+  await pressKeyCode(page, BLUE);
 
   await expect(page.getByRole('row', { name: /Modelo/ })).toContainText('QN50QEF1AGXZS');
   await expect(page.getByRole('row', { name: /Firmware/ })).toContainText('T-PTMDEUC-1300.0');
@@ -60,41 +75,30 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
       },
     });
   });
-  const pressKeyCode = (keyCode: number) =>
-    page.evaluate((code) => {
-      // Samsung remotes only report keyCode, which KeyboardEvent's constructor cannot set.
-      const event = new KeyboardEvent('keydown', { bubbles: true });
-      Object.defineProperty(event, 'keyCode', { value: code });
-      window.dispatchEvent(event);
-    }, keyCode);
   const samsung = () => page.evaluate(() => (window as unknown as { __samsung: { registered: string[]; exited: number } }).__samsung);
 
   await page.goto(tizenIndex);
-  await expect(page.getByRole('heading', { name: 'Diagnóstico' })).toBeVisible();
+  await expect(channel(page)).toBeVisible();
 
   expect((await samsung()).registered).toEqual(
     expect.arrayContaining(['ChannelUp', 'ChannelDown', 'MediaPlayPause', 'ColorF0Red', '0', '9']),
   );
 
-  await pressKeyCode(427);
-  await expect(page.getByRole('row', { name: /Última tecla/ })).toContainText('ChannelUp (427)');
+  await pressKeyCode(page, 427);
+  await expect(channel(page)).toHaveText('2 Radio ADN');
 
-  await pressKeyCode(10009);
-  await expect(page.getByRole('status')).toHaveText('Presiona Back otra vez para salir');
+  await pressKeyCode(page, 10009);
+  await expect(page.getByRole('status')).toHaveText('Back Presiona otra vez para salir');
   expect((await samsung()).exited).toBe(0);
 
-  await pressKeyCode(10009);
+  await pressKeyCode(page, 10009);
   await expect.poll(async () => (await samsung()).exited).toBe(1);
 });
 
-test('on a TV, Reproducción shows no touch buttons: the remote changes Channels', async ({ page }) => {
+test('on a TV, Ver TV shows no touch buttons but the key help: the remote changes Channels', async ({ page }) => {
   await page.goto(tizenIndex);
-  await page.evaluate(() => {
-    const event = new KeyboardEvent('keydown', { bubbles: true });
-    Object.defineProperty(event, 'keyCode', { value: 404 }); // Green
-    window.dispatchEvent(event);
-  });
 
-  await expect(page.getByTestId('now-playing')).toContainText('1 · 24 horas');
+  await expect(channel(page)).toHaveText('1 24 horas');
   await expect(page.getByRole('button', { name: 'Canal siguiente' })).toHaveCount(0);
+  await expect(page.getByTestId('key-help')).toContainText('Cambiar canal');
 });
