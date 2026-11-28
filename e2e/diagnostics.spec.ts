@@ -46,7 +46,7 @@ test('Diagnóstico times the first frame after opening and after each Zapping', 
   await playStreams(page);
   await openDiagnostics(page);
 
-  await expect(page.getByRole('row', { name: /Apertura → video/ })).toContainText(/\d+ ms/);
+  await expect(page.getByRole('row', { name: /Apertura → video/ })).toContainText(/\d+ ms · sintoniza a los \d+ ms \+ \d+ ms de video/);
   await page.keyboard.press('PageUp');
   await expect(page.getByRole('row', { name: /Zapping/ })).toContainText(/último \d+ ms · mediana de 1: \d+ ms/);
 });

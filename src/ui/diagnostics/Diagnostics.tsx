@@ -4,6 +4,12 @@ import type { KeyPress, SystemInfo } from '../../platform/types';
 import styles from './Diagnostics.module.css';
 import { median } from './median';
 
+/** From navigation start: when the first Channel started tuning, and when its first frame showed. */
+export interface OpeningTimes {
+  tuneStartMs: number;
+  totalMs: number;
+}
+
 /** The Lista in use and where it came from: the saved copy, the network, or the saved copy refreshed. */
 export interface ListaSummary {
   channels: Channel[];
@@ -19,8 +25,8 @@ interface Props {
   launches: number | null | undefined;
   /** Navigation start to first interactive frame; null until measured. */
   startupMs: number | null;
-  /** Navigation start to the first frame of the first Channel; null until it plays. */
-  openToVideoMs: number | null;
+  /** Opening to the first frame of the first Channel; null until it plays. */
+  opening: OpeningTimes | null;
   /** Tuning to first frame of the latest Zappings, oldest first. */
   zapSamples: number[];
 }
@@ -46,7 +52,7 @@ export function Diagnostics(props: Props) {
       },
       { label: 'Lista de Chile', value: describeLista(props.lista) },
       { label: 'Arranque', value: props.startupMs === null ? '…' : `${props.startupMs} ms` },
-      { label: 'Apertura → video', value: props.openToVideoMs === null ? '…' : `${props.openToVideoMs} ms` },
+      { label: 'Apertura → video', value: describeOpening(props.opening) },
       { label: 'Zapping', value: describeZapping(props.zapSamples) },
       { label: 'Aperturas', value: describeLaunches(props.launches) },
       { label: 'Última tecla', value: describeKey(props.lastKey) },
@@ -89,6 +95,12 @@ function describeLista(lista: ListaSummary | null): string {
   const { channels, origin } = lista;
   const sources = channels.reduce((total, channel) => total + channel.sources.length, 0);
   return `${channels.length} Canales · ${sources} Fuentes · ${ORIGINS[origin]}`;
+}
+
+/** Splits the opening: the app's own work until it tunes, then the Player's until the first frame. */
+function describeOpening(opening: OpeningTimes | null): string {
+  if (!opening) return '…';
+  return `${opening.totalMs} ms · sintoniza a los ${opening.tuneStartMs} ms + ${opening.totalMs - opening.tuneStartMs} ms de video`;
 }
 
 /** Tuning to first frame (H3): what the viewer waits for after each key. */
