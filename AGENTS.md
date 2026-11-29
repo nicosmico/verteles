@@ -38,5 +38,6 @@ El agente principal **orquesta**: escribe specs y tickets, toma las decisiones d
 ## Convenciones
 
 - **Habla con el usuario siempre en español**: mensajes, resúmenes, preguntas y descripciones de PR. Sin excepciones, aunque el contexto técnico esté en inglés.
+- **Avisa antes de cambiar**: antes de cualquier cambio (código, docs, issues, PRs, merges, releases), explica en simple qué vas a hacer y espera el visto bueno del usuario. Un plan ya aprobado se sigue sin preguntar paso a paso; lo nuevo o distinto se vuelve a consultar.
 - Docs en español. Código, identificadores y commits en inglés.
 - Commits con Conventional Commits: `<tipo>(<ámbito>): <descripción>`.
