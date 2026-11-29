@@ -108,6 +108,8 @@ test('on a TV, the Selector has no ★ or close buttons: only the remote drives 
 
   await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(0);
+  // The legend draws each key as a key cap and hints how to mark a Favorito.
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' }).locator('kbd', { hasText: 'Mantener OK' })).toBeVisible();
 });
 
 test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, even if a pointer moves', async ({ page }) => {

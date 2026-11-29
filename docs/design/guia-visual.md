@@ -54,7 +54,8 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
   - Sin logo: la inicial del nombre sobre `--color-surface-raised`.
 - **Conectando…**: el mismo Banner con `○ CONECTANDO` en la franja y tres puntos ámbar al centro (solo `opacity` animada).
 - **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter y "Prueba con otro canal".
-- **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`▲▼ CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
+- **Leyendas de teclas** (key caps): todo nombre o ícono de tecla del control remoto en una leyenda (`OK`, `Back`, ▲▼, ◀▶, `Mantener OK`) va dentro de una **tecla dibujada**: borde fino de 2 px `--color-line-strong`, esquinas de 8 px, texto o ícono en crema; la acción va al lado, sin marco. Un solo componente (`KeyCap`) para la pastilla de abajo, el pie del Selector y "Back · Presiona otra vez para salir".
+- **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`[▲▼] CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
 - **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde, **Siguiente en ámbar**), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
 
 ## Selector de canales (fase 2)
@@ -62,7 +63,7 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 - **Televisor**: OK abre un panel a la izquierda (~55 % del ancho) sobre el video, que sigue visible a la derecha.
   - Encabezado: `LISTA DE CHILE` · `106 CANALES`.
   - Dos columnas: **Grupos** en monoespaciada (Favoritos, Todos, Grupos de la Lista; al final, tras una línea, Listas y Ajustes) y **Canales** (filas con Número en monoespaciada `007`, logo y nombre en Big Shoulders; el Canal actual dice `VIENDO`).
-  - Pie: la ayuda de teclas (`▲▼ RECORRER · OK VER · ◀ GRUPOS · BACK CERRAR`).
+  - Pie: la ayuda de teclas con key caps (`[▲▼] RECORRER · [OK] VER · [◀▶] GRUPOS · [BACK] CERRAR · [MANTENER OK] FAVORITO`); la última solo con control remoto, en una sola línea.
   - Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
 - **Foco** (control remoto y teclado): la fila se **llena de ámbar** con el texto en `--color-bg`. Es inequívoco desde el sillón y no anima nada. **Seleccionado** (el Grupo activo, sin foco): borde de 2 px crema al 40 %.
 - **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, Anterior/Siguiente, chips de Grupos deslizables y filas tocables con Número, logo, nombre y ★; la fila del Canal actual dice `VIENDO`). No hace falta abrir nada.

@@ -47,6 +47,7 @@ import { createBannerVisibility } from "./bannerVisibility";
 import { LAST_CHANNEL, type LastChannel } from "./lastChannel";
 import { Controls, PortraitZap } from "./Controls";
 import { SoundPill } from "./SoundPill";
+import { KeyCap } from "../keycap/KeyCap";
 import { UpDownArrows } from "./icons";
 import styles from "./TvScreen.module.css";
 
@@ -555,11 +556,13 @@ export function TvScreen(props: Props) {
           data-testid="key-help"
         >
           <span class={styles.keyHint}>
-            <UpDownArrows />
+            <KeyCap>
+              <UpDownArrows />
+            </KeyCap>
             Cambiar canal
           </span>
           <span class={styles.keyHint}>
-            <kbd class={styles.key}>OK</kbd>
+            <KeyCap>OK</KeyCap>
             Canales
           </span>
         </div>
@@ -595,7 +598,7 @@ export function TvScreen(props: Props) {
         classList={{ [styles.hidden as string]: !exitPrompt() }}
       >
         <Show when={exitPrompt()}>
-          <kbd class={styles.key}>Back</kbd>{" "}
+          <KeyCap>Back</KeyCap>{" "}
           <span>Presiona otra vez para salir</span>
         </Show>
       </div>

@@ -1,5 +1,6 @@
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
+import { KeyCap } from '../keycap/KeyCap';
 import { createFrameMeter } from '../list/frameMeter';
 import { VirtualList } from '../list/VirtualList';
 import { CloseIcon, LeftRightArrows, UpDownArrows } from '../tv/icons';
@@ -116,15 +117,32 @@ export function ChannelSelector(props: Props) {
 
       <footer class={styles.footer}>
         <span class={styles.hint}>
-          <UpDownArrows />
+          <KeyCap>
+            <UpDownArrows />
+          </KeyCap>
           Recorrer
         </span>
-        <span>OK Ver</span>
         <span class={styles.hint}>
-          <LeftRightArrows />
+          <KeyCap>OK</KeyCap>
+          Ver
+        </span>
+        <span class={styles.hint}>
+          <KeyCap>
+            <LeftRightArrows />
+          </KeyCap>
           Grupos
         </span>
-        <span>Back Cerrar</span>
+        <span class={styles.hint}>
+          <KeyCap>Back</KeyCap>
+          Cerrar
+        </span>
+        {/* Holding OK marks a Favorito: only the remote does that (pointer and touch have the ★). */}
+        <Show when={props.input === 'remote'}>
+          <span class={styles.hint}>
+            <KeyCap>Mantener OK</KeyCap>
+            Favorito
+          </span>
+        </Show>
       </footer>
     </nav>
   );

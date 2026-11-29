@@ -34,10 +34,12 @@
 
 .footer {
   justify-content: flex-start;
-  gap: 36px;
+  gap: 20px;
   padding-top: var(--space-2);
   border-top: 2px solid var(--color-line, rgba(243, 230, 208, 0.16));
-  letter-spacing: 2px;
+  font-size: 18px;
+  letter-spacing: 1px;
+  white-space: nowrap;
 }
 
 .columns {
@@ -178,11 +180,11 @@
 .hint {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hint svg {
-  height: 22px;
+  height: 18px;
   width: auto;
   flex-shrink: 0;
 }
