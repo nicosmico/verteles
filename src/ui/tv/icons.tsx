@@ -26,6 +26,16 @@ export function FullscreenIcon(props: { exit?: boolean }) {
   );
 }
 
+/** A window with a small one floating in its corner: Ventana flotante. */
+export function FloatingWindowIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 11V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6" />
+      <rect x="13" y="13" width="8" height="6" rx="1" fill="currentColor" />
+    </svg>
+  );
+}
+
 /** A speaker with waves, or crossed out (`muted`). */
 export function SoundIcon(props: { muted?: boolean }) {
   return (

@@ -63,7 +63,8 @@
   --portrait-zap-h: 104px;
   /* The Grupo chips and, under them, the Channels list, which takes the rest of the screen. */
   --portrait-chips-top: calc(var(--portrait-zap-top) + var(--portrait-zap-h) + var(--space-4));
-  --portrait-chip-h: 88px;
+  /* The chip's touch area (66 canvas px are ~36 CSS px); the drawn chip is smaller, inside it. */
+  --portrait-chip-h: 66px;
 
   /* A finger's button on the 1920 px canvas: 44 CSS px on a phone on its side (~0.36 scale), and a bit more on bigger screens. */
   --touch-tap: 132px;

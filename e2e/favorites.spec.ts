@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { failStreams, serveLista, serveLogos, storedLastChannel, storedValue } from './support';
+import { playStreams, serveLista, serveLogos, storedLastChannel, storedValue } from './support';
 
 // Favoritos and the Lista activa (docs/tickets/fase-2/03-favoritos.md).
 const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
@@ -26,10 +26,12 @@ async function openFavoritos(page: Page) {
 test.beforeEach(async ({ page }) => {
   await serveLista(page);
   await serveLogos(page);
-  await failStreams(page);
+  // Playing: OK on "Canal no disponible" retries instead of opening the Selector.
+  await playStreams(page);
   await page.goto('/');
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(page.getByTestId('banner-number')).toHaveText('001');
+  await expect(page.getByRole('region', { name: 'Canal actual' })).toContainText('En vivo', { timeout: 15_000 });
 });
 
 test('holding OK while watching marks the Channel as Favorito without opening the Selector', async ({ page }) => {

@@ -71,8 +71,16 @@ Cómo se está usando la app ahora: `remote` (control remoto o teclado), `pointe
 _Avoid_: modo de entrada, dispositivo (para la forma de uso)
 
 **Controles** (`Controls`):
-Los botones sobre el video de las formas de uso *puntero* y *toque*: ▲▼ (Canal anterior/siguiente) y pantalla completa. Con el puntero aparecen al mover el mouse y se ocultan, con el cursor, tras 3 s quieto; con toque, al tocar el video. El control remoto no tiene Controles.
+Los botones sobre el video de las formas de uso *puntero* y *toque*: ▲▼ (Canal anterior/siguiente), sonido, Ventana flotante (donde el navegador la soporta) y pantalla completa. En pantalla completa aparecen igual, junto con el Banner de canal y el Selector de canales, sobre el video. Con el puntero aparecen al mover el mouse y se ocultan, con el cursor, tras 3 s quieto; con toque, al tocar el video. El control remoto no tiene Controles.
 _Avoid_: barra de reproducción, toolbar
+
+**Pantalla completa** (`fullscreen`):
+Solo el video ocupa toda la pantalla, no la app. En Android el video gira a horizontal mientras dura (se bloquea la orientación); al salir, el teléfono vuelve a vertical. En iPhone es la pantalla completa propia de Safari para el `<video>`.
+_Avoid_: modo cine
+
+**Ventana flotante** (`floating window`, Picture-in-Picture):
+El video en una ventanita sobre otras apps. El botón aparece solo donde el navegador la ofrece; nunca en el televisor.
+_Avoid_: PiP (en la UI), miniatura
 
 **Selector de canales** (`ChannelPicker`):
 El panel superpuesto que se abre con OK para elegir Canal, con una columna de Grupos y otra de Canales.

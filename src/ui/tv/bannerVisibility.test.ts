@@ -62,4 +62,22 @@ describe('Banner de canal visibility', () => {
     clock.advance(1);
     expect(visible()).toBe(false);
   });
+
+  it('hide() hides at once, and a later show() works as before', () => {
+    const { clock, banner, visible } = setup();
+    banner.show();
+    banner.hide();
+    expect(visible()).toBe(false);
+
+    banner.show();
+    clock.advance(4000);
+    expect(visible()).toBe(false);
+  });
+
+  it('hide() leaves the Banner on while it is held', () => {
+    const { banner, visible } = setup();
+    banner.hold(true);
+    banner.hide();
+    expect(visible()).toBe(true);
+  });
 });

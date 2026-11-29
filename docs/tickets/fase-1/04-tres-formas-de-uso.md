@@ -2,6 +2,8 @@
 
 **Tipo:** AFK · **Depende de:** 03
 
+> Nota 29-11-2026 (decisión del dueño): el deslizar sobre el video para hacer Zapping, y sus tests, se quitaron. Se mantiene tocar el video (con `touch-action: none`).
+
 ## Qué construir
 
 ADR-0012 aplicado a Ver TV: `ui/input/inputMode.ts` (evento → `remote | pointer | touch`; Tizen siempre `remote`), barra de controles con puntero (▲▼, sonido, pantalla completa; se oculta con el cursor tras 3 s), toque (tocar el video muestra/oculta controles; deslizar ▲▼ cambia de Canal) y teléfono vertical (video arriba; Banner como tarjeta y botones Anterior/Siguiente debajo). Objetivos táctiles ≥ 44 px; hover con el estilo del foco.

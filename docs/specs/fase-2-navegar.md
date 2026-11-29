@@ -94,7 +94,7 @@ Seams (TDD):
 
 - Gestión de Listas, *Listas* y *Ajustes* (fase 3).
 - Reordenar Favoritos.
-- Búsqueda (fase 6).
+- Búsqueda (fase 8).
 - EPG.
 - El tiempo de AVPlay hasta el primer cuadro (análisis de mejoras al final del roadmap).
 

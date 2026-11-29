@@ -7,6 +7,24 @@ const tizenIndex = pathToFileURL(`${process.cwd()}/dist-tizen/index.html`).href;
 // Keep these tests offline: the Lista de Chile comes from the fixture, every other request fails.
 const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
 test.beforeEach(async ({ page }) => {
+  // An AVPlay that always plays: on "Canal no disponible" OK retries instead of opening the Selector. Tests may replace it.
+  await page.addInitScript(() => {
+    let listener: { oncurrentplaytime?: (ms: number) => void } = {};
+    Object.assign(window, {
+      webapis: {
+        avplay: {
+          open: () => {},
+          close: () => {},
+          stop: () => {},
+          setDisplayRect: () => {},
+          setDisplayMethod: () => {},
+          setListener: (next: typeof listener) => (listener = next),
+          prepareAsync: (onSuccess: () => void) => setTimeout(onSuccess, 10),
+          play: () => setTimeout(() => listener.oncurrentplaytime?.(1), 10),
+        },
+      },
+    });
+  });
   await page.route(/^https?:\/\//, (route) =>
     /raw\.githubusercontent\.com/.test(route.request().url())
       ? route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } })
@@ -108,6 +126,8 @@ test('on a TV, the Selector has no ★ or close buttons: only the remote drives 
 
   await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(0);
+  // The legend draws each key as a key cap and hints how to mark a Favorito.
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' }).locator('kbd', { hasText: 'Mantener OK' })).toBeVisible();
 });
 
 test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, even if a pointer moves', async ({ page }) => {
@@ -182,4 +202,62 @@ test("on a TV, Samsung's number key codes jump to that Channel", async ({ page }
   await pressKeyCode(page, 50);
 
   await expect(page.getByTestId('banner-number')).toHaveText('012');
+});
+
+test('the Tizen build has no full screen or Ventana flotante buttons', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('24 horas');
+
+  await page.mouse.move(900, 500);
+  await page.mouse.move(960, 540);
+
+  await expect(page.getByRole('button', { name: /Pantalla completa|Ventana flotante/ })).toHaveCount(0);
+  await expect(page.getByTestId('controls')).toHaveCount(0);
+});
+
+test('on a TV, going Home releases AVPlay and coming back tunes the Channel again until it is live', async ({ page }) => {
+  // A stand-in for AVPlay: it reports a first frame shortly after play(), and logs every call.
+  await page.addInitScript(() => {
+    const calls: string[] = [];
+    let listener: { oncurrentplaytime?: (ms: number) => void } = {};
+    Object.assign(window, {
+      __avplay: calls,
+      webapis: {
+        avplay: {
+          open: (url: string) => calls.push(`open ${url}`),
+          close: () => calls.push('close'),
+          stop: () => calls.push('stop'),
+          setDisplayRect: () => {},
+          setDisplayMethod: () => {},
+          setListener: (next: typeof listener) => (listener = next),
+          prepareAsync: (onSuccess: () => void) => setTimeout(onSuccess, 20),
+          play: () => {
+            calls.push('play');
+            setTimeout(() => listener.oncurrentplaytime?.(1), 20);
+          },
+        },
+      },
+    });
+  });
+  const calls = () => page.evaluate(() => (window as unknown as { __avplay: string[] }).__avplay);
+  const setVisibility = (state: 'hidden' | 'visible') =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, 'visibilityState', { value: visibility, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByText('En vivo')).toBeVisible();
+  const opensBefore = (await calls()).filter((call) => call.startsWith('open ')).length;
+  expect(opensBefore).toBe(1);
+
+  await setVisibility('hidden');
+  const afterHide = await calls();
+  expect(afterHide.slice(-2)).toEqual(['stop', 'close']);
+
+  await setVisibility('visible');
+  await expect.poll(async () => (await calls()).filter((call) => call.startsWith('open ')).length).toBe(2);
+  await expect(page.getByText('En vivo')).toBeVisible();
+  expect((await calls()).at(-1)).toBe('play');
 });

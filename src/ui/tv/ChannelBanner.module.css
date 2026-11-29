@@ -69,7 +69,12 @@
 .status {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  /* A fixed slot, wide enough for the longest status ("● CONECTANDO (2/3)"): changing state moves nothing else in the strip. */
+  box-sizing: content-box;
+  flex-shrink: 0;
+  width: calc(19ch + 19 * 4px);
   color: var(--color-text);
 }
 
@@ -143,16 +148,6 @@
   white-space: nowrap;
 }
 
-/* The Source being tried, while connecting. */
-.detail {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 22px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 /* Canal no disponible: the Banner steps back (no amber) so the card in the middle leads. */
 .dimmed .logo img {
   opacity: 0.5;
@@ -199,6 +194,9 @@
 
 [data-orientation='portrait'] .status {
   gap: 8px;
+  /* Smaller than the strip's labels, so the slot leaves the Grupo room on a phone. */
+  font-size: 22px;
+  width: calc(19ch + 19px);
 }
 
 [data-orientation='portrait'] .live,
@@ -234,9 +232,4 @@
 [data-orientation='portrait'] .name {
   font-size: 72px;
   gap: 16px;
-}
-
-[data-orientation='portrait'] .detail {
-  font-size: 26px;
-  letter-spacing: 1px;
 }

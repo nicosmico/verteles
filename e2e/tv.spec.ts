@@ -60,8 +60,28 @@ test('while connecting, the Banner says so and names the Source being tried', as
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp'); // Channel 3 has two Sources.
 
-  await expect(banner(page)).toContainText('Conectando…');
-  await expect(banner(page)).toContainText('Fuente 1 de 2');
+  await expect(banner(page)).toContainText('Conectando (1/2)');
+});
+
+test('the Banner keeps its size and the strip stays put from connecting to playing, so it never jumps', async ({ page }) => {
+  await playStreams(page);
+  // Channel 3 has two Sources: the count shows in the status, not under the name.
+  await page.goto('/');
+  await expect(banner(page)).toBeVisible();
+  await page.keyboard.press('PageUp');
+  await page.keyboard.press('PageUp');
+  await expect(page.getByTestId('banner-number')).toHaveText('003');
+  await expect(banner(page)).toContainText('Conectando (1/2)');
+  const measure = async () => ({
+    banner: await banner(page).boundingBox(),
+    number: await page.getByTestId('banner-number').boundingBox(),
+    group: await page.getByTestId('banner-group').boundingBox(),
+    name: await banner(page).getByRole('heading', { level: 1 }).boundingBox(),
+  });
+  const connecting = await measure();
+  await expect(banner(page)).toContainText('En vivo', { timeout: 15_000 });
+  const playing = await measure();
+  expect(playing).toEqual(connecting);
 });
 
 test('an unavailable Channel keeps its Banner and says so in a card; the viewer can still zap', async ({ page }) => {
@@ -194,4 +214,42 @@ test('the spike screens are gone: the color keys no longer switch screens', asyn
   await expect(page.getByRole('heading', { name: 'Reproducción' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Lista 2000' })).toHaveCount(0);
   await expect(channel(page)).toBeVisible();
+});
+
+test('Reintentar on Canal no disponible tunes the Channel again: a click when a pointer is used', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(page.getByText('Canal no disponible')).toBeVisible();
+  await page.mouse.move(400, 300);
+  await page.mouse.move(420, 320);
+
+  await playStreams(page); // The network is back.
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+
+  await expect(banner(page)).toContainText('En vivo', { timeout: 15_000 });
+  await expect(page.getByText('Canal no disponible')).toHaveCount(0);
+});
+
+test('with the remote, Reintentar is focused: OK presses it instead of opening the Selector', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(page.getByText('Canal no disponible')).toBeVisible();
+  await expect(page.getByTestId('tv')).toHaveAttribute('data-input', 'remote');
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+  await expect(page.getByText('Reintentar').first()).toBeVisible();
+
+  await playStreams(page);
+  await page.keyboard.press('Enter');
+
+  await expect(banner(page)).toContainText('En vivo', { timeout: 15_000 });
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toHaveCount(0);
+});
+
+test('with the remote on Canal no disponible, CH± still changes Channel', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(page.getByText('Canal no disponible')).toBeVisible();
+
+  await page.keyboard.press('PageUp');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });

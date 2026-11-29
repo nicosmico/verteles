@@ -24,15 +24,3 @@ export function inputMode(event: InputEvent, platform: PlatformName): InputMode 
 export function initialInputMode(options: { platform: PlatformName; coarsePointer: boolean }): InputMode {
   return options.platform === 'web' && options.coarsePointer ? 'touch' : 'remote';
 }
-
-/** Smallest vertical drag over the video that counts as a swipe, in CSS px. */
-export const SWIPE_MIN_PX = 50;
-
-/**
- * Reads a drag as a vertical swipe: `up` is the next Channel (▲), `down` the
- * previous one (▼). A drag that is mostly sideways, or too short, is nothing.
- */
-export function swipeDirection(drag: { dx: number; dy: number }): 'up' | 'down' | null {
-  if (Math.abs(drag.dy) < SWIPE_MIN_PX || Math.abs(drag.dy) < Math.abs(drag.dx)) return null;
-  return drag.dy < 0 ? 'up' : 'down';
-}

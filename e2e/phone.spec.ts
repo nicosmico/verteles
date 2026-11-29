@@ -63,28 +63,19 @@ test('on a phone held upright: video on top, then the Banner as a card that neve
   await expect(banner(page)).toBeVisible();
 });
 
-test('swiping up over the video zaps to the next Channel; swiping down, to the previous one', async ({ page }) => {
+test('a vertical swipe over the video does not change the Channel', async ({ page }) => {
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
 
   await swipe(page, { x: 195, y: 170 }, -90);
-  await expect(banner(page)).toContainText('Radio ADN');
-
   await swipe(page, { x: 195, y: 90 }, 90);
-  await expect(banner(page)).toContainText('24 horas');
-});
-
-test('a short drag over the video is not a swipe', async ({ page }) => {
-  await page.goto('/');
-  await expect(banner(page)).toContainText('24 horas');
-
-  await swipe(page, { x: 195, y: 120 }, -30);
 
   await page.waitForTimeout(300);
   await expect(banner(page)).toContainText('24 horas');
 });
 
 test('tapping the video shows the controls over it, and tapping again hides them', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
   const fullscreen = page.getByRole('button', { name: 'Pantalla completa' });
@@ -98,6 +89,25 @@ test('tapping the video shows the controls over it, and tapping again hides them
   // whenever the browser happens to block sound.
   await page.getByTestId('video').tap({ position: { x: 60, y: 170 } });
   await expect(fullscreen).toBeHidden();
+});
+
+test('touch controls hide by themselves after 3 s, and pressing a control restarts the wait', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await expect(banner(page)).toContainText('24 horas');
+  const bar = page.getByTestId('controls');
+  await expect(bar).toBeHidden();
+
+  await page.getByTestId('video').tap();
+  await expect(bar).toBeVisible();
+
+  // Upright, ▲▼ live under the video (always there): the bar holds the sound button.
+  await page.clock.runFor(2000);
+  await bar.locator('[data-sound-toggle]').tap();
+  await page.clock.runFor(2000);
+  await expect(bar).toBeVisible();
+  await page.clock.runFor(1200);
+  await expect(bar).toBeHidden();
 });
 
 test.describe('a phone on its side', () => {

@@ -10,13 +10,15 @@ La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y 
 
 - **Logo VTL** (elegido el 29-11-2026, página **4 · Logo VTL** del lienzo): un pequeño panel de la propia interfaz.
   - Cuadrado `--color-bg` con esquinas de 22 % y un borde fino crema al 18 %.
-  - Arriba a la izquierda, el punto ámbar de "en vivo".
-  - Al centro, la sigla **VTL** en IBM Plex Mono 700 crema, con una barra ámbar debajo.
+  - Arriba a la derecha, el punto ámbar de "en vivo", como la luz de "al aire" de un estudio.
+  - La sigla **VTL** en IBM Plex Mono 700 crema y la barra ámbar debajo van **alineadas a la izquierda**, sobre un margen común de 20 u (de 100). El punto cierra la diagonal: su borde derecho coincide con el de la barra (79 u) y su borde superior queda a 20 u, igual que el margen izquierdo.
+- (Cambio del 29-11-2026: el punto estaba arriba a la izquierda y el bloque centrado; el dueño lo movió a la derecha para equilibrar.)
 - **En tamaños chicos** se simplifica:
   - a 48 px desaparece el borde;
   - a 32 px, también el punto;
   - a 16 px quedan la **V** y la barra.
 - **Nombre**: `VERTELES` en Big Shoulders Display 900 crema; al lado o debajo, `TV EN VIVO` en monoespaciada.
+- **Íconos de lanzador y de reproducción** (televisor, Now Playing del iPhone, `apple-touch-icon`): **sin borde**, fondo `--color-bg` a sangre completa y el contenido (punto, sigla y barra) dentro del 70 % central, porque el sistema los recorta con su propia máscara. Fuente: `docs/design/icono-app.svg`; se rasterizan con `node scripts/brand-icons.mjs`.
 - El logo genera el ícono de la app en el televisor, el favicon y el logo de la pantalla de carga. En los archivos de la app, la sigla va **convertida a trazos**, para no depender de la fuente.
 - `docs/design/logo.svg` es el logo VTL con la sigla en trazos (ticket 01 de la fase 2). El logo anterior (dos tarjetas pizarra con la V en el hueco) se descartó.
 
@@ -49,12 +51,13 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 
 - **Panel**: la pieza básica. Fondo `--color-bg`, borde de 2 px `--color-line` y esquinas de 28 px (de aparato, no de tarjeta flotante). Opcionalmente lleva una **franja de rótulos** arriba, separada por una línea: tres datos en monoespaciada repartidos a lo ancho.
 - **Banner de canal**: un panel arriba a la izquierda.
-  - Franja: `CANAL 007` (el Número en ámbar) · `NOTICIAS` · `● EN VIVO`. **El Número vive solo aquí.** Con Favoritos como Lista activa dice `★ FAVORITO 01`: la posición entre los Favoritos.
-  - Cuerpo: el logo en un cuadrado crema y, al lado, **el nombre** (`TVN`, crema, Big Shoulders), con un dato en monoespaciada debajo (`FUENTE 1 DE 2`).
+  - Franja: `CANAL 007` (el Número en ámbar) · `NOTICIAS` · `● EN VIVO`. El estado ocupa un **hueco de ancho fijo** (el del más largo, `○ CONECTANDO (2/3)`; también `NO DISPONIBLE`), así que cambiar de estado no mueve nada más de la franja. **El Número vive solo aquí.** Con Favoritos como Lista activa dice `★ FAVORITO 01`: la posición entre los Favoritos.
+  - Cuerpo: el logo en un cuadrado crema y, al lado, **el nombre** (`TVN`, crema, Big Shoulders), y nada más debajo: el Banner mide lo mismo en todos los estados.
   - Sin logo: la inicial del nombre sobre `--color-surface-raised`.
-- **Conectando…**: el mismo Banner con `○ CONECTANDO` en la franja y tres puntos ámbar al centro (solo `opacity` animada).
-- **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter y "Prueba con otro canal".
-- **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`▲▼ CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
+- **Conectando…**: el mismo Banner con `○ CONECTANDO` en la franja (`○ CONECTANDO (1/2)` si el Canal tiene varias Fuentes) y tres puntos ámbar al centro (solo `opacity` animada).
+- **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter, "Prueba con otro canal" y el botón **Reintentar** (borde fino; con control remoto, siempre enfocado: lleno de ámbar con su `OK`; con puntero, hover lo llena).
+- **Leyendas de teclas** (key caps): todo nombre o ícono de tecla del control remoto en una leyenda (`OK`, `Back`, ▲▼, ◀▶, `Mantener OK`) va dentro de una **tecla dibujada**: borde fino de 2 px `--color-line-strong`, esquinas de 8 px, texto o ícono en crema; la acción va al lado, sin marco. Un solo componente (`KeyCap`) para la pastilla de abajo, el pie del Selector y "Back · Presiona otra vez para salir".
+- **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`[▲▼] CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
 - **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde, **Siguiente en ámbar**), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
 
 ## Selector de canales (fase 2)
@@ -62,7 +65,7 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 - **Televisor**: OK abre un panel a la izquierda (~55 % del ancho) sobre el video, que sigue visible a la derecha.
   - Encabezado: `LISTA DE CHILE` · `106 CANALES`.
   - Dos columnas: **Grupos** en monoespaciada (Favoritos, Todos, Grupos de la Lista; al final, tras una línea, Listas y Ajustes) y **Canales** (filas con Número en monoespaciada `007`, logo y nombre en Big Shoulders; el Canal actual dice `VIENDO`).
-  - Pie: la ayuda de teclas (`▲▼ RECORRER · OK VER · ◀ GRUPOS · BACK CERRAR`).
+  - Pie: la ayuda de teclas con key caps (`[▲▼] RECORRER · [OK] VER · [◀▶] GRUPOS · [BACK] CERRAR · [MANTENER OK] FAVORITO`); la última solo con control remoto, en una sola línea.
   - Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
 - **Foco** (control remoto y teclado): la fila se **llena de ámbar** con el texto en `--color-bg`. Es inequívoco desde el sillón y no anima nada. **Seleccionado** (el Grupo activo, sin foco): borde de 2 px crema al 40 %.
 - **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, Anterior/Siguiente, chips de Grupos deslizables y filas tocables con Número, logo, nombre y ★; la fila del Canal actual dice `VIENDO`). No hace falta abrir nada.
@@ -76,7 +79,7 @@ Una sola interfaz; la app detecta la última forma de uso y se adapta (detalle e
 | | Control remoto / teclado | Puntero | Toque |
 |---|---|---|---|
 | Se ve | Foco ámbar, sin botones | Barra de controles al mover el mouse; se oculta (con el cursor) tras 3 s quieto | Controles al tocar el video; otro toque los oculta |
-| Cambiar Canal | ▲▼ / CH± | Botones ▲▼ | Botones ▲▼ o deslizar ▲▼ sobre el video |
+| Cambiar Canal | ▲▼ / CH± | Botones ▲▼ | Botones ▲▼ (el deslizar sobre el video se quitó el 29-11-2026) |
 | Selector | OK | Botón "Canales" | Vertical: lista bajo el video; horizontal: botón "Canales" |
 | Sonido / pantalla completa | La TV | Botones de la barra | Botones sobre el video |
 

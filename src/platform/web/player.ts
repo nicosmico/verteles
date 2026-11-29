@@ -1,6 +1,9 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
+import { watchForStrayPause } from './liveResume';
+import { setNowPlaying } from './nowPlaying';
+import { createVideoPresentation } from './videoPresentation';
 
 /**
  * HTML5 video. Browsers that play HLS natively (Safari, iPhone) get the URL
@@ -13,6 +16,7 @@ export function createWebPlayer(container: HTMLElement): Player {
   video.playsInline = true;
   video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
   container.appendChild(video);
+  const presentation = createVideoPresentation(container, video);
 
   const playsHlsNatively = video.canPlayType('application/vnd.apple.mpegurl') !== '';
   let hls: Hls | null = null;
@@ -43,6 +47,18 @@ export function createWebPlayer(container: HTMLElement): Player {
       void video.play().catch(() => {});
     });
 
+  // The browser may pause the video on its own (background, leaving native full screen, closing the PiP window).
+  const stopWatchingPauses = watchForStrayPause({
+    video,
+    document,
+    isTuned: () => onEvent !== null,
+    goLive: () => {
+      if (hls?.liveSyncPosition != null) video.currentTime = hls.liveSyncPosition;
+      else if (video.seekable.length > 0) video.currentTime = video.seekable.end(video.seekable.length - 1);
+    },
+    play: () => video.play(),
+  });
+
   const useHls = async (url: string, handler: (event: PlayerEvent) => void) => {
     const { default: HlsJs } = await import('hls.js/light');
     if (onEvent !== handler) return; // A newer load() took over while hls.js was loading.
@@ -71,8 +87,10 @@ export function createWebPlayer(container: HTMLElement): Player {
   };
 
   return {
-    load(url, handler) {
+    presentation,
+    load(url, handler, channelName) {
       onEvent = handler;
+      setNowPlaying(channelName);
       shownFrame = false;
       if (playsHlsNatively) {
         video.src = url;
@@ -101,7 +119,9 @@ export function createWebPlayer(container: HTMLElement): Player {
     },
     destroy() {
       stop();
+      stopWatchingPauses();
       blockedListeners.clear();
+      presentation.destroy();
       hls?.destroy();
       hls = null;
       video.remove();

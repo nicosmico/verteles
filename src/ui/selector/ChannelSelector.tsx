@@ -1,6 +1,8 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
+import { KeyCap } from '../keycap/KeyCap';
 import { createFrameMeter } from '../list/frameMeter';
+import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
 import { CloseIcon, LeftRightArrows, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
@@ -116,15 +118,32 @@ export function ChannelSelector(props: Props) {
 
       <footer class={styles.footer}>
         <span class={styles.hint}>
-          <UpDownArrows />
+          <KeyCap>
+            <UpDownArrows />
+          </KeyCap>
           Recorrer
         </span>
-        <span>OK Ver</span>
         <span class={styles.hint}>
-          <LeftRightArrows />
+          <KeyCap>OK</KeyCap>
+          Ver
+        </span>
+        <span class={styles.hint}>
+          <KeyCap>
+            <LeftRightArrows />
+          </KeyCap>
           Grupos
         </span>
-        <span>Back Cerrar</span>
+        <span class={styles.hint}>
+          <KeyCap>Back</KeyCap>
+          Cerrar
+        </span>
+        {/* Holding OK marks a Favorito: only the remote does that (pointer and touch have the ★). */}
+        <Show when={props.input === 'remote'}>
+          <span class={styles.hint}>
+            <KeyCap>Mantener OK</KeyCap>
+            Favorito
+          </span>
+        </Show>
       </footer>
     </nav>
   );
@@ -137,13 +156,13 @@ function emptyFavoritos(input: InputMode | undefined): string {
 }
 
 function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActions }) {
-  const [logoFailed, setLogoFailed] = createSignal(false);
+  const logo = createChannelLogo(() => props.channel.logo);
   return (
     <div class={styles.row}>
       <span class={styles.number}>{String(props.channel.number).padStart(3, '0')}</span>
       <span class={styles.logo} aria-hidden="true">
-        <Show when={props.channel.logo && !logoFailed()} fallback={initial(props.channel.name)}>
-          <img src={props.channel.logo as string} width={48} height={48} decoding="async" alt="" onError={() => setLogoFailed(true)} />
+        <Show when={logo.src()} fallback={initial(props.channel.name)}>
+          {(src) => <img src={src()} width={48} height={48} decoding="async" alt="" onError={logo.onError} />}
         </Show>
       </span>
       <span class={styles.name}>{props.channel.name}</span>

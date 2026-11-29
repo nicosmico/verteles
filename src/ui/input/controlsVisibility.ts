@@ -5,8 +5,8 @@ export interface ControlsClock {
 
 /**
  * When the controls (the pointer bar, or the buttons over the video on touch)
- * are on screen. With a mouse they appear on movement and go away after
- * `idleMs` without it; a tap pins them until the next tap. Clock injected,
+ * are on screen. They appear on mouse movement or a tap and go away after
+ * `idleMs` without it; a tap on shown controls hides them at once. Clock injected,
  * like the Banner's.
  */
 export function createControlsVisibility(options: { clock: ControlsClock; idleMs: number; onChange(visible: boolean): void }) {
@@ -34,11 +34,11 @@ export function createControlsVisibility(options: { clock: ControlsClock; idleMs
     /** Movement: visible now, and again `idleMs` of stillness from now. */
     show,
     hide,
-    /** A tap: shown and kept, or hidden when already shown. */
+    isVisible: () => visible,
+    /** A tap: shown like movement (it goes away by itself), or hidden at once when already shown. */
     toggle() {
       if (visible) return hide();
-      cancelHide();
-      set(true);
+      show();
     },
   };
 }

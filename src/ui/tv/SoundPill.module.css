@@ -1,6 +1,6 @@
 /* Top right: the Banner de canal owns the top left, and the bottom holds the key help and the exit pill. */
 .pill {
-  /* Any tap anywhere turns the sound on, so the pill never catches one: a swipe over the video passes through. */
+  /* Any tap anywhere turns the sound on, so the pill never catches one: a tap over the video passes through. */
   pointer-events: none;
   position: absolute;
   right: var(--safe-x);

@@ -4,7 +4,8 @@ Verteles se usa con control remoto (televisor) o teclado, con puntero (web en co
 
 - **Control remoto / teclado**: sin botones en pantalla. Se navega con el gestor de foco (ADR-0008), que dibuja el foco ámbar.
 - **Puntero**: al mover el mouse aparece una barra de controles (Canales, ▲▼, sonido, pantalla completa); se oculta, con el cursor, tras 3 s sin movimiento. El hover usa el mismo estilo que el foco.
-- **Toque**: tocar el video muestra los controles; en vertical, la lista de Canales vive bajo el video. Se puede cambiar de Canal deslizando ▲▼ sobre el video.
+- **Toque**: tocar el video muestra los controles; en vertical, la lista de Canales vive bajo el video. Se puede cambiar de Canal con los botones ▲▼ y la lista de Canales.
+  - _Nota 29-11-2026 (decisión del dueño): antes también se podía deslizar ▲▼ sobre el video; ese gesto se quitó por molesto._
 
 Toda acción existe en las tres formas (tabla en `docs/design/guia-visual.md`). Amplía ADR-0010.
 
