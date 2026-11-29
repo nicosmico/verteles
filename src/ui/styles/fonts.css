@@ -1,4 +1,4 @@
-/* Self-hosted, latin subset (no requests to Google Fonts). */
+/* Self-hosted, latin subset (no requests to Google Fonts). IBM Plex Mono: labels and data (guia-visual.md). */
 @font-face {
   font-family: 'Big Shoulders Display';
   font-style: normal;
@@ -26,4 +26,25 @@
   font-weight: 600;
   font-display: swap;
   src: url('./fonts/inter-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('./fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
 }

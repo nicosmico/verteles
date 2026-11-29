@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Verteles">
-  <!-- Logo A: la V aparece en el hueco ámbar entre dos tarjetas pizarra inclinadas. -->
-  <defs><clipPath id="r"><rect width="100" height="100" rx="22"/></clipPath></defs>
-  <g clip-path="url(#r)">
-    <rect width="100" height="100" fill="#FFA649"/>
-    <rect x="17" y="15" width="26" height="70" rx="7" fill="#283845" transform="rotate(-14 30 50)"/>
-    <rect x="57" y="15" width="26" height="70" rx="7" fill="#283845" transform="rotate(14 70 50)"/>
-  </g>
+  <!-- Logo VTL (guia-visual.md, Marca): un panel con punto de "en vivo", la sigla en trazos (IBM Plex Mono Bold) y una barra ámbar. -->
+  <rect width="100" height="100" rx="22" fill="#17110C"/>
+  <rect x="5" y="5" width="90" height="90" rx="18" fill="none" stroke="#F3E6D0" stroke-opacity="0.18" stroke-width="2"/>
+  <circle cx="20" cy="20" r="6" fill="#F08A3E"/>
+  <path fill="#F3E6D0" d="M26 68 19.71 44.27H25.38L28.17 56.34L29.57 63.17H29.84L31.27 56.34L34.09 44.27H39.49L33.2 68ZM52.55 48.45V68H47.45V48.45H40.62V44.27H59.38V48.45ZM63.33 68V44.27H68.46V63.82H78.66V68Z"/>
+  <rect x="21" y="76" width="58" height="5" rx="2.5" fill="#F08A3E"/>
 </svg>

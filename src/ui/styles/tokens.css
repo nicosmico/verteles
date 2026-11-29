@@ -1,11 +1,21 @@
 /* Design tokens (ADR-0006). Sizes are in px on a fixed 1920×1080 stage. */
 :root {
-  --color-bg: #1C2832;
-  --color-surface: #283845;
-  --color-surface-raised: #3A4C5B;
-  --color-text: #F6EFE6;
-  --color-text-muted: rgba(246, 239, 230, 0.7);
-  --color-accent: #FFA649;
+  /* Archivo ámbar (docs/design/guia-visual.md). Every color in the CSS comes from here. */
+  --color-bg: #17110C;
+  --color-surface: #241A13;
+  --color-surface-raised: #33261C;
+  --color-text: #F3E6D0;
+  --color-text-soft: rgba(243, 230, 208, 0.8);
+  --color-text-muted: rgba(243, 230, 208, 0.62);
+  --color-accent: #F08A3E;
+  /* A halo around the one amber action when it has focus. */
+  --color-accent-halo: rgba(240, 138, 62, 0.35);
+  /* Lines: a Panel's border, the dividers inside it, and an outline that must read as a control. */
+  --color-line: rgba(243, 230, 208, 0.16);
+  --color-line-soft: rgba(243, 230, 208, 0.12);
+  --color-line-strong: rgba(243, 230, 208, 0.4);
+  /* The bars around a 16:9 stage that does not fill the window. */
+  --color-letterbox: #000;
   --color-danger: #ef5350;
 
   /* The remote's color keys. */
@@ -28,8 +38,13 @@
   --radius-1: 8px;
   --radius-2: 16px;
 
+  /* Panel: the basic piece (opaque, a 2 px line, the corners of an appliance). */
+  --panel-border: 2px solid var(--color-line);
+  --panel-radius: 28px;
+
   --font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-display: 'Big Shoulders Display', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --font-size-body: 28px;
   --font-size-small: 22px;
   --font-size-title: 48px;
@@ -38,10 +53,10 @@
   --focus-ring: 0 0 0 6px var(--color-accent);
   --focus-scale: 1.04;
 
-  /* Phone held upright (Stage canvas 720 px wide): the video on top, then the Banner card, then the buttons. */
+  /* Phone held upright (Stage canvas 720 px wide): the video on top, then the Banner Panel, then the buttons. */
   --portrait-video-h: calc(720px * 9 / 16);
   --portrait-banner-top: calc(var(--portrait-video-h) + var(--space-4));
-  --portrait-banner-h: 188px;
+  --portrait-banner-h: 212px;
   --portrait-zap-top: calc(var(--portrait-banner-top) + var(--portrait-banner-h) + var(--space-4));
   /* 88 canvas px are 48 CSS px on a 390 px wide phone. */
   --portrait-tap: 88px;

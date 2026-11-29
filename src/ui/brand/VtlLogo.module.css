@@ -1,0 +1,22 @@
+.logo {
+  flex-shrink: 0;
+}
+
+.panel {
+  fill: var(--color-bg);
+}
+
+.line {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-opacity: 0.18;
+  stroke-width: 2;
+}
+
+.letters {
+  fill: var(--color-text);
+}
+
+.amber {
+  fill: var(--color-accent);
+}

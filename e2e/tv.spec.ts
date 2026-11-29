@@ -56,7 +56,8 @@ test('while connecting, the Banner says so and names the Source being tried', as
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp'); // Channel 3 has two Sources.
 
-  await expect(banner(page)).toContainText('Conectando… · Fuente 1 de 2');
+  await expect(banner(page)).toContainText('Conectando…');
+  await expect(banner(page)).toContainText('Fuente 1 de 2');
 });
 
 test('an unavailable Channel keeps its Banner and says so in a card; the viewer can still zap', async ({ page }) => {

@@ -60,12 +60,12 @@ test('the bar changes Channel with ▲▼ and offers full screen', async ({ page
   await expect(page.getByRole('button', { name: 'Pantalla completa' })).toBeVisible();
 });
 
-test('hovering a control uses the focus style: an amber inner border', async ({ page }) => {
+test('hovering a control uses the focus style: it fills with amber', async ({ page }) => {
   await moveMouse(page);
   const next = page.getByRole('button', { name: 'Canal siguiente' });
-  await expect(next).not.toHaveCSS('box-shadow', /255, 166, 73/);
+  await expect(next).not.toHaveCSS('background-color', 'rgb(240, 138, 62)');
 
   await next.hover();
 
-  await expect(next).toHaveCSS('box-shadow', /rgb\(255, 166, 73\)/);
+  await expect(next).toHaveCSS('background-color', 'rgb(240, 138, 62)');
 });

@@ -1,4 +1,4 @@
-/* Controls for the pointer and touch input modes: a bar at the bottom, over the video. */
+/* Controls for the pointer and touch input modes: a Panel at the bottom, over the video. */
 .bar {
   position: absolute;
   left: 50%;
@@ -7,9 +7,9 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2);
-  border-radius: 40px;
-  background: rgba(28, 40, 50, 0.9);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  background: var(--color-bg);
   transform: translateX(-50%);
   transition: opacity var(--duration-normal), transform var(--duration-normal);
 }
@@ -44,7 +44,7 @@
 .bar button {
   width: 72px;
   height: 72px;
-  border-radius: 24px;
+  border-radius: 16px;
 }
 
 .bar svg {
@@ -52,34 +52,16 @@
   height: 32px;
 }
 
-/* The pointer's hover is the TV's focus: raised surface and an amber inner border. */
-@media (hover: hover) {
-  .bar button:hover,
-  .portraitZap button:hover {
-    background: var(--color-surface-raised);
-    box-shadow: inset 0 0 0 4px var(--color-accent);
-  }
-
-  .portraitZap .primary:hover {
-    background: var(--color-accent);
-    box-shadow: inset 0 0 0 4px var(--color-text);
-  }
-}
-
 /* A finger needs 44 CSS px, and a phone on its side draws the 1920 px canvas at about a third. */
 [data-input='touch'] .bar button {
   width: 132px;
   height: 132px;
-  border-radius: 36px;
+  border-radius: 28px;
 }
 
 [data-input='touch'] .bar svg {
   width: 56px;
   height: 56px;
-}
-
-[data-input='touch'] .bar {
-  border-radius: 56px;
 }
 
 /* Phone held upright: below the video are the big buttons, so the bar keeps sound and full screen, in the video's corner. */
@@ -98,8 +80,8 @@
   bottom: auto;
   top: calc(var(--portrait-video-h) - var(--portrait-tap) - var(--space-2));
   padding: 0;
+  border: 0;
   background: none;
-  box-shadow: none;
   transform: none;
 }
 
@@ -107,12 +89,14 @@
   transform: translateY(16px);
 }
 
+/* Over the picture, each button is a small Panel of its own. */
 [data-orientation='portrait'] .bar button,
 [data-input='touch'][data-orientation='portrait'] .bar button {
   width: var(--portrait-tap);
   height: var(--portrait-tap);
-  border-radius: 24px;
-  background: rgba(28, 40, 50, 0.9);
+  border: var(--panel-border);
+  border-radius: 20px;
+  background: var(--color-bg);
 }
 
 [data-orientation='portrait'] .bar svg,
@@ -130,13 +114,19 @@
   gap: var(--space-2);
 }
 
+/* ▼ Anterior (an outline) and ▲ Siguiente (amber), labels in mono caps. */
 [data-orientation='portrait'] .portraitZap button {
   flex: 1;
   gap: var(--space-1);
-  height: 120px;
-  border-radius: 32px;
-  font-size: 32px;
-  font-weight: 600;
+  height: 104px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 24px;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
 }
 
 [data-orientation='portrait'] .portraitZap svg {
@@ -145,7 +135,23 @@
 }
 
 /* Siguiente is the main action: the one amber thing. */
-.portraitZap .primary {
+[data-orientation='portrait'] .portraitZap .primary {
+  border-color: transparent;
   background: var(--color-accent);
   color: var(--color-bg);
+  font-weight: 600;
+}
+
+/* Last, so it wins over the upright phone's own colors. The pointer's hover is the TV's focus: the control fills with amber, its icon in the Panel's color. */
+@media (hover: hover) {
+  .bar button:hover,
+  .portraitZap button:hover {
+    background: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  /* Siguiente is already amber: its hover is a cream inner border. */
+  .portraitZap .primary:hover {
+    box-shadow: inset 0 0 0 4px var(--color-text);
+  }
 }
