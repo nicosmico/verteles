@@ -60,24 +60,28 @@ test('while connecting, the Banner says so and names the Source being tried', as
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp'); // Channel 3 has two Sources.
 
-  await expect(banner(page)).toContainText('Conectando · Fuente 1 de 2');
+  await expect(banner(page)).toContainText('Conectando (1/2)');
 });
 
-test('the Banner keeps its height from connecting to playing, so it never jumps', async ({ page }) => {
+test('the Banner keeps its size and the strip stays put from connecting to playing, so it never jumps', async ({ page }) => {
   await playStreams(page);
-  // Channel 3 has two Sources: the Source shows in the status, not under the name.
+  // Channel 3 has two Sources: the count shows in the status, not under the name.
   await page.goto('/');
   await expect(banner(page)).toBeVisible();
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp');
   await expect(page.getByTestId('banner-number')).toHaveText('003');
-  await expect(banner(page)).toContainText('Conectando');
-  const heights: number[] = [];
-  const height = async () => (await banner(page).boundingBox())!.height;
-  heights.push(await height());
+  await expect(banner(page)).toContainText('Conectando (1/2)');
+  const measure = async () => ({
+    banner: await banner(page).boundingBox(),
+    number: await page.getByTestId('banner-number').boundingBox(),
+    group: await page.getByTestId('banner-group').boundingBox(),
+    name: await banner(page).getByRole('heading', { level: 1 }).boundingBox(),
+  });
+  const connecting = await measure();
   await expect(banner(page)).toContainText('En vivo', { timeout: 15_000 });
-  heights.push(await height());
-  expect(heights[1]).toBe(heights[0]);
+  const playing = await measure();
+  expect(playing).toEqual(connecting);
 });
 
 test('an unavailable Channel keeps its Banner and says so in a card; the viewer can still zap', async ({ page }) => {

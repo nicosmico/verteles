@@ -59,9 +59,12 @@ export function ChannelBanner(props: Props) {
             <span class={styles.status}>
               <span class={styles.connecting} aria-hidden="true" />
               {channel().sources.length > 1
-                ? `Conectando · Fuente ${props.state.sourceIndex + 1} de ${channel().sources.length}`
+                ? `Conectando (${props.state.sourceIndex + 1}/${channel().sources.length})`
                 : 'Conectando…'}
             </span>
+          </Match>
+          <Match when={unavailable()}>
+            <span class={styles.status}>No disponible</span>
           </Match>
         </Switch>
       </div>

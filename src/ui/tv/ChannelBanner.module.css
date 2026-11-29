@@ -69,7 +69,12 @@
 .status {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  /* A fixed slot, wide enough for the longest status ("● CONECTANDO (2/3)"): changing state moves nothing else in the strip. */
+  box-sizing: content-box;
+  flex-shrink: 0;
+  width: calc(19ch + 19 * 4px);
   color: var(--color-text);
 }
 
@@ -189,6 +194,7 @@
 
 [data-orientation='portrait'] .status {
   gap: 8px;
+  width: calc(19ch + 19 * 1px);
 }
 
 [data-orientation='portrait'] .live,
