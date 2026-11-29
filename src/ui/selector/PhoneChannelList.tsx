@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
+import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
 import { Star } from '../tv/icons';
 import { initial } from '../tv/initial';
@@ -126,13 +127,13 @@ export function PhoneChannelList(props: Props) {
 }
 
 function Row(props: { channel: Channel; watching: boolean; favorite: boolean; onToggleFavorite(): void }) {
-  const [logoFailed, setLogoFailed] = createSignal(false);
+  const logo = createChannelLogo(() => props.channel.logo);
   return (
     <div class={styles.row} classList={{ [styles.watching as string]: props.watching }}>
       <span class={styles.number}>{String(props.channel.number).padStart(3, '0')}</span>
       <span class={styles.logo} aria-hidden="true">
-        <Show when={props.channel.logo && !logoFailed()} fallback={initial(props.channel.name)}>
-          <img src={props.channel.logo as string} width={52} height={52} decoding="async" alt="" onError={() => setLogoFailed(true)} />
+        <Show when={logo.src()} fallback={initial(props.channel.name)}>
+          {(src) => <img src={src()} width={52} height={52} decoding="async" alt="" onError={logo.onError} />}
         </Show>
       </span>
       <span class={styles.name}>{props.channel.name}</span>

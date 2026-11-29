@@ -1,4 +1,5 @@
-import { createSignal, Match, Show, Switch } from 'solid-js';
+import { Match, Show, Switch } from 'solid-js';
+import { createChannelLogo } from '../list/channelLogo';
 import type { TunerState } from '../../domain/playback/tuner';
 import { groupLabel } from '../../domain/playlist/groupLabel';
 import styles from './ChannelBanner.module.css';
@@ -82,19 +83,21 @@ export function ChannelBanner(props: Props) {
 
 /** The Channel's logo, or its initial when it has none or it fails to load. */
 function Logo(props: { url: string | null; name: string }) {
-  const [failed, setFailed] = createSignal(false);
+  const logo = createChannelLogo(() => props.url);
   return (
     <Show
-      when={props.url && !failed()}
+      when={logo.src()}
       fallback={
         <div class={styles.initial} aria-hidden="true">
           {initial(props.name)}
         </div>
       }
     >
-      <div class={styles.logo}>
-        <img src={props.url as string} width={128} height={128} decoding="async" alt="" onError={() => setFailed(true)} />
-      </div>
+      {(src) => (
+        <div class={styles.logo}>
+          <img src={src()} width={128} height={128} decoding="async" alt="" onError={logo.onError} />
+        </div>
+      )}
     </Show>
   );
 }
