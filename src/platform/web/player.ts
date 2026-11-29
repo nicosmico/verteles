@@ -1,6 +1,7 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
+import { watchForStrayPause } from './liveResume';
 import { createVideoPresentation } from './videoPresentation';
 
 /**
@@ -44,6 +45,18 @@ export function createWebPlayer(container: HTMLElement): Player {
       setSoundBlocked(true);
       void video.play().catch(() => {});
     });
+
+  // The browser may pause the video on its own (background, leaving native full screen, closing the PiP window).
+  const stopWatchingPauses = watchForStrayPause({
+    video,
+    document,
+    isTuned: () => onEvent !== null,
+    goLive: () => {
+      if (hls?.liveSyncPosition != null) video.currentTime = hls.liveSyncPosition;
+      else if (video.seekable.length > 0) video.currentTime = video.seekable.end(video.seekable.length - 1);
+    },
+    play: () => video.play(),
+  });
 
   const useHls = async (url: string, handler: (event: PlayerEvent) => void) => {
     const { default: HlsJs } = await import('hls.js/light');
@@ -104,6 +117,7 @@ export function createWebPlayer(container: HTMLElement): Player {
     },
     destroy() {
       stop();
+      stopWatchingPauses();
       blockedListeners.clear();
       presentation.destroy();
       hls?.destroy();
