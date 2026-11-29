@@ -12,17 +12,18 @@ Cada fase se trabaja así: **spec → tickets → TDD** (ver `AGENTS.md`).
 | 1 | `v0.2.x` | Ver TV ✅ | [Spec](specs/fase-1-ver-tv.md) · [Tickets](tickets/fase-1/README.md) · [Resultados](specs/fase-1-resultados.md). Lista de Chile guardada, abre en el último Canal, Banner de canal con el diseño nuevo, tres formas de uso. |
 | 2 | `v0.3.0` | Navegar | [Spec](specs/fase-2-navegar.md) (borrador). Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control; dirección visual *Archivo ámbar*. |
 | 3 | `v0.4.0` | Mis Listas | Catálogo de Listas sugeridas por país (iptv-org); agregar por URL; eliminar; cambiar la Lista activa; ocultar Canales; Ajustes. |
-| 4 | `v0.5.0` | Publicación del TV | El pipeline firma el `.wgt` (certificado de Samsung como secreto de GitHub) y lo adjunta a cada Release; un comando instala en el televisor la versión de un Release, sin compilar en el computador. |
-| 5 | `v0.6.0` | LG | Plataforma webOS. |
-| 6 | `v0.7.0` | Android TV | Wrapper nativo con adaptador `Player` sobre ExoPlayer. |
-| 7 | `v0.8.0` | Buscar | Teclado propio en pantalla con resultados en vivo. |
-| 8 | — | Tienda de Samsung | Evaluar publicar en la tienda de Samsung (Seller Office): requisitos, revisión y costos. Solo investigación. |
+| 4 | `v0.5.0` | App instalable (PWA) | La web es también una Progressive Web App: se instala en el teléfono y el computador, abre a pantalla completa con su ícono y arranca sin red con la Lista guardada. |
+| 5 | `v0.6.0` | Publicación del TV | El pipeline firma el `.wgt` (certificado de Samsung como secreto de GitHub) y lo adjunta a cada Release; un comando instala en el televisor la versión de un Release, sin compilar en el computador. |
+| 6 | `v0.7.0` | LG | Plataforma webOS. |
+| 7 | `v0.8.0` | Android TV | Wrapper nativo con adaptador `Player` sobre ExoPlayer. |
+| 8 | `v0.9.0` | Buscar | Teclado propio en pantalla con resultados en vivo. |
+| 9 | — | Tienda de Samsung | Evaluar publicar en la tienda de Samsung (Seller Office): requisitos, revisión y costos. Solo investigación. |
 
 **Análisis de mejoras (al final):** tiempo hasta el primer cuadro al abrir y al hacer Zapping. La app pide el Canal a los ~0,6 s; el resto (1,4–3,3 s en el televisor) es de AVPlay y del servidor del Canal. Probar el *buffering* inicial de AVPlay (`setBufferingParam`) y medir en el televisor. Ver [resultados de la fase 1](specs/fase-1-resultados.md).
 
 **Después:** ordenar Listas (y con eso los Números de canal), EPG, pistas de audio y subtítulos, aspect ratio manual, calidad manual, agregar Listas con un QR desde el celular, publicación en Firebase.
 
-## Modelo de control remoto (base para las fases 1, 2 y 7)
+## Modelo de control remoto (base para las fases 1, 2 y 8)
 
 - La app abre en el último Canal visto, en pantalla completa.
 - **↑/↓ o CH+/CH−**: Zapping con Banner de canal (4 s).
