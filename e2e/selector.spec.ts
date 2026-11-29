@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test';
+import { failStreams, serveLista, serveLogos } from './support';
+
+// Selector de canales on the TV (docs/tickets/fase-2/02-selector-en-el-tv.md).
+const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
+const channels = (page: Page) => selector(page).getByRole('listbox', { name: 'Canales' });
+const groups = (page: Page) => selector(page).getByRole('listbox', { name: 'Grupos' });
+const focusedChannel = (page: Page) => channels(page).locator('[aria-selected="true"]');
+const focusedGroup = (page: Page) => groups(page).locator('[aria-selected="true"]');
+const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
+
+test.beforeEach(async ({ page }) => {
+  await serveLista(page);
+  await serveLogos(page);
+  await failStreams(page);
+  await page.goto('/');
+  await expect(tuned(page)).toHaveText('1 24 horas');
+});
+
+test('OK opens the Selector on the current Channel; Down and OK tune the next one and close it', async ({ page }) => {
+  await page.keyboard.press('PageUp');
+  await page.keyboard.press('PageUp');
+  await expect(tuned(page)).toHaveText(/^3 /);
+
+  await page.keyboard.press('Enter');
+  await expect(selector(page)).toBeVisible();
+  await expect(focusedChannel(page)).toContainText('AGRICULTURA TV');
+  await expect(focusedChannel(page)).toContainText('Viendo');
+
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+
+  await expect(tuned(page)).toHaveText(/^4 /);
+  await expect(selector(page)).toHaveCount(0);
+});
+
+test('Back closes the Selector without changing the Channel', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+
+  await page.keyboard.press('Escape');
+
+  await expect(selector(page)).toHaveCount(0);
+  await expect(tuned(page)).toHaveText('1 24 horas');
+  // Back closed the Selector: it did not ask to exit.
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
+test('the Grupos column filters the Channels; Zapping still walks the whole Lista', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowLeft');
+  await expect(focusedGroup(page)).toHaveText('Todos');
+
+  await page.keyboard.press('ArrowDown');
+  await expect(focusedGroup(page)).toHaveText('Noticias');
+  await page.keyboard.press('ArrowDown');
+  await expect(focusedGroup(page)).toHaveText('Música');
+  await expect(channels(page)).toContainText('Radio ADN');
+  await expect(channels(page)).not.toContainText('24 horas');
+
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(tuned(page)).toHaveText('2 Radio ADN');
+
+  await page.keyboard.press('PageUp');
+  await expect(tuned(page)).toHaveText(/^3 /);
+});
+
+test('holding Down walks the list while only a few rows are in the DOM', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowDown');
+
+  await expect(focusedChannel(page)).toContainText('41');
+  await expect(focusedChannel(page)).toBeInViewport({ ratio: 1 });
+  expect(await channels(page).getByRole('option').count()).toBeLessThanOrEqual(20);
+});
+
+test('Diagnóstico shows the frame rate measured while the Selector was open', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(700);
+
+  await page.keyboard.press('F4');
+
+  await expect(page.getByRole('row', { name: /Selector/ })).toContainText(/\d+ FPS · peor cuadro \d+ ms/);
+});

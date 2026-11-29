@@ -1,0 +1,165 @@
+/* Selector de canales on the TV (guia-visual.md, "Archivo ámbar"): a panel over the left 55 % of the video. */
+.panel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1056px;
+  box-sizing: border-box;
+  padding: var(--safe-y) var(--space-6) var(--safe-y) var(--safe-x);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: var(--color-bg);
+  border-right: 2px solid var(--color-line, rgba(243, 230, 208, 0.16));
+  font-family: var(--font-mono, monospace);
+}
+
+.header,
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.header {
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--color-line, rgba(243, 230, 208, 0.16));
+}
+
+.footer {
+  justify-content: flex-start;
+  gap: 36px;
+  padding-top: var(--space-2);
+  border-top: 2px solid var(--color-line, rgba(243, 230, 208, 0.16));
+  letter-spacing: 2px;
+}
+
+.columns {
+  flex-grow: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.groups {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 24px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.group,
+.disabled {
+  padding: 12px 18px;
+  border-radius: 12px;
+  color: var(--color-text-muted);
+}
+
+/* The Grupo whose Channels are listed. */
+.active {
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 2px rgba(243, 230, 208, 0.4);
+}
+
+/* Focus: the row fills with amber (no animation, unmistakable from the couch). */
+.group[aria-selected='true'] {
+  background: var(--color-accent);
+  color: var(--color-bg);
+  box-shadow: none;
+}
+
+.disabled {
+  opacity: 0.4;
+}
+
+.group + .disabled {
+  margin-top: auto;
+  border-top: 2px solid var(--color-line, rgba(243, 230, 208, 0.16));
+  border-radius: 0;
+}
+
+.channels {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.row {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 20px;
+  border-radius: 14px;
+}
+
+.channels [role='option'][aria-selected='true'] .row {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.number {
+  width: 64px;
+  flex-shrink: 0;
+  font-size: 26px;
+  color: var(--color-text-muted);
+}
+
+[aria-selected='true'] .number {
+  color: inherit;
+  font-weight: 600;
+}
+
+.logo {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-family);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--color-bg);
+}
+
+.logo img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.name {
+  flex-grow: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.watching {
+  flex-shrink: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}

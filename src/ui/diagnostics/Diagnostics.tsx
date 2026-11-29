@@ -2,6 +2,7 @@ import { For } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import type { KeyPress, SystemInfo } from '../../platform/types';
 import styles from './Diagnostics.module.css';
+import type { FrameStats } from '../selector/ChannelSelector';
 import { median } from './median';
 
 /** From navigation start: when the first Channel started tuning, and when its first frame showed. */
@@ -29,6 +30,8 @@ interface Props {
   opening: OpeningTimes | null;
   /** Tuning to first frame of the latest Zappings, oldest first. */
   zapSamples: number[];
+  /** Frame rate over the last 10 s the Selector de canales was open; null until it opens. */
+  selectorFrames: FrameStats | null;
 }
 
 const PLATFORM_LABELS: Record<SystemInfo['platform'], string> = {
@@ -54,6 +57,12 @@ export function Diagnostics(props: Props) {
       { label: 'Arranque', value: props.startupMs === null ? '…' : `${props.startupMs} ms` },
       { label: 'Apertura → video', value: describeOpening(props.opening) },
       { label: 'Zapping', value: describeZapping(props.zapSamples) },
+      {
+        label: 'Selector',
+        value: props.selectorFrames
+          ? `${props.selectorFrames.fps} FPS · peor cuadro ${Math.round(props.selectorFrames.worstFrameMs)} ms (últimos 10 s)`
+          : 'Ábrelo con OK y recórrelo para medir',
+      },
       { label: 'Aperturas', value: describeLaunches(props.launches) },
       { label: 'Última tecla', value: describeKey(props.lastKey) },
       { label: 'User agent', value: info.userAgent, long: true },

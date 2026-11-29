@@ -118,3 +118,14 @@ test('on a TV, the "Toca para activar el sonido" pill never appears: AVPlay is n
   await expect(page.getByTestId('sound-pill')).toHaveText('');
   await expect(page.getByText('Toca para activar el sonido')).toHaveCount(0);
 });
+
+test('on a TV, OK (Samsung key code 13) opens the Selector de canales on the current Channel', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('1 24 horas');
+
+  await pressKeyCode(page, 13);
+
+  const selector = page.getByRole('navigation', { name: 'Selector de canales' });
+  await expect(selector).toBeVisible();
+  await expect(selector.getByRole('listbox', { name: 'Canales' }).locator('[aria-selected="true"]')).toContainText('24 horas');
+});

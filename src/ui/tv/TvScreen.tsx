@@ -3,12 +3,15 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { createTuner, type TunerClock, type TunerState } from '../../domain/playback/tuner';
 import { zapIndex } from '../../domain/playback/zap';
 import type { Channel } from '../../domain/playlist/channel';
+import type { RemoteKey } from '../../domain/remote/remoteKey';
 import type { Storage } from '../../platform/types';
 import { createControlsVisibility } from '../input/controlsVisibility';
 import { createFullscreen } from '../input/fullscreen';
 import { initialInputMode, inputMode, swipeDirection, type InputEvent } from '../input/inputMode';
 import { createExitGuard } from '../shell/exitGuard';
 import type { KeyBus } from '../shell/keyBus';
+import { ChannelSelector, VISIBLE_ROWS, type FrameStats } from '../selector/ChannelSelector';
+import { createSelectorModel, type SelectorView } from '../selector/selectorModel';
 import { ChannelBanner } from './ChannelBanner';
 import { createBannerVisibility } from './bannerVisibility';
 import { LAST_CHANNEL, type LastChannel } from './lastChannel';
@@ -50,6 +53,8 @@ interface Props {
   storage: Storage | null;
   keys: KeyBus;
   onFirstFrame?(frame: FirstFrame): void;
+  /** Frame rate while the Selector de canales is open, for Diagnóstico. */
+  onSelectorFrames?(stats: FrameStats): void;
 }
 
 /**
@@ -199,13 +204,39 @@ export function TvScreen(props: Props) {
     else if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) controls.toggle();
   };
 
+  // Selector de canales: OK opens it on the current Channel; while open, it takes the keys.
+  let selector: ReturnType<typeof createSelectorModel> | null = null;
+  const [selectorView, setSelectorView] = createSignal<SelectorView | null>(null);
+  const openSelector = () => {
+    if (!props.channels) return;
+    selector = createSelectorModel({ channels: props.channels, currentKey: current?.key ?? null, visibleRows: VISIBLE_ROWS });
+    setSelectorView(selector.view());
+  };
+  const closeSelector = () => {
+    selector = null;
+    setSelectorView(null);
+  };
+  const pressInSelector = (key: RemoteKey) => {
+    const action = selector?.press(key);
+    if (action === 'close') return closeSelector();
+    if (action && action !== 'none') {
+      closeSelector();
+      tunedByViewer = true;
+      const at = props.channels?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
+      if (at >= 0) tuneAt(at);
+      return;
+    }
+    if (selector) setSelectorView(selector.view());
+  };
+
   onCleanup(
     props.keys.listen(({ key }) => {
       noteInput('key');
       controls.hide();
+      if (key && selector) return pressInSelector(key);
       if (key === 'ChannelUp' || key === 'Up') zap(1);
       else if (key === 'ChannelDown' || key === 'Down') zap(-1);
-      else if (key === 'Ok') banner.show();
+      else if (key === 'Ok') openSelector();
       else if (key === 'Back') onBack();
     }),
   );
@@ -265,9 +296,19 @@ export function TvScreen(props: Props) {
           </span>
           <span class={styles.keyHint}>
             <kbd class={styles.key}>OK</kbd>
-            Ver canal
+            Canales
           </span>
         </div>
+      </Show>
+      <Show when={selectorView()}>
+        {(view) => (
+          <ChannelSelector
+            view={view()}
+            listName="Lista de Chile"
+            currentKey={state()?.channel.key ?? null}
+            onFrameStats={(stats) => props.onSelectorFrames?.(stats)}
+          />
+        )}
       </Show>
       <SoundPill blocked={soundBlocked()} onUnmute={() => setMuted(false)} />
       <div role="status" class={styles.pill} classList={{ [styles.hidden as string]: !exitPrompt() }}>
