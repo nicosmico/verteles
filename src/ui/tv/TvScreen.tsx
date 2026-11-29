@@ -1,28 +1,55 @@
-import { platform } from '@platform';
-import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { createTuner, type TunerClock, type TunerState } from '../../domain/playback/tuner';
-import { zapIndex } from '../../domain/playback/zap';
-import { resolveFavorites } from '../../domain/favorites/favorites';
-import type { Channel } from '../../domain/playlist/channel';
-import type { RemoteKey } from '../../domain/remote/remoteKey';
-import type { Storage, VideoPresentation } from '../../platform/types';
-import { createControlsVisibility } from '../input/controlsVisibility';
-import { initialInputMode, inputMode, swipeDirection, type InputEvent } from '../input/inputMode';
-import { createExitGuard } from '../shell/exitGuard';
-import type { KeyBus } from '../shell/keyBus';
-import { ChannelSelector, TOUCH_ROWS, TV_ROWS, type FrameStats, type PointerActions } from '../selector/ChannelSelector';
-import { PhoneChannelList } from '../selector/PhoneChannelList';
-import { createSelectorModel, type ActiveList, type SelectorAction, type SelectorView } from '../selector/selectorModel';
-import { createLongPress } from '../input/longPress';
-import { createNumberEntry } from '../remote/numberEntry';
-import { ChannelBanner } from './ChannelBanner';
-import { NumberPanel } from './NumberPanel';
-import { createBannerVisibility } from './bannerVisibility';
-import { LAST_CHANNEL, type LastChannel } from './lastChannel';
-import { Controls, PortraitZap } from './Controls';
-import { SoundPill } from './SoundPill';
-import { UpDownArrows } from './icons';
-import styles from './TvScreen.module.css';
+import { platform } from "@platform";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onMount,
+  Show,
+} from "solid-js";
+import {
+  createTuner,
+  type TunerClock,
+  type TunerState,
+} from "../../domain/playback/tuner";
+import { zapIndex } from "../../domain/playback/zap";
+import { resolveFavorites } from "../../domain/favorites/favorites";
+import type { Channel } from "../../domain/playlist/channel";
+import type { RemoteKey } from "../../domain/remote/remoteKey";
+import type { Storage, VideoPresentation } from "../../platform/types";
+import { createControlsVisibility } from "../input/controlsVisibility";
+import {
+  initialInputMode,
+  inputMode,
+  swipeDirection,
+  type InputEvent,
+} from "../input/inputMode";
+import { createExitGuard } from "../shell/exitGuard";
+import type { KeyBus } from "../shell/keyBus";
+import {
+  ChannelSelector,
+  TOUCH_ROWS,
+  TV_ROWS,
+  type FrameStats,
+  type PointerActions,
+} from "../selector/ChannelSelector";
+import { PhoneChannelList } from "../selector/PhoneChannelList";
+import {
+  createSelectorModel,
+  type ActiveList,
+  type SelectorAction,
+  type SelectorView,
+} from "../selector/selectorModel";
+import { createLongPress } from "../input/longPress";
+import { createNumberEntry } from "../remote/numberEntry";
+import { ChannelBanner } from "./ChannelBanner";
+import { NumberPanel } from "./NumberPanel";
+import { createBannerVisibility } from "./bannerVisibility";
+import { LAST_CHANNEL, type LastChannel } from "./lastChannel";
+import { Controls, PortraitZap } from "./Controls";
+import { SoundPill } from "./SoundPill";
+import { UpDownArrows } from "./icons";
+import styles from "./TvScreen.module.css";
 
 const SOURCE_TIMEOUT_MS = 8000;
 const BANNER_MS = 4000;
@@ -87,7 +114,8 @@ export function TvScreen(props: Props) {
   const [soundBlocked, setSoundBlocked] = createSignal(false);
   const [viewerMuted, setViewerMuted] = createSignal(false);
   // Full screen and Ventana flotante of the video: what the player declares, and where the video is now.
-  const [presentation, setPresentation] = createSignal<VideoPresentation | null>(null);
+  const [presentation, setPresentation] =
+    createSignal<VideoPresentation | null>(null);
   const [fullscreenActive, setFullscreenActive] = createSignal(false);
   const [floating, setFloating] = createSignal(false);
   let setPlayerMuted: (muted: boolean) => void = () => {};
@@ -95,10 +123,20 @@ export function TvScreen(props: Props) {
     setViewerMuted(muted);
     setPlayerMuted(muted);
   };
-  const banner = createBannerVisibility({ clock, durationMs: BANNER_MS, onChange: setBannerVisible });
+  const banner = createBannerVisibility({
+    clock,
+    durationMs: BANNER_MS,
+    onChange: setBannerVisible,
+  });
   // Zapping walks the Lista activa: the whole Lista importada, or the Favoritos numbered from 1.
-  const favorites = createMemo(() => (props.channels ? resolveFavorites(props.favoriteKeys, props.channels) : []));
-  const zapList = createMemo(() => (props.activeList === 'favorites' && props.channels ? favorites() : props.channels));
+  const favorites = createMemo(() =>
+    props.channels ? resolveFavorites(props.favoriteKeys, props.channels) : [],
+  );
+  const zapList = createMemo(() =>
+    props.activeList === "favorites" && props.channels
+      ? favorites()
+      : props.channels,
+  );
   // Position of the current Channel in the Lista activa, once both are known.
   let index = 0;
   let current: Channel | null = null;
@@ -148,9 +186,13 @@ export function TvScreen(props: Props) {
       onChange(next) {
         setState(next);
         // While connecting or unavailable, the Banner is the only thing on screen worth reading.
-        banner.hold(next.status !== 'playing');
-        if (next.status === 'playing' && next.firstFrameMs !== null) {
-          props.onFirstFrame?.({ firstFrameMs: next.firstFrameMs, sinceLaunchMs: clock.now(), zapping: tunedByViewer });
+        banner.hold(next.status !== "playing");
+        if (next.status === "playing" && next.firstFrameMs !== null) {
+          props.onFirstFrame?.({
+            firstFrameMs: next.firstFrameMs,
+            sinceLaunchMs: clock.now(),
+            zapping: tunedByViewer,
+          });
         }
       },
     });
@@ -164,7 +206,9 @@ export function TvScreen(props: Props) {
       if (current || tunedByViewer) return;
       if (resume?.channel) return tuneChannel(resume.channel);
       if (resume === undefined || !channels) return;
-      const last = resume ? channels.findIndex((channel) => channel.key === resume.key) : -1;
+      const last = resume
+        ? channels.findIndex((channel) => channel.key === resume.key)
+        : -1;
       tuneAt(last >= 0 ? last : 0);
     });
   });
@@ -176,13 +220,17 @@ export function TvScreen(props: Props) {
     const on = current;
     if (!channels || !on) return;
     const found = channels.findIndex((channel) => channel.key === on.key);
-    index = found >= 0 ? found : Math.min(Math.max(on.number - 1, 0), channels.length - 1);
+    index =
+      found >= 0
+        ? found
+        : Math.min(Math.max(on.number - 1, 0), channels.length - 1);
   });
 
   const exitGuard = createExitGuard({ windowMs: EXIT_WINDOW_MS });
   let hidePrompt: ReturnType<typeof setTimeout> | undefined;
   const onBack = () => {
-    if (exitGuard.pressBack(performance.now()) === 'exit') return platform.exit();
+    if (exitGuard.pressBack(performance.now()) === "exit")
+      return platform.exit();
     setExitPrompt(true);
     clearTimeout(hidePrompt);
     hidePrompt = setTimeout(() => setExitPrompt(false), EXIT_WINDOW_MS);
@@ -191,11 +239,24 @@ export function TvScreen(props: Props) {
 
   // How it is being used: decided by the last event (the pure rule is in input/inputMode.ts).
   const [mode, setMode] = createSignal(
-    initialInputMode({ platform: platform.name, coarsePointer: platform.pointerInput && window.matchMedia('(pointer: coarse)').matches }),
+    initialInputMode({
+      platform: platform.name,
+      coarsePointer:
+        platform.pointerInput && window.matchMedia("(pointer: coarse)").matches,
+    }),
   );
   const [controlsVisible, setControlsVisible] = createSignal(false);
-  const controls = createControlsVisibility({ clock, idleMs: CONTROLS_IDLE_MS, onChange: setControlsVisible });
-  const noteInput = (event: InputEvent) => setMode(inputMode(event, platform.name));
+  const controls = createControlsVisibility({
+    clock,
+    idleMs: CONTROLS_IDLE_MS,
+    onChange: (visible) => {
+      setControlsVisible(visible);
+      // In full screen only the video stays: the Banner comes and goes with the controls.
+      if (fullscreenActive()) visible ? banner.show() : banner.hide();
+    },
+  });
+  const noteInput = (event: InputEvent) =>
+    setMode(inputMode(event, platform.name));
   onCleanup(() => controls.hide());
 
   // A TV's remote may also move a pointer (air-mouse): only where the platform takes pointer input do we listen.
@@ -204,50 +265,66 @@ export function TvScreen(props: Props) {
     let lastY = NaN;
     const onPointerMove = (event: PointerEvent) => {
       // Touch has its own events. A repeated position is the browser re-running hover after a layout change.
-      if (event.pointerType !== 'mouse' || (event.clientX === lastX && event.clientY === lastY)) return;
+      if (
+        event.pointerType !== "mouse" ||
+        (event.clientX === lastX && event.clientY === lastY)
+      )
+        return;
       lastX = event.clientX;
       lastY = event.clientY;
-      noteInput('pointer-move');
+      noteInput("pointer-move");
       controls.show();
+      // Movement keeps the controls up, so it keeps the Banner up too.
+      if (fullscreenActive()) banner.show();
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') noteInput('touch');
+      if (event.pointerType !== "mouse") noteInput("touch");
     };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
     onCleanup(() => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
     });
   }
 
   // Taps and swipes over the video. Only the coordinates of the touch are read, never layout.
   let touchStart: { id: number; x: number; y: number } | null = null;
   const onVideoDown = (event: PointerEvent) => {
-    if (event.pointerType !== 'mouse') touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.pointerType !== "mouse")
+      touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
   const onVideoUp = (event: PointerEvent) => {
     // The video beside an open Selector is outside it: a click there closes it.
-    if (event.pointerType === 'mouse') return event.button === 0 && selector ? closeSelector() : undefined;
+    if (event.pointerType === "mouse")
+      return event.button === 0 && selector ? closeSelector() : undefined;
     if (!touchStart || touchStart.id !== event.pointerId) return;
-    const drag = { dx: event.clientX - touchStart.x, dy: event.clientY - touchStart.y };
+    const drag = {
+      dx: event.clientX - touchStart.x,
+      dy: event.clientY - touchStart.y,
+    };
     touchStart = null;
     const swipe = swipeDirection(drag);
-    if (swipe) zap(swipe === 'up' ? 1 : -1);
-    else if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) {
+    if (swipe) zap(swipe === "up" ? 1 : -1);
+    else if (
+      Math.abs(drag.dx) < TAP_SLOP_PX &&
+      Math.abs(drag.dy) < TAP_SLOP_PX
+    ) {
       if (selector) closeSelector();
-      else controls.toggle();
+      else controls.toggle({ autoHide: fullscreenActive() });
     }
   };
 
   // Selector de canales: OK opens it on the current Channel; while open, it takes the keys.
   let selector: ReturnType<typeof createSelectorModel> | null = null;
-  const [selectorView, setSelectorView] = createSignal<SelectorView | null>(null);
+  const [selectorView, setSelectorView] = createSignal<SelectorView | null>(
+    null,
+  );
   // A finger needs taller rows than the remote does; fixed while the Selector is open.
   const [rowSize, setRowSize] = createSignal(TV_ROWS);
   const openSelector = () => {
     if (!props.channels) return;
-    const size = mode() === 'touch' ? TOUCH_ROWS : TV_ROWS;
+    const size = mode() === "touch" ? TOUCH_ROWS : TV_ROWS;
     setRowSize(size);
     selector = createSelectorModel({
       channels: props.channels,
@@ -263,16 +340,17 @@ export function TvScreen(props: Props) {
     setSelectorView(null);
   };
   /** The viewer chose a Channel from a list. Tuning from Favoritos makes it the Lista activa; from Todos or a Grupo, the Lista importada. */
-  const tuneFromList = (action: Exclude<SelectorAction, 'close' | 'none'>) => {
+  const tuneFromList = (action: Exclude<SelectorAction, "close" | "none">) => {
     tunedByViewer = true;
     props.onActivateList(action.list);
-    const at = zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
+    const at =
+      zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
     if (at >= 0) tuneAt(at);
   };
   const pressInSelector = (key: RemoteKey) => {
     const action = selector?.press(key);
-    if (action === 'close') return closeSelector();
-    if (action && action !== 'none') {
+    if (action === "close") return closeSelector();
+    if (action && action !== "none") {
       closeSelector();
       return tuneFromList(action);
     }
@@ -289,18 +367,21 @@ export function TvScreen(props: Props) {
         get favoriteKeys() {
           return props.favoriteKeys;
         },
-        onPickGroup: (index) => withSelector((model) => model.selectGroup(index)),
+        onPickGroup: (index) =>
+          withSelector((model) => model.selectGroup(index)),
         onPickRow(index) {
           const action = selector?.tuneRow(index);
-          if (!action || action === 'none' || action === 'close') return;
+          if (!action || action === "none" || action === "close") return;
           closeSelector();
           tuneFromList(action);
         },
         onHoverRow(index) {
           const view = selector?.view();
-          if (view && (view.column !== 'channels' || view.focused !== index)) withSelector((model) => model.focusRow(index));
+          if (view && (view.column !== "channels" || view.focused !== index))
+            withSelector((model) => model.focusRow(index));
         },
-        onScrollRows: (rows) => withSelector((model) => model.scrollTo(model.view().first + rows)),
+        onScrollRows: (rows) =>
+          withSelector((model) => model.scrollTo(model.view().first + rows)),
         onToggleFavorite: (key) => toggleFavorite(key),
         onClose: closeSelector,
       }
@@ -318,7 +399,11 @@ export function TvScreen(props: Props) {
   let hideNotice: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hideNotice));
   const toggleFavorite = (key: string) => {
-    setFavoriteNotice(props.favoriteKeys.includes(key) ? 'Quitado de Favoritos' : '★ Agregado a Favoritos');
+    setFavoriteNotice(
+      props.favoriteKeys.includes(key)
+        ? "Quitado de Favoritos"
+        : "★ Agregado a Favoritos",
+    );
     props.onToggleFavorite(key);
     clearTimeout(hideNotice);
     hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
@@ -337,7 +422,8 @@ export function TvScreen(props: Props) {
     pauseMs: NUMBER_PAUSE_MS,
     onChange: setTypedNumber,
     onNumber(number) {
-      const at = zapList()?.findIndex((channel) => channel.number === number) ?? -1;
+      const at =
+        zapList()?.findIndex((channel) => channel.number === number) ?? -1;
       if (at >= 0) {
         tunedByViewer = true;
         return tuneAt(at);
@@ -353,34 +439,46 @@ export function TvScreen(props: Props) {
     clock,
     holdMs: HOLD_MS,
     // While a number is being typed, OK confirms it instead of opening the Selector.
-    onShort: () => (numbers.pending() ? numbers.confirm() : selector ? pressInSelector('Ok') : openSelector()),
+    onShort: () =>
+      numbers.pending()
+        ? numbers.confirm()
+        : selector
+          ? pressInSelector("Ok")
+          : openSelector(),
     onLong: () => (numbers.pending() ? undefined : toggleFavoriteHere()),
   });
 
   onCleanup(
     props.keys.listen(({ key, released }) => {
       if (released) {
-        if (key === 'Ok') okPress.up();
+        if (key === "Ok") okPress.up();
         return;
       }
-      noteInput('key');
+      noteInput("key");
       controls.hide();
-      if (key === 'Ok') return okPress.down();
-      const digit = key?.startsWith('Digit') ? Number(key.slice(5)) : null;
+      if (key === "Ok") return okPress.down();
+      const digit = key?.startsWith("Digit") ? Number(key.slice(5)) : null;
       if (digit !== null && !selector) {
         clearTimeout(hideMissing);
         setMissingNumber(null);
         return numbers.digit(digit);
       }
       if (key && selector) return pressInSelector(key);
-      if (key === 'ChannelUp' || key === 'Up') zap(1);
-      else if (key === 'ChannelDown' || key === 'Down') zap(-1);
-      else if (key === 'Back') onBack();
+      if (key === "ChannelUp" || key === "Up") zap(1);
+      else if (key === "ChannelDown" || key === "Down") zap(-1);
+      else if (key === "Back") onBack();
     }),
   );
 
   return (
-    <section class={styles.screen} data-testid="tv" data-input={mode()} data-controls={controlsVisible() ? 'shown' : 'hidden'} data-selector={selectorView() ? 'open' : undefined} data-fullscreen={fullscreenActive() ? '' : undefined}>
+    <section
+      class={styles.screen}
+      data-testid="tv"
+      data-input={mode()}
+      data-controls={controlsVisible() ? "shown" : "hidden"}
+      data-selector={selectorView() ? "open" : undefined}
+      data-fullscreen={fullscreenActive() ? "" : undefined}
+    >
       <div
         ref={container}
         class={styles.video}
@@ -392,17 +490,21 @@ export function TvScreen(props: Props) {
       <Show when={state()}>
         {(current) => (
           <>
-            <Show when={current().status === 'connecting'}>
+            <Show when={current().status === "connecting"}>
               <div class={styles.dots} aria-hidden="true">
                 <span />
                 <span />
                 <span />
               </div>
             </Show>
-            <Show when={current().status === 'unavailable'}>
+            <Show when={current().status === "unavailable"}>
               <UnavailableCard sources={current().channel.sources.length} />
             </Show>
-            <ChannelBanner state={current()} visible={bannerVisible()} favorites={props.activeList === 'favorites'} />
+            <ChannelBanner
+              state={current()}
+              visible={bannerVisible()}
+              favorites={props.activeList === "favorites"}
+            />
           </>
         )}
       </Show>
@@ -435,10 +537,16 @@ export function TvScreen(props: Props) {
           )}
         </Show>
       </Show>
-      <Show when={mode() === 'remote'}>
+      <Show when={mode() === "remote"}>
         <div
           class={styles.pill}
-          classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() || !!favoriteNotice() || !!selectorView() }}
+          classList={{
+            [styles.hidden as string]:
+              !bannerVisible() ||
+              exitPrompt() ||
+              !!favoriteNotice() ||
+              !!selectorView(),
+          }}
           data-testid="key-help"
         >
           <span class={styles.keyHint}>
@@ -465,15 +573,25 @@ export function TvScreen(props: Props) {
           />
         )}
       </Show>
-      <div aria-live="polite" class={styles.pill} classList={{ [styles.hidden as string]: !favoriteNotice() }} data-testid="favorite-pill">
+      <div
+        aria-live="polite"
+        class={styles.pill}
+        classList={{ [styles.hidden as string]: !favoriteNotice() }}
+        data-testid="favorite-pill"
+      >
         {favoriteNotice()}
       </div>
       <SoundPill blocked={soundBlocked()} onUnmute={() => setMuted(false)} />
       {/* After the Sound pill, which it covers: what is being typed matters more. */}
       <NumberPanel typing={typedNumber()} missing={missingNumber()} />
-      <div role="status" class={styles.pill} classList={{ [styles.hidden as string]: !exitPrompt() }}>
+      <div
+        role="status"
+        class={styles.pill}
+        classList={{ [styles.hidden as string]: !exitPrompt() }}
+      >
         <Show when={exitPrompt()}>
-          <kbd class={styles.key}>Back</kbd> <span>Presiona otra vez para salir</span>
+          <kbd class={styles.key}>Back</kbd>{" "}
+          <span>Presiona otra vez para salir</span>
         </Show>
       </div>
     </section>
@@ -482,10 +600,20 @@ export function TvScreen(props: Props) {
 
 function UnavailableCard(props: { sources: number }) {
   const tried = () =>
-    props.sources > 1 ? `Probamos sus ${props.sources} fuentes y ninguna respondió.` : 'Probamos su fuente y no respondió.';
+    props.sources > 1
+      ? `Probamos sus ${props.sources} fuentes y ninguna respondió.`
+      : "Probamos su fuente y no respondió.";
   return (
     <div class={styles.card}>
-      <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <svg
+        width="96"
+        height="96"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <rect x="3" y="5" width="18" height="12" rx="3" />
         <path d="M8 21h8" />
         <path d="M4 4l16 16" />

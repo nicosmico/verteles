@@ -81,4 +81,26 @@ describe('controls visibility', () => {
     clock.advance(5000);
     expect(visible()).toBe(false);
   });
+
+  it('toggle({ autoHide }) is a tap in full screen: it shows with the same wait as show()', () => {
+    const { clock, controls, visible } = setup();
+    controls.toggle({ autoHide: true });
+    expect(visible()).toBe(true);
+
+    clock.advance(2999);
+    expect(visible()).toBe(true);
+    clock.advance(1);
+    expect(visible()).toBe(false);
+  });
+
+  it('toggle({ autoHide }) on shown controls hides them at once and cancels the wait', () => {
+    const { clock, controls, visible } = setup();
+    controls.toggle({ autoHide: true });
+    controls.toggle({ autoHide: true });
+    expect(visible()).toBe(false);
+
+    controls.toggle();
+    clock.advance(60_000);
+    expect(visible()).toBe(true);
+  });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { failStreams, serveLista, serveLogos } from './support';
+import { failStreams, playStreams, serveLista, serveLogos } from './support';
 
 // Full screen and the floating video (Ventana flotante) on the web (docs/tickets/fase-2/08-pantalla-completa-y-ventana-flotante.md).
 // The test browser has neither an iPhone's video-only full screen nor a real floating window: each test fakes
@@ -129,6 +129,71 @@ test.describe('on a computer, in full screen', () => {
 
     await expect(banner(page)).not.toContainText('24 horas');
     expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  });
+});
+
+test.describe('in full screen, the controls and the Banner come together and go by themselves', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install();
+    await serveLista(page);
+    await serveLogos(page);
+    await playStreams(page);
+  });
+
+  test('a mouse move shows both, and after 3 seconds without moving both hide', async ({ page }) => {
+    await page.goto('/');
+    await expect(banner(page)).toContainText('En vivo');
+    await page.mouse.move(900, 500);
+    await page.mouse.move(960, 540);
+    await page.getByRole('button', { name: 'Pantalla completa' }).click();
+    await expect(page.getByRole('button', { name: 'Salir de pantalla completa' })).toBeAttached();
+
+    await page.clock.runFor(5000);
+    await expect(banner(page)).toBeHidden();
+    await expect(page.getByTestId('controls')).toBeHidden();
+
+    await page.mouse.move(700, 400);
+    await page.mouse.move(760, 440);
+    await expect(banner(page)).toBeVisible();
+    await expect(page.getByTestId('controls')).toBeVisible();
+
+    await page.clock.runFor(2500);
+    await expect(banner(page)).toBeVisible();
+    await page.clock.runFor(700);
+    await expect(banner(page)).toBeHidden();
+    await expect(page.getByTestId('controls')).toBeHidden();
+  });
+
+  test.describe('on a touch screen', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('a tap shows both, they hide by themselves, and a tap on shown controls hides them', async ({ page }) => {
+      await page.goto('/');
+      await expect(banner(page)).toContainText('En vivo');
+      await page.clock.runFor(5000);
+      await page.touchscreen.tap(195, 100);
+      await page.getByRole('button', { name: 'Pantalla completa' }).tap();
+      await expect(page.getByRole('button', { name: 'Salir de pantalla completa' })).toBeAttached();
+
+      // Leaving the pinned controls (outside full screen) with a tap, then the full screen behaviour.
+      await page.touchscreen.tap(195, 100);
+      await page.clock.runFor(5000);
+      await expect(banner(page)).toBeHidden();
+      await expect(page.getByTestId('controls')).toBeHidden();
+
+      await page.touchscreen.tap(195, 100);
+      await expect(banner(page)).toBeVisible();
+      await expect(page.getByTestId('controls')).toBeVisible();
+      await page.clock.runFor(3200);
+      await expect(banner(page)).toBeHidden();
+      await expect(page.getByTestId('controls')).toBeHidden();
+
+      await page.touchscreen.tap(195, 100);
+      await expect(page.getByTestId('controls')).toBeVisible();
+      await page.touchscreen.tap(195, 100);
+      await expect(page.getByTestId('controls')).toBeHidden();
+      await expect(banner(page)).toBeHidden();
+    });
   });
 });
 

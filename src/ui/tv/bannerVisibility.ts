@@ -23,6 +23,12 @@ export function createBannerVisibility(options: { clock: BannerClock; durationMs
       onChange(true);
       if (!held) scheduleHide();
     },
+    /** Away at once, unless held. */
+    hide() {
+      if (held) return;
+      cancelHide();
+      onChange(false);
+    },
     hold(next: boolean) {
       if (next === held) return;
       held = next;
