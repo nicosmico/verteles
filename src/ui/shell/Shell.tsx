@@ -9,6 +9,7 @@ import { measureStartup } from '../diagnostics/startup';
 import { loadPlaylist } from '../playlist/loadPlaylist';
 import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
+import type { FrameStats } from '../selector/ChannelSelector';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
@@ -77,6 +78,7 @@ export function Shell() {
 
   const [opening, setOpening] = createSignal<OpeningTimes | null>(null);
   const [zapSamples, setZapSamples] = createSignal<number[]>([]);
+  const [selectorFrames, setSelectorFrames] = createSignal<FrameStats | null>(null);
   const onFirstFrame = (frame: FirstFrame) => {
     if (frame.zapping) setZapSamples((all) => [...all, Math.round(frame.firstFrameMs)].slice(-ZAP_SAMPLES));
     else if (opening() === null) {
@@ -97,7 +99,7 @@ export function Shell() {
   return (
     <Switch>
       <Match when={watching()}>
-        <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} />
+        <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames} />
         <Show when={diagnostics()}>
           <Diagnostics
             info={systemInfo}
@@ -107,6 +109,7 @@ export function Shell() {
             startupMs={startupMs()}
             opening={opening()}
             zapSamples={zapSamples()}
+            selectorFrames={selectorFrames()}
           />
         </Show>
       </Match>

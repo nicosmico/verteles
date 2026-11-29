@@ -44,4 +44,24 @@ describe('focus map', () => {
 
     expect(focus.current()).toEqual({ zone: 'channels', index: 9 });
   });
+
+  it('can be placed on an item, e.g. the current Channel when a list opens', () => {
+    const focus = createFocusMap({ start: 'groups', zones: { groups: { count: 5, right: 'channels' }, channels: { count: 100, left: 'groups' } } });
+
+    focus.focus('channels', 42);
+    expect(focus.current()).toEqual({ zone: 'channels', index: 42 });
+
+    focus.focus('channels', 500);
+    expect(focus.current()).toEqual({ zone: 'channels', index: 99 });
+  });
+
+  it('can remember where a zone will be entered without moving focus there', () => {
+    const focus = createFocusMap({ start: 'groups', zones: { groups: { count: 5, right: 'channels' }, channels: { count: 100, left: 'groups' } } });
+
+    focus.remember('channels', 7);
+    expect(focus.current()).toEqual({ zone: 'groups', index: 0 });
+
+    focus.press('Right');
+    expect(focus.current()).toEqual({ zone: 'channels', index: 7 });
+  });
 });

@@ -33,7 +33,7 @@ test('CH+ and CH− change the Banner at once, wrapping around the Lista', async
   await expect(channel(page)).toHaveText('106 Canal 13 (Señal de Pruebas)');
 });
 
-test('the Banner hides 4 seconds after the Channel plays, and OK shows it again', async ({ page }) => {
+test('the Banner hides 4 seconds after the Channel plays, and Zapping shows it again', async ({ page }) => {
   await page.clock.install();
   await playStreams(page);
   await page.goto('/');
@@ -44,7 +44,7 @@ test('the Banner hides 4 seconds after the Channel plays, and OK shows it again'
   await page.clock.runFor(1500);
   await expect(banner(page)).toBeHidden();
 
-  await page.keyboard.press('Enter');
+  await page.keyboard.press('PageUp');
   await expect(banner(page)).toBeVisible();
 });
 

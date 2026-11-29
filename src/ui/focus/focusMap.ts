@@ -28,6 +28,9 @@ export function createFocusMap<Zone extends string>(options: { start: Zone; zone
   return {
     current: (): FocusPosition<Zone> => ({ zone, index: indexIn(zone) }),
 
+    /** Where focus is, or will be on entering, in a zone. */
+    indexIn,
+
     /** Applies a remote key; returns whether focus moved. */
     press(key: RemoteKey): boolean {
       const spec = zones[zone];
@@ -42,6 +45,17 @@ export function createFocusMap<Zone extends string>(options: { start: Zone; zone
       const to = clamp(from + step, spec.count);
       remembered[zone] = to;
       return to !== from;
+    },
+
+    /** Moves focus to an item, e.g. the current Channel when a list opens. */
+    focus(name: Zone, index: number) {
+      zone = name;
+      remembered[name] = clamp(index, zones[name].count);
+    },
+
+    /** Sets where a zone's focus will be when it is entered, without moving focus there. */
+    remember(name: Zone, index: number) {
+      remembered[name] = clamp(index, zones[name].count);
     },
 
     /** Updates a zone's size, e.g. when a Grupo filters the Channels. */
