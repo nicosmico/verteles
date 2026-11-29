@@ -42,6 +42,24 @@
   color: var(--color-accent);
 }
 
+.stripLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+/* Watching from Favoritos: a filled star before the word, drawn (the fonts carry no ★). */
+.stripStar {
+  display: flex;
+  margin-right: -0.2em;
+  color: var(--color-accent);
+}
+
+.stripStar svg {
+  width: 22px;
+  height: 22px;
+}
+
 .group {
   min-width: 0;
   overflow: hidden;
@@ -114,9 +132,8 @@
 
 .name {
   margin: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-size: 104px;
   font-weight: 900;
@@ -124,15 +141,6 @@
   letter-spacing: 1px;
   text-transform: uppercase;
   white-space: nowrap;
-}
-
-.number {
-  color: var(--color-accent);
-}
-
-.title {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* The Source being tried, while connecting. */
@@ -155,7 +163,7 @@
 }
 
 .dimmed .stripNumber,
-.dimmed .number {
+.dimmed .stripStar {
   color: var(--color-text-muted);
 }
 

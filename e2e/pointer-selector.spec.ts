@@ -14,7 +14,8 @@ test.beforeEach(async ({ page }) => {
   await serveLogos(page);
   await failStreams(page);
   await page.goto('/');
-  await expect(tuned(page)).toHaveText('1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 });
 
 /** Two moves: the first only arrives, the second is a movement. Over the video, beside the Selector. */
@@ -47,7 +48,8 @@ test('clicking a row tunes that Channel and closes the Selector', async ({ page 
 
   await row(page, 'Agricultura TV').click();
 
-  await expect(tuned(page)).toHaveText(/^3 agricultura tv$/i);
+  await expect(tuned(page)).toHaveText(/^agricultura tv$/i);
+  await expect(page.getByTestId('banner-number')).toHaveText('003');
   await expect(selector(page)).toHaveCount(0);
 });
 
@@ -74,7 +76,8 @@ test('clicking ★ marks a Favorito without tuning it, and Favoritos lists it', 
 
   await expect(page.getByTestId('favorite-pill')).toHaveText('★ Agregado a Favoritos');
   await expect(selector(page)).toBeVisible();
-  await expect(tuned(page)).toHaveText('1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await expect(row(page, 'Radio ADN').getByRole('button', { name: 'Quitar de Favoritos' })).toBeVisible();
 
   await groups(page).getByRole('option', { name: 'Favoritos' }).click();
@@ -96,7 +99,8 @@ test("clicking a Grupo lists its Channels; tuning from it keeps the Channel's N�
   await expect(channels(page).getByRole('option').first()).toContainText('Radio ADN');
   await expect(channels(page)).not.toContainText('AMERICA TV');
   await row(page, 'Radio ADN').click();
-  await expect(tuned(page)).toHaveText(/^2 radio adn$/i);
+  await expect(tuned(page)).toHaveText(/^radio adn$/i);
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });
 
 test('the mouse wheel scrolls the Channels list', async ({ page }) => {
@@ -129,6 +133,7 @@ test('keys still drive the open Selector: Down and Enter tune the next Channel',
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
 
-  await expect(tuned(page)).toHaveText(/^2 radio adn$/i);
+  await expect(tuned(page)).toHaveText(/^radio adn$/i);
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   await expect(selector(page)).toHaveCount(0);
 });

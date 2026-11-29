@@ -49,8 +49,8 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 
 - **Panel**: la pieza básica. Fondo `--color-bg`, borde de 2 px `--color-line` y esquinas de 28 px (de aparato, no de tarjeta flotante). Opcionalmente lleva una **franja de rótulos** arriba, separada por una línea: tres datos en monoespaciada repartidos a lo ancho.
 - **Banner de canal**: un panel arriba a la izquierda.
-  - Franja: `CANAL 007` (el Número en ámbar) · `NOTICIAS` · `● EN VIVO`.
-  - Cuerpo: el logo en un cuadrado crema y, al lado, **`7 TVN`** (Número en ámbar + nombre en crema, Big Shoulders), con un dato en monoespaciada debajo (`FUENTE 1 DE 2`).
+  - Franja: `CANAL 007` (el Número en ámbar) · `NOTICIAS` · `● EN VIVO`. **El Número vive solo aquí.** Con Favoritos como Lista activa dice `★ FAVORITO 01`: la posición entre los Favoritos.
+  - Cuerpo: el logo en un cuadrado crema y, al lado, **el nombre** (`TVN`, crema, Big Shoulders), con un dato en monoespaciada debajo (`FUENTE 1 DE 2`).
   - Sin logo: la inicial del nombre sobre `--color-surface-raised`.
 - **Conectando…**: el mismo Banner con `○ CONECTANDO` en la franja y tres puntos ámbar al centro (solo `opacity` animada).
 - **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter y "Prueba con otro canal".

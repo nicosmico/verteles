@@ -67,7 +67,8 @@ test('a chip lists only the Channels of that Grupo, and tuning from it keeps the
   await expect(list(page)).not.toContainText('AMERICA TV');
 
   await row(page, 'Radio ADN').tap();
-  await expect(banner(page).getByRole('heading', { level: 1 })).toHaveText(/^2 radio adn$/i);
+  await expect(banner(page).getByRole('heading', { level: 1 })).toHaveText(/^radio adn$/i);
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });
 
 test('the chips slide sideways: the last Grupo is out of sight until a finger brings it', async ({ page }) => {

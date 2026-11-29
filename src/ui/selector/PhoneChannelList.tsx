@@ -98,7 +98,7 @@ export function PhoneChannelList(props: Props) {
         <Show when={view().channels.length === 0 && view().groups[view().group]?.kind === 'favorites'}>
           <p class={styles.empty}>Toca ★ en un canal para agregarlo aquí.</p>
         </Show>
-        {/* One row more than fits, so the last one is cut by the screen's edge instead of leaving a gap. */}
+        {/* The browser scrolls the list (momentum); one row more than fits keeps the edge filled. */}
         <Show when={rows() > 0}>
           <VirtualList
             label="Lista de canales"
@@ -108,8 +108,8 @@ export function PhoneChannelList(props: Props) {
             rowHeight={PHONE_ROW_HEIGHT}
             visibleRows={rows() + 1}
             onRowTap={tune}
-            onDragRows={(delta) => change((m) => m.scrollTo(view().first + delta))}
-            onWheelRows={(delta) => change((m) => m.scrollTo(view().first + delta))}
+            native
+            fill
             renderRow={(channel) => (
               <Row
                 channel={channel}

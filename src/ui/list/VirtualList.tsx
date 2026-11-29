@@ -1,4 +1,4 @@
-import { createMemo, For, type JSX } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, type JSX } from 'solid-js';
 import styles from './VirtualList.module.css';
 import { createWheelScroller } from './wheel';
 import { renderedRange } from './window';
@@ -20,6 +20,13 @@ interface Props<T> {
   onWheelRows?(rows: number): void;
   /** Pointer drags report how many rows to scroll (positive: down the list). */
   onDragRows?(rows: number): void;
+  /**
+   * The browser scrolls the list (web: momentum on a phone, the wheel and the scroll bar on a
+   * computer) instead of `first`. `first` and `focused` then only bring a row into view.
+   */
+  native?: boolean;
+  /** Native lists: as tall as their container, instead of `visibleRows` rows. */
+  fill?: boolean;
 }
 
 const OVERSCAN = 3;
@@ -29,13 +36,18 @@ const DRAG_SLOP_PX = 10;
 const WHEEL_PX_PER_ROW = 50;
 
 /**
- * Keeps only the visible rows (plus a small margin) in the DOM and moves them
- * with `transform`, so a 2,000-row list costs the same as a 20-row one.
+ * Keeps only the visible rows (plus a small margin) in the DOM, so a 2,000-row
+ * list costs the same as a 20-row one. On the TV the list moves by `first`,
+ * with `transform` and without reading layout on a key (ADR-0008); on the web
+ * (`native`) the browser scrolls it and the visible rows follow its scroll.
  */
 export function VirtualList<T>(props: Props<T>) {
+  let viewport!: HTMLDivElement;
+  const [scrolledFirst, setScrolledFirst] = createSignal(0);
+  const first = () => (props.native ? scrolledFirst() : props.first);
   const indices = createMemo(() => {
     const { from, to } = renderedRange({
-      first: props.first,
+      first: first(),
       visibleRows: props.visibleRows,
       overscan: OVERSCAN,
       count: props.items.length,
@@ -66,19 +78,52 @@ export function VirtualList<T>(props: Props<T>) {
   };
   const onPointerUp = () => (dragStart = null);
 
+  // Native scrolling: the scroll position decides the rows; `first` and `focused` only bring a row into view.
+  const onScroll = () => setScrolledFirst(Math.floor(viewport.scrollTop / props.rowHeight));
+  const scrollToRow = (row: number) => {
+    viewport.scrollTop = row * props.rowHeight;
+    onScroll();
+  };
+  // Memos: react to a new row only, not to every update of whoever passes it.
+  const requestedFirst = createMemo(() => props.first);
+  const focusedRow = createMemo(() => props.focused);
+  createEffect(on(requestedFirst, (row) => props.native && scrollToRow(row)));
+  createEffect(
+    on(
+      focusedRow,
+      (focused) => {
+        if (!props.native || focused < 0) return;
+        const top = scrolledFirst();
+        if (focused < top) scrollToRow(focused);
+        else if (focused >= top + props.visibleRows) scrollToRow(focused - props.visibleRows + 1);
+      },
+      { defer: true },
+    ),
+  );
+
   return (
     <div
+      ref={viewport}
       role="listbox"
       aria-label={props.label}
       class={styles.viewport}
-      style={{ height: `${props.rowHeight * props.visibleRows}px` }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onWheel={onWheel}
+      classList={{ [styles.native as string]: !!props.native }}
+      style={{ height: props.native && props.fill ? '100%' : `${props.rowHeight * props.visibleRows}px` }}
+      onPointerDown={props.native ? undefined : onPointerDown}
+      onPointerMove={props.native ? undefined : onPointerMove}
+      onPointerUp={props.native ? undefined : onPointerUp}
+      onPointerCancel={props.native ? undefined : onPointerUp}
+      onWheel={props.native ? undefined : onWheel}
+      onScroll={props.native ? onScroll : undefined}
     >
-      <div class={styles.rows} style={{ transform: `translateY(${-props.first * props.rowHeight}px)` }}>
+      <div
+        class={styles.rows}
+        style={
+          props.native
+            ? { height: `${props.items.length * props.rowHeight}px` }
+            : { transform: `translateY(${-props.first * props.rowHeight}px)` }
+        }
+      >
         <For each={indices()}>
           {(index) => (
             <div

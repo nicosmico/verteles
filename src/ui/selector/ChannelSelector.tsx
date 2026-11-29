@@ -105,6 +105,8 @@ export function ChannelSelector(props: Props) {
             onRowTap={props.pointer?.onPickRow}
             onRowHover={props.pointer?.onHoverRow}
             onWheelRows={props.pointer?.onScrollRows}
+            // With a pointer (the web) the browser scrolls the list; the TV moves it by focus.
+            native={!!props.pointer}
             renderRow={(channel) => (
               <Row channel={channel} watching={channel.key === props.currentKey} pointer={props.pointer} />
             )}

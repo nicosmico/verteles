@@ -10,5 +10,6 @@ Avance: [issue #28](https://github.com/nicosmico/verteles/issues/28) · Spec: [`
 | 04 | [Números del control](04-numeros-del-control.md) | [#32](https://github.com/nicosmico/verteles/issues/32) | AFK | 01 | Sonnet (medio) + revisión |
 | 05 | [Selector en el teléfono y con puntero](05-selector-telefono-y-puntero.md) | [#33](https://github.com/nicosmico/verteles/issues/33) | AFK | 02, 03 | Sonnet (alto) + revisión |
 | 06 | [Lanzamiento v0.3.0 y prueba en el TV](06-lanzamiento-y-prueba-en-tv.md) | [#34](https://github.com/nicosmico/verteles/issues/34) | HITL | todos | Principal + dueño del TV |
+| 07 | [Ajustes tras probar en el teléfono](07-ajustes-tras-probar-en-el-telefono.md) | [#39](https://github.com/nicosmico/verteles/issues/39) | AFK | 01–05 | Principal |
 
 **Orden:** 01 primero, porque todo se construye sobre el estilo nuevo. Después, 02 y 04 en paralelo; luego 03 y, al final, 05. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.

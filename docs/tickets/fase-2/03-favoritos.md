@@ -9,7 +9,7 @@
 - **`domain/favorites/favorites.ts`** (puro): guarda la Identidad de canal de cada Favorito, en el orden en que se marcó. Una función resuelve esa lista contra la Lista importada y la numera desde 1. Un Favorito que ya no está en la Lista no se muestra, pero tampoco se borra. Se persiste en `Storage` (`favorites`).
 - **Lista activa** (`'chile' | 'favorites'`), persistida:
   - Elegir un Canal desde el Grupo *Favoritos* la cambia a Favoritos; elegirlo desde *Todos* o cualquier Grupo la vuelve a Chile.
-  - El Zapping, los Números y el Banner usan la Lista activa. Con Favoritos, el Banner pone ★ delante del Número.
+  - El Zapping, los Números y el Banner usan la Lista activa. Con Favoritos, el Banner lo indica (desde el ticket 07, en la franja: `★ FAVORITO 01`).
 - **Favoritos vacío:** el Grupo muestra "Mantén OK sobre un canal para agregarlo aquí".
 - **Si se desmarca el Canal que está en pantalla** con Favoritos activa, sigue en pantalla y el próximo Zapping parte desde su posición anterior.
 
