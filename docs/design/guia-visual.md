@@ -8,9 +8,17 @@ La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y 
 
 ## Marca
 
-- **Logo** ([`logo.svg`](logo.svg)): dos tarjetas pizarra inclinadas sobre fondo ámbar; **la V aparece en el hueco** entre ellas. Usa el mismo lenguaje de tarjetas que la interfaz. Elegido el 28-11-2026 entre cuatro ideas (las otras quedan en la página Exploración del lienzo); puede revisarse más adelante.
-- **Nombre**: `VERTELES` en Big Shoulders Display 900, con **VER** en crema y **TELES** en ámbar (ver + teles).
-- El logo es la fuente del ícono de la app en el televisor, el favicon y la pantalla de carga.
+- **Logo VTL** (elegido el 29-11-2026, página **4 · Logo VTL** del lienzo): un pequeño panel de la propia interfaz.
+  - Cuadrado `--color-bg` con esquinas de 22 % y un borde fino crema al 18 %.
+  - Arriba a la izquierda, el punto ámbar de "en vivo".
+  - Al centro, la sigla **VTL** en IBM Plex Mono 700 crema, con una barra ámbar debajo.
+- **En tamaños chicos** se simplifica:
+  - a 48 px desaparece el borde;
+  - a 32 px, también el punto;
+  - a 16 px quedan la **V** y la barra.
+- **Nombre**: `VERTELES` en Big Shoulders Display 900 crema; al lado o debajo, `TV EN VIVO` en monoespaciada.
+- El logo genera el ícono de la app en el televisor, el favicon y el logo de la pantalla de carga. En los archivos de la app, la sigla va **convertida a trazos**, para no depender de la fuente.
+- El logo anterior (dos tarjetas pizarra con la V en el hueco) queda en `docs/design/logo.svg` hasta que el ticket 01 de la fase 2 lo reemplace.
 
 ## Paleta
 
@@ -26,7 +34,6 @@ La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y 
 
 Los paneles sobre video son opacos (`--color-bg`) con borde `--color-line`. **Nunca `backdrop-filter`**: el desenfoque es lo más caro para la GPU del televisor.
 
-Pendiente: el logo todavía usa la paleta pizarra. Se revisa cuando se aplique la paleta nueva.
 
 ## Tipografía
 
