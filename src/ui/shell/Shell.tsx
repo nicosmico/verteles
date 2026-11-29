@@ -8,12 +8,17 @@ import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
 import { loadPlaylist } from '../playlist/loadPlaylist';
 import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
+import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favorites';
+import type { ActiveList } from '../selector/selectorModel';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
 const ZAP_SAMPLES = 10;
+const FAVORITES = 'favorites';
+const ACTIVE_LIST = 'activeList';
+const noop = () => {};
 
 /**
  * The app: loads the Lista de Chile, then Ver TV. Diagnóstico opens on top
@@ -28,6 +33,9 @@ export function Shell() {
   const [storage, setStorage] = createSignal<Storage | null | undefined>(undefined);
   // The last Channel watched: read first, so Ver TV can tune it while the Lista still loads.
   const [resume, setResume] = createSignal<LastChannel | null | undefined>(undefined);
+  // Favoritos (Identidades de canal, in marking order) and the Lista activa.
+  const [favoriteKeys, setFavoriteKeys] = createSignal<string[]>([]);
+  const [activeList, setActiveList] = createSignal<ActiveList>('chile');
   void platform.openStorage().then(
     async (opened) => {
       setStorage(opened);
@@ -35,6 +43,12 @@ export function Shell() {
         (stored) => setResume(readLastChannel(stored)),
         () => setResume(null),
       );
+      void opened.get<unknown>(FAVORITES).then((stored) => {
+        if (Array.isArray(stored)) setFavoriteKeys(stored.filter((key): key is string => typeof key === 'string'));
+      }, noop);
+      void opened.get<unknown>(ACTIVE_LIST).then((stored) => {
+        if (stored === 'favorites' || stored === 'chile') setActiveList(stored);
+      }, noop);
       setLaunches(await recordLaunch(opened).catch(() => null));
     },
     () => {
@@ -43,6 +57,15 @@ export function Shell() {
       setLaunches(null);
     },
   );
+  const toggleFavorite = (key: string) => {
+    const next = toggleFavoriteKey(favoriteKeys(), key);
+    setFavoriteKeys(next);
+    void storage()?.set(FAVORITES, next).catch(noop);
+  };
+  const activateList = (list: ActiveList) => {
+    setActiveList(list);
+    void storage()?.set(ACTIVE_LIST, list).catch(noop);
+  };
   const [startupMs, setStartupMs] = createSignal<number | null>(null);
   onMount(() => void measureStartup().then(setStartupMs));
 
@@ -89,6 +112,8 @@ export function Shell() {
   const keys = createKeyBus();
   onCleanup(
     platform.listenKeys((press) => {
+      // Releases only matter to Ver TV, which tells OK from a held OK (Favoritos).
+      if (press.released) return keys.emit(press);
       setLastKey(press);
       if (press.key === 'Blue') return setDiagnostics((open) => !open);
       if (press.key === 'Back' && diagnostics()) return setDiagnostics(false);
@@ -99,7 +124,8 @@ export function Shell() {
   return (
     <Switch>
       <Match when={watching()}>
-        <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames} />
+        <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
+          favoriteKeys={favoriteKeys()} activeList={activeList()} onToggleFavorite={toggleFavorite} onActivateList={activateList} />
         <Show when={diagnostics()}>
           <Diagnostics
             info={systemInfo}

@@ -6,6 +6,8 @@ import styles from './ChannelBanner.module.css';
 interface Props {
   state: TunerState;
   visible: boolean;
+  /** The Lista activa is Favoritos: the Número is the Channel's place among them. */
+  favorites?: boolean;
 }
 
 /**
@@ -56,7 +58,11 @@ export function ChannelBanner(props: Props) {
         </Show>
         <div class={styles.text}>
           <h1 class={styles.name}>
-            <span class={styles.number}>{channel().number}</span> <span class={styles.title}>{channel().name}</span>
+            <span class={styles.number}>
+              {props.favorites ? '★ ' : ''}
+              {channel().number}
+            </span>{' '}
+            <span class={styles.title}>{channel().name}</span>
           </h1>
           <Show when={props.state.status === 'connecting' && channel().sources.length > 1}>
             <p class={styles.detail}>

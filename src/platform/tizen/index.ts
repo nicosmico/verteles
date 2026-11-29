@@ -16,13 +16,19 @@ export const platform: PlatformAdapter = {
     // Without registering, the TV keeps CH±, media, color and number keys for itself.
     for (const keyName of KEYS_TO_REGISTER) read(() => samsung().tizen?.tvinputdevice?.registerKey?.(keyName));
 
-    const onKeyDown = (event: KeyboardEvent) => {
+    const deliver = (released: boolean) => (event: KeyboardEvent) => {
       const key = tizenRemoteKey(event.keyCode);
       if (key) event.preventDefault();
-      onKey({ key, raw: String(event.keyCode) });
+      onKey({ key, raw: String(event.keyCode), released });
     };
+    const onKeyDown = deliver(false);
+    const onKeyUp = deliver(true);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   },
   exit: () => read(() => samsung().tizen?.application?.getCurrentApplication?.().exit()),
   fetchText,

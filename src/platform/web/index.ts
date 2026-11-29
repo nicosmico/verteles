@@ -10,14 +10,20 @@ export const platform: PlatformAdapter = {
   pointerInput: true,
   systemInfo: () => browserSystemInfo('web'),
   listenKeys(onKey) {
-    const onKeyDown = (event: KeyboardEvent) => {
+    const deliver = (released: boolean) => (event: KeyboardEvent) => {
       const key = webRemoteKey(event.key);
       // Keys the remote has belong to the app (F1–F4 would otherwise open browser UI).
       if (key) event.preventDefault();
-      onKey({ key, raw: event.key });
+      onKey({ key, raw: event.key, released });
     };
+    const onKeyDown = deliver(false);
+    const onKeyUp = deliver(true);
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
   },
   // A page cannot close its own tab.
   exit: () => {},

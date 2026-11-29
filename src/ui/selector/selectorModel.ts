@@ -4,11 +4,13 @@ import { groupLabel } from '../../domain/playlist/groupLabel';
 import { createFocusMap } from '../focus/focusMap';
 import { scrollToShow } from '../list/window';
 
-export interface SelectorGroup {
-  /** The Grupo as the Lista declares it; null for Todos. */
-  id: string | null;
-  label: string;
-}
+/** The Lista a Channel is tuned from, which becomes the Lista activa. */
+export type ActiveList = 'chile' | 'favorites';
+
+export type SelectorGroup =
+  | { kind: 'favorites'; label: 'Favoritos' }
+  | { kind: 'all'; label: 'Todos' }
+  | { kind: 'group'; id: string; label: string };
 
 export interface SelectorView {
   groups: SelectorGroup[];
@@ -22,48 +24,76 @@ export interface SelectorView {
   first: number;
 }
 
-/** What a key did: tune a Channel, close the Selector, or only move focus. */
-export type SelectorAction = { tune: Channel } | 'close' | 'none';
+/** What a key did: tune a Channel from a Lista, close the Selector, or only move focus. */
+export type SelectorAction = { tune: Channel; list: ActiveList } | 'close' | 'none';
+
+interface Options {
+  /** The Lista importada's Channels. */
+  channels: Channel[];
+  /** The Favoritos, resolved and numbered (domain/favorites). */
+  favorites: Channel[];
+  activeList: ActiveList;
+  currentKey: string | null;
+  visibleRows: number;
+}
 
 /**
  * Selector de canales without the DOM: two columns (Grupos, Canales) over the
- * focus map (ADR-0008). Opens on the current Channel inside Todos; focusing a
- * Grupo filters the Channels. Grupos never change Zapping, only this list.
+ * focus map (ADR-0008). Opens on the current Channel inside the Lista activa
+ * (Favoritos or Todos); focusing a Grupo filters the Channels. Grupos never
+ * change Zapping; only Favoritos is a Lista of its own.
  */
-export function createSelectorModel(options: { channels: Channel[]; currentKey: string | null; visibleRows: number }) {
+export function createSelectorModel(options: Options) {
   const { channels, currentKey, visibleRows } = options;
+  let favorites = options.favorites;
   const groups = groupsOf(channels);
-  let group = 0;
-  let listed = channels;
+  let group = options.activeList === 'favorites' ? 0 : 1;
+  let listed: Channel[] = [];
   let first = 0;
 
   const focus = createFocusMap<'groups' | 'channels'>({
     start: 'channels',
-    zones: { groups: { count: groups.length, right: 'channels' }, channels: { count: listed.length, left: 'groups' } },
+    zones: { groups: { count: groups.length, right: 'channels' }, channels: { count: 0, left: 'groups' } },
   });
 
-  const keepInView = () => {
-    first = scrollToShow({ focused: focus.current().index, first, visibleRows });
+  const channelsOf = (index: number): Channel[] => {
+    const selected = groups[index];
+    if (!selected || selected.kind === 'all') return channels;
+    if (selected.kind === 'favorites') return favorites;
+    return channels.filter((channel) => channel.group === selected.id);
   };
   const currentIn = (list: Channel[]) => Math.max(list.findIndex((channel) => channel.key === currentKey), 0);
-
-  const showGroup = (next: number) => {
-    group = next;
-    const id = groups[next]?.id ?? null;
-    listed = id === null ? channels : channels.filter((channel) => channel.group === id);
-    focus.setCount('channels', listed.length);
-    const index = currentIn(listed);
-    focus.remember('channels', index);
-    first = scrollToShow({ focused: index, first: 0, visibleRows });
+  const keepInView = () => {
+    first = scrollToShow({ focused: focus.indexIn('channels'), first, visibleRows });
   };
 
-  focus.focus('channels', currentIn(listed));
-  keepInView();
+  /** Lists a Grupo's Channels, with focus on the current Channel if it is there. */
+  const showGroup = (next: number, focusIndex?: number) => {
+    group = next;
+    listed = channelsOf(next);
+    focus.setCount('channels', listed.length);
+    focus.remember('channels', focusIndex ?? currentIn(listed));
+    first = 0;
+    keepInView();
+  };
+
+  focus.remember('groups', group);
+  showGroup(group);
 
   return {
     view(): SelectorView {
-      const { zone } = focus.current();
-      return { groups, group, column: zone, channels: listed, focused: focus.indexIn('channels'), first };
+      return { groups, group, column: focus.current().zone, channels: listed, focused: focus.indexIn('channels'), first };
+    },
+
+    /** The Channel with focus, if focus is on the Channels column. */
+    focusedChannel(): Channel | null {
+      return focus.current().zone === 'channels' ? (listed[focus.indexIn('channels')] ?? null) : null;
+    },
+
+    /** Updates the Favoritos (one was marked or unmarked) while the Selector is open. */
+    setFavorites(next: Channel[]) {
+      favorites = next;
+      if (groups[group]?.kind === 'favorites') showGroup(group, focus.indexIn('channels'));
     },
 
     press(key: RemoteKey): SelectorAction {
@@ -76,7 +106,7 @@ export function createSelectorModel(options: { channels: Channel[]; currentKey: 
       }
       if (key === 'Ok') {
         const channel = listed[index];
-        return channel ? { tune: channel } : 'none';
+        return channel ? { tune: channel, list: groups[group]?.kind === 'favorites' ? 'favorites' : 'chile' } : 'none';
       }
       if (key === 'Up' || key === 'Down') {
         focus.press(key);
@@ -89,15 +119,18 @@ export function createSelectorModel(options: { channels: Channel[]; currentKey: 
   };
 }
 
-/** Todos, then each Grupo in the order the Lista first mentions it. */
+/** Favoritos, Todos, then each Grupo in the order the Lista first mentions it. */
 function groupsOf(channels: Channel[]): SelectorGroup[] {
   const seen = new Set<string>();
-  const groups: SelectorGroup[] = [{ id: null, label: 'Todos' }];
+  const groups: SelectorGroup[] = [
+    { kind: 'favorites', label: 'Favoritos' },
+    { kind: 'all', label: 'Todos' },
+  ];
   for (const { group } of channels) {
     const label = groupLabel(group);
     if (group === null || label === null || seen.has(group)) continue;
     seen.add(group);
-    groups.push({ id: group, label });
+    groups.push({ kind: 'group', id: group, label });
   }
   return groups;
 }
