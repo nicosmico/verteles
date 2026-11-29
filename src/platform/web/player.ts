@@ -1,6 +1,7 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
+import { createVideoPresentation } from './videoPresentation';
 
 /**
  * HTML5 video. Browsers that play HLS natively (Safari, iPhone) get the URL
@@ -13,6 +14,7 @@ export function createWebPlayer(container: HTMLElement): Player {
   video.playsInline = true;
   video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
   container.appendChild(video);
+  const presentation = createVideoPresentation(container, video);
 
   const playsHlsNatively = video.canPlayType('application/vnd.apple.mpegurl') !== '';
   let hls: Hls | null = null;
@@ -71,6 +73,7 @@ export function createWebPlayer(container: HTMLElement): Player {
   };
 
   return {
+    presentation,
     load(url, handler) {
       onEvent = handler;
       shownFrame = false;
@@ -102,6 +105,7 @@ export function createWebPlayer(container: HTMLElement): Player {
     destroy() {
       stop();
       blockedListeners.clear();
+      presentation.destroy();
       hls?.destroy();
       hls = null;
       video.remove();

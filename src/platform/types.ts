@@ -31,6 +31,27 @@ export interface Storage {
   remove(key: string): Promise<void>;
 }
 
+/** What the viewer sees the video doing besides playing. */
+export interface VideoPresentationState {
+  fullscreen: boolean;
+  pictureInPicture: boolean;
+}
+
+/**
+ * Full screen and Ventana flotante of the video, on platforms where a pointer can ask for them (the web).
+ * `features` is what this browser can actually do: the UI draws only those buttons.
+ */
+export interface VideoPresentation {
+  features: { videoFullscreen: boolean; pictureInPicture: boolean };
+  /** Puts only the video in full screen, or takes it out. */
+  toggleFullscreen(): void;
+  /** Floats the video in its own window over other apps, or brings it back. */
+  togglePictureInPicture(): void;
+  /** Reports when the video enters or leaves full screen or the floating window; returns a function that stops listening. */
+  onChange(listener: (state: VideoPresentationState) => void): () => void;
+  destroy(): void;
+}
+
 /** Plays one Source at a time inside a container element. */
 export interface Player extends TunerPlayer {
   /**
@@ -45,6 +66,8 @@ export interface Player extends TunerPlayer {
    * sound stays blocked.
    */
   setMuted(muted: boolean): void;
+  /** Full screen and Ventana flotante. Absent where nothing can be asked for (a TV: the remote has no buttons). */
+  presentation?: VideoPresentation;
   /** Stops playback and removes the player from the page. */
   destroy(): void;
 }

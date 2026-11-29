@@ -1,6 +1,6 @@
 # 08 — Pantalla completa del video y Ventana flotante
 
-**Tipo:** AFK · **Depende de:** 05 · **Issue:** [#42](https://github.com/nicosmico/verteles/issues/42) · **Estado:** aprobado, sin empezar (un subagente quedó a medias por el límite de uso; su trabajo no se guardó)
+**Tipo:** AFK · **Depende de:** 05 · **Issue:** [#42](https://github.com/nicosmico/verteles/issues/42) · **Estado:** implementado en la rama, falta PR
 
 ## Qué pidió el dueño (como en YouTube)
 
@@ -23,11 +23,11 @@ La app sigue igual (video arriba y lista abajo en el teléfono). Un botón pone 
 
 ## Criterios de aceptación
 
-- [ ] El botón de pantalla completa agranda solo el video en iPhone, Android y computador.
-- [ ] "Ventana flotante" aparece solo donde hay soporte y lo activa.
-- [ ] El `<video>` lleva `autopictureinpicture`.
-- [ ] E2E, simulando lo que expone cada navegador con `addInitScript`:
+- [x] El botón de pantalla completa agranda solo el video en iPhone, Android y computador.
+- [x] "Ventana flotante" aparece solo donde hay soporte y lo activa.
+- [x] El `<video>` lleva `autopictureinpicture`.
+- [x] E2E, simulando lo que expone cada navegador con `addInitScript`:
   - iPhone llama a `webkitEnterFullscreen`;
   - con la API, el botón llama a `requestPictureInPicture`; sin la API no hay botón;
   - en el computador, `document.fullscreenElement` no es la página.
-- [ ] Tizen sin botones nuevos.
+- [x] Tizen sin botones nuevos.

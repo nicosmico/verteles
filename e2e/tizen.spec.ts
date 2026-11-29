@@ -183,3 +183,14 @@ test("on a TV, Samsung's number key codes jump to that Channel", async ({ page }
 
   await expect(page.getByTestId('banner-number')).toHaveText('012');
 });
+
+test('the Tizen build has no full screen or Ventana flotante buttons', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('24 horas');
+
+  await page.mouse.move(900, 500);
+  await page.mouse.move(960, 540);
+
+  await expect(page.getByRole('button', { name: /Pantalla completa|Ventana flotante/ })).toHaveCount(0);
+  await expect(page.getByTestId('controls')).toHaveCount(0);
+});

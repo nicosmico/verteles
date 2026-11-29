@@ -5,9 +5,8 @@ import { zapIndex } from '../../domain/playback/zap';
 import { resolveFavorites } from '../../domain/favorites/favorites';
 import type { Channel } from '../../domain/playlist/channel';
 import type { RemoteKey } from '../../domain/remote/remoteKey';
-import type { Storage } from '../../platform/types';
+import type { Storage, VideoPresentation } from '../../platform/types';
 import { createControlsVisibility } from '../input/controlsVisibility';
-import { createFullscreen } from '../input/fullscreen';
 import { initialInputMode, inputMode, swipeDirection, type InputEvent } from '../input/inputMode';
 import { createExitGuard } from '../shell/exitGuard';
 import type { KeyBus } from '../shell/keyBus';
@@ -87,6 +86,10 @@ export function TvScreen(props: Props) {
   // Sound: blocked by the browser's autoplay policy (the pill asks for a tap), or muted by the viewer (the bar's button).
   const [soundBlocked, setSoundBlocked] = createSignal(false);
   const [viewerMuted, setViewerMuted] = createSignal(false);
+  // Full screen and Ventana flotante of the video: what the player declares, and where the video is now.
+  const [presentation, setPresentation] = createSignal<VideoPresentation | null>(null);
+  const [fullscreenActive, setFullscreenActive] = createSignal(false);
+  const [floating, setFloating] = createSignal(false);
   let setPlayerMuted: (muted: boolean) => void = () => {};
   const setMuted = (muted: boolean) => {
     setViewerMuted(muted);
@@ -129,6 +132,15 @@ export function TvScreen(props: Props) {
     onCleanup(() => player.destroy());
     onCleanup(player.onSoundBlockedChange(setSoundBlocked));
     setPlayerMuted = (muted) => player.setMuted(muted);
+    if (player.presentation) {
+      setPresentation(player.presentation);
+      onCleanup(
+        player.presentation.onChange((now) => {
+          setFullscreenActive(now.fullscreen);
+          setFloating(now.pictureInPicture);
+        }),
+      );
+    }
     const tuner = createTuner({
       player,
       clock,
@@ -183,8 +195,6 @@ export function TvScreen(props: Props) {
   );
   const [controlsVisible, setControlsVisible] = createSignal(false);
   const controls = createControlsVisibility({ clock, idleMs: CONTROLS_IDLE_MS, onChange: setControlsVisible });
-  // Controls exist only where there is a pointer: a TV renders none, so it has no full screen to follow.
-  const fullscreen = platform.pointerInput ? createFullscreen() : null;
   const noteInput = (event: InputEvent) => setMode(inputMode(event, platform.name));
   onCleanup(() => controls.hide());
 
@@ -397,35 +407,33 @@ export function TvScreen(props: Props) {
         )}
       </Show>
       {/* Remote and keyboard: no buttons, the key help. Pointer and touch: buttons, and no help for keys. */}
-      <Show when={fullscreen}>
-        {(fullscreen) => (
-          <>
-            <Controls
-              // The Selector covers part of the bar, and its own buttons take over.
-              visible={controlsVisible() && !selectorView()}
-              onPrevious={() => zap(-1)}
-              onNext={() => zap(1)}
-              onChannels={openSelector}
-              fullscreen={fullscreen()}
-              muted={soundBlocked() || viewerMuted()}
-              onToggleSound={() => setMuted(!(soundBlocked() || viewerMuted()))}
+      <Show when={platform.pointerInput}>
+        <Controls
+          // The Selector covers part of the bar, and its own buttons take over.
+          visible={controlsVisible() && !selectorView()}
+          onPrevious={() => zap(-1)}
+          onNext={() => zap(1)}
+          onChannels={openSelector}
+          presentation={presentation()}
+          fullscreenActive={fullscreenActive()}
+          floating={floating()}
+          muted={soundBlocked() || viewerMuted()}
+          onToggleSound={() => setMuted(!(soundBlocked() || viewerMuted()))}
+        />
+        <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
+        <Show when={props.channels}>
+          {(channels) => (
+            <PhoneChannelList
+              channels={channels()}
+              favorites={favorites()}
+              favoriteKeys={props.favoriteKeys}
+              activeList={props.activeList}
+              currentKey={state()?.channel.key ?? null}
+              onTune={tuneFromList}
+              onToggleFavorite={toggleFavorite}
             />
-            <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
-            <Show when={props.channels}>
-              {(channels) => (
-                <PhoneChannelList
-                  channels={channels()}
-                  favorites={favorites()}
-                  favoriteKeys={props.favoriteKeys}
-                  activeList={props.activeList}
-                  currentKey={state()?.channel.key ?? null}
-                  onTune={tuneFromList}
-                  onToggleFavorite={toggleFavorite}
-                />
-              )}
-            </Show>
-          </>
-        )}
+          )}
+        </Show>
       </Show>
       <Show when={mode() === 'remote'}>
         <div
