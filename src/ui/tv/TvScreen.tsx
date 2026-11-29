@@ -442,16 +442,23 @@ export function TvScreen(props: Props) {
     },
   });
   onCleanup(() => numbers.cancel());
+  // Reintentar: tunes the current Channel again, from its first Source.
+  const retryChannel = () => {
+    if (current) tuneChannel(current);
+  };
   const okPress = createLongPress({
     clock,
     holdMs: HOLD_MS,
     // While a number is being typed, OK confirms it instead of opening the Selector.
+    // On "Canal no disponible" the card's Reintentar is focused, so OK presses it.
     onShort: () =>
       numbers.pending()
         ? numbers.confirm()
         : selector
           ? pressInSelector("Ok")
-          : openSelector(),
+          : state()?.status === "unavailable"
+            ? retryChannel()
+            : openSelector(),
     onLong: () => (numbers.pending() ? undefined : toggleFavoriteHere()),
   });
 
@@ -504,7 +511,11 @@ export function TvScreen(props: Props) {
               </div>
             </Show>
             <Show when={current().status === "unavailable"}>
-              <UnavailableCard sources={current().channel.sources.length} />
+              <UnavailableCard
+                sources={current().channel.sources.length}
+                onRetry={retryChannel}
+                remote={mode() === "remote"}
+              />
             </Show>
             <ChannelBanner
               state={current()}
@@ -563,7 +574,7 @@ export function TvScreen(props: Props) {
           </span>
           <span class={styles.keyHint}>
             <KeyCap>OK</KeyCap>
-            Canales
+            {state()?.status === "unavailable" ? "Reintentar" : "Canales"}
           </span>
         </div>
       </Show>
@@ -606,7 +617,12 @@ export function TvScreen(props: Props) {
   );
 }
 
-function UnavailableCard(props: { sources: number }) {
+function UnavailableCard(props: {
+  sources: number;
+  onRetry(): void;
+  /** Remote and keyboard: the button shows focused and OK presses it; it is not a tap target. */
+  remote: boolean;
+}) {
   const tried = () =>
     props.sources > 1
       ? `Probamos sus ${props.sources} fuentes y ninguna respondió.`
@@ -632,6 +648,19 @@ function UnavailableCard(props: { sources: number }) {
         <br />
         Prueba con otro canal.
       </p>
+      <Show
+        when={props.remote}
+        fallback={
+          <button type="button" class={styles.retry} onClick={() => props.onRetry()}>
+            Reintentar
+          </button>
+        }
+      >
+        <div class={styles.retry} classList={{ [styles.retryFocused as string]: true }}>
+          <KeyCap>OK</KeyCap>
+          Reintentar
+        </div>
+      </Show>
     </div>
   );
 }

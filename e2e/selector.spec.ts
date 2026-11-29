@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { failStreams, serveLista, serveLogos } from './support';
+import { playStreams, serveLista, serveLogos } from './support';
 
 // Selector de canales on the TV (docs/tickets/fase-2/02-selector-en-el-tv.md).
 const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
@@ -12,10 +12,12 @@ const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' })
 test.beforeEach(async ({ page }) => {
   await serveLista(page);
   await serveLogos(page);
-  await failStreams(page);
+  // Playing: OK on "Canal no disponible" retries instead of opening the Selector.
+  await playStreams(page);
   await page.goto('/');
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(page.getByTestId('banner-number')).toHaveText('001');
+  await expect(page.getByRole('region', { name: 'Canal actual' })).toContainText('En vivo', { timeout: 15_000 });
 });
 
 test('OK opens the Selector on the current Channel; Down and OK tune the next one and close it', async ({ page }) => {

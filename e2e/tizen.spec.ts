@@ -7,6 +7,24 @@ const tizenIndex = pathToFileURL(`${process.cwd()}/dist-tizen/index.html`).href;
 // Keep these tests offline: the Lista de Chile comes from the fixture, every other request fails.
 const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
 test.beforeEach(async ({ page }) => {
+  // An AVPlay that always plays: on "Canal no disponible" OK retries instead of opening the Selector. Tests may replace it.
+  await page.addInitScript(() => {
+    let listener: { oncurrentplaytime?: (ms: number) => void } = {};
+    Object.assign(window, {
+      webapis: {
+        avplay: {
+          open: () => {},
+          close: () => {},
+          stop: () => {},
+          setDisplayRect: () => {},
+          setDisplayMethod: () => {},
+          setListener: (next: typeof listener) => (listener = next),
+          prepareAsync: (onSuccess: () => void) => setTimeout(onSuccess, 10),
+          play: () => setTimeout(() => listener.oncurrentplaytime?.(1), 10),
+        },
+      },
+    });
+  });
   await page.route(/^https?:\/\//, (route) =>
     /raw\.githubusercontent\.com/.test(route.request().url())
       ? route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } })

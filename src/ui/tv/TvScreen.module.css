@@ -80,6 +80,44 @@
   letter-spacing: -0.5px;
 }
 
+.retry {
+  /* The card lets taps through; its button takes them. */
+  pointer-events: auto;
+  margin-top: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 80px;
+  padding: 0 var(--space-6);
+  border: 2px solid var(--color-line-strong);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 28px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Focus (guia-visual): filled amber, text in --color-bg. On the remote it is always focused. */
+.retryFocused,
+.retry:hover,
+.retry:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.retryFocused {
+  pointer-events: none;
+  cursor: default;
+}
+
+.retryFocused kbd {
+  border-color: var(--color-bg);
+  color: var(--color-bg);
+}
+
 .cardText {
   margin: 0;
   font-size: 28px;

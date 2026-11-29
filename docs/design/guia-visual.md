@@ -53,7 +53,7 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
   - Cuerpo: el logo en un cuadrado crema y, al lado, **el nombre** (`TVN`, crema, Big Shoulders), y nada más debajo: el Banner mide lo mismo en todos los estados.
   - Sin logo: la inicial del nombre sobre `--color-surface-raised`.
 - **Conectando…**: el mismo Banner con `○ CONECTANDO` en la franja (`○ CONECTANDO · FUENTE 1 DE 2` si el Canal tiene varias Fuentes) y tres puntos ámbar al centro (solo `opacity` animada).
-- **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter y "Prueba con otro canal".
+- **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter, "Prueba con otro canal" y el botón **Reintentar** (borde fino; con control remoto, siempre enfocado: lleno de ámbar con su `OK`; con puntero, hover lo llena).
 - **Leyendas de teclas** (key caps): todo nombre o ícono de tecla del control remoto en una leyenda (`OK`, `Back`, ▲▼, ◀▶, `Mantener OK`) va dentro de una **tecla dibujada**: borde fino de 2 px `--color-line-strong`, esquinas de 8 px, texto o ícono en crema; la acción va al lado, sin marco. Un solo componente (`KeyCap`) para la pastilla de abajo, el pie del Selector y "Back · Presiona otra vez para salir".
 - **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`[▲▼] CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
 - **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde, **Siguiente en ámbar**), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.

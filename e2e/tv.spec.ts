@@ -211,3 +211,41 @@ test('the spike screens are gone: the color keys no longer switch screens', asyn
   await expect(page.getByRole('heading', { name: 'Lista 2000' })).toHaveCount(0);
   await expect(channel(page)).toBeVisible();
 });
+
+test('Reintentar on Canal no disponible tunes the Channel again: a click when a pointer is used', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(page.getByText('Canal no disponible')).toBeVisible();
+  await page.mouse.move(400, 300);
+  await page.mouse.move(420, 320);
+
+  await playStreams(page); // The network is back.
+  await page.getByRole('button', { name: 'Reintentar' }).click();
+
+  await expect(banner(page)).toContainText('En vivo', { timeout: 15_000 });
+  await expect(page.getByText('Canal no disponible')).toHaveCount(0);
+});
+
+test('with the remote, Reintentar is focused: OK presses it instead of opening the Selector', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(page.getByText('Canal no disponible')).toBeVisible();
+  await expect(page.getByTestId('tv')).toHaveAttribute('data-input', 'remote');
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toHaveCount(0);
+  await expect(page.getByText('Reintentar').first()).toBeVisible();
+
+  await playStreams(page);
+  await page.keyboard.press('Enter');
+
+  await expect(banner(page)).toContainText('En vivo', { timeout: 15_000 });
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toHaveCount(0);
+});
+
+test('with the remote on Canal no disponible, CH± still changes Channel', async ({ page }) => {
+  await failStreams(page);
+  await page.goto('/');
+  await expect(page.getByText('Canal no disponible')).toBeVisible();
+
+  await page.keyboard.press('PageUp');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
+});

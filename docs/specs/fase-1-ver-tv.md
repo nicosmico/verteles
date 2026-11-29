@@ -36,7 +36,7 @@ Las pantallas del spike desaparecen; Diagnóstico queda escondida tras la tecla 
 | Sin internet y sin Lista guardada | "No pudimos cargar los canales" + **Reintentar** (con foco) |
 | Zapping | El Banner cambia en el mismo cuadro de la tecla; el video llega después |
 | Banner | Visible 4 s tras sintonizar, abrir la app u OK; permanente mientras dice *Conectando…* o *Canal no disponible* |
-| Canal no disponible | Banner atenuado + tarjeta central; la app se queda en el Canal |
+| Canal no disponible | Banner atenuado + tarjeta central con botón **Reintentar** (sin reintentos automáticos); la app se queda en el Canal. Reintentar vuelve a sintonizar el Canal desde su primera Fuente: con puntero o toque se pulsa; con control remoto sale enfocado y OK lo presiona (en ese estado OK no abre el Selector; ▲▼, CH± y números siguen cambiando de Canal) |
 | Back | Primera vez: pastilla "Back · Presiona otra vez para salir"; segunda en 2 s: sale |
 | Tecla azul / `?` / F4 | Abre y cierra Diagnóstico |
 | Web sin permiso de sonido | Reproduce en silencio + pastilla "Toca para activar el sonido" |
