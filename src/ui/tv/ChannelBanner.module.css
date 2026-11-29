@@ -143,16 +143,6 @@
   white-space: nowrap;
 }
 
-/* The Source being tried, while connecting. */
-.detail {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 22px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
 /* Canal no disponible: the Banner steps back (no amber) so the card in the middle leads. */
 .dimmed .logo img {
   opacity: 0.5;
@@ -234,9 +224,4 @@
 [data-orientation='portrait'] .name {
   font-size: 72px;
   gap: 16px;
-}
-
-[data-orientation='portrait'] .detail {
-  font-size: 26px;
-  letter-spacing: 1px;
 }
