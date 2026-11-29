@@ -10,8 +10,9 @@ La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y 
 
 - **Logo VTL** (elegido el 29-11-2026, página **4 · Logo VTL** del lienzo): un pequeño panel de la propia interfaz.
   - Cuadrado `--color-bg` con esquinas de 22 % y un borde fino crema al 18 %.
-  - Arriba a la izquierda, el punto ámbar de "en vivo".
-  - Al centro, la sigla **VTL** en IBM Plex Mono 700 crema, con una barra ámbar debajo.
+  - Arriba a la derecha, el punto ámbar de "en vivo", como la luz de "al aire" de un estudio.
+  - La sigla **VTL** en IBM Plex Mono 700 crema y la barra ámbar debajo van **alineadas a la izquierda**, sobre un margen común de 20 u (de 100). El punto cierra la diagonal: su borde derecho coincide con el de la barra (79 u) y su borde superior queda a 20 u, igual que el margen izquierdo.
+- (Cambio del 29-11-2026: el punto estaba arriba a la izquierda y el bloque centrado; el dueño lo movió a la derecha para equilibrar.)
 - **En tamaños chicos** se simplifica:
   - a 48 px desaparece el borde;
   - a 32 px, también el punto;
