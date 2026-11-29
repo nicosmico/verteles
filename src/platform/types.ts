@@ -66,6 +66,11 @@ export interface Player extends TunerPlayer {
    * sound stays blocked.
    */
   setMuted(muted: boolean): void;
+  /**
+   * Fires when the app comes back from the background (Home on a TV) having released playback:
+   * tune the current Channel again. Absent where the browser resumes by itself. Returns a function that stops listening.
+   */
+  onReturn?(listener: () => void): () => void;
   /** Full screen and Ventana flotante. Absent where nothing can be asked for (a TV: the remote has no buttons). */
   presentation?: VideoPresentation;
   /** Stops playback and removes the player from the page. */

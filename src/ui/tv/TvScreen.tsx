@@ -168,6 +168,9 @@ export function TvScreen(props: Props) {
     const player = platform.createPlayer(container);
     onCleanup(() => player.destroy());
     onCleanup(player.onSoundBlockedChange(setSoundBlocked));
+    // Back from Home with playback released: tune again, so the Banner shows Conectando… until the video is live.
+    const stopReturn = player.onReturn?.(() => current && tuner.tune(current));
+    if (stopReturn) onCleanup(stopReturn);
     setPlayerMuted = (muted) => player.setMuted(muted);
     if (player.presentation) {
       setPresentation(player.presentation);

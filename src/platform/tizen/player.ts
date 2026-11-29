@@ -1,6 +1,7 @@
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
 import type { SamsungGlobals } from './samsung';
+import { watchForHome } from './homeResume';
 import { read } from './systemInfo';
 
 /**
@@ -23,13 +24,30 @@ export function createTizenPlayer(container: HTMLElement): Player {
     read(() => avplay()?.close());
   };
 
+  // True from load() until the app's own stop(): what Home releases and the return brings back.
+  let tuned = false;
+  const returnListeners = new Set<() => void>();
+
   const stop = () => {
+    tuned = false;
     currentLoad++;
     reset();
   };
 
+  // Home leaves the video plane black: release AVPlay while hidden, and ask for a re-tune on return.
+  const stopWatchingHome = watchForHome({
+    document,
+    isTuned: () => tuned,
+    release() {
+      currentLoad++; // Whatever the released load still reports is stale.
+      reset();
+    },
+    retune: () => returnListeners.forEach((listener) => listener()),
+  });
+
   return {
     load(url, onEvent) {
+      tuned = true;
       const load = ++currentLoad;
       const emit = (event: PlayerEvent) => load === currentLoad && onEvent(event);
       const av = avplay();
@@ -60,9 +78,14 @@ export function createTizenPlayer(container: HTMLElement): Player {
     },
     stop,
     // AVPlay is never muted by a browser policy, and a TV has its own mute key.
+    onReturn(listener) {
+      returnListeners.add(listener);
+      return () => returnListeners.delete(listener);
+    },
     onSoundBlockedChange: () => () => {},
     setMuted() {},
     destroy() {
+      stopWatchingHome();
       stop();
       surface.remove();
     },
