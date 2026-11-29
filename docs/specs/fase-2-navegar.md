@@ -108,13 +108,6 @@ Seams (TDD):
 | Números del control | Saltan al Canal correcto |
 | JS inicial | < 60 KiB gzip |
 
-## Tickets (borrador)
+## Tickets
 
-| # | Ticket | Tipo | Lo implementa |
-|---|---|---|---|
-| 01 | Estilo Archivo ámbar en lo existente (tokens, Plex Mono, Banner, pastillas, estados, Diagnóstico) y logo VTL | AFK | Sonnet (alto) + revisión |
-| 02 | Selector de canales en el TV (Grupos, Canales virtualizados, foco, OK y Back) | AFK | Principal |
-| 03 | Favoritos y Lista activa (mantener OK, ★, Zapping por Favoritos) | AFK | Principal |
-| 04 | Números del control | AFK | Sonnet (medio) + revisión |
-| 05 | Selector en teléfono y con puntero (lista bajo el video, chips, botón Canales) | AFK | Sonnet (alto) + revisión |
-| 06 | Lanzamiento v0.3.0 y prueba en el TV | HITL | Principal + dueño del TV |
+Ver [`docs/tickets/fase-2/`](../tickets/fase-2/README.md). Avance en la [issue #28](https://github.com/nicosmico/verteles/issues/28).
