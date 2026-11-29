@@ -1,7 +1,8 @@
 import { platform } from '@platform';
-import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { createTuner, type TunerClock, type TunerState } from '../../domain/playback/tuner';
 import { zapIndex } from '../../domain/playback/zap';
+import { resolveFavorites } from '../../domain/favorites/favorites';
 import type { Channel } from '../../domain/playlist/channel';
 import type { RemoteKey } from '../../domain/remote/remoteKey';
 import type { Storage } from '../../platform/types';
@@ -11,7 +12,8 @@ import { initialInputMode, inputMode, swipeDirection, type InputEvent } from '..
 import { createExitGuard } from '../shell/exitGuard';
 import type { KeyBus } from '../shell/keyBus';
 import { ChannelSelector, VISIBLE_ROWS, type FrameStats } from '../selector/ChannelSelector';
-import { createSelectorModel, type SelectorView } from '../selector/selectorModel';
+import { createSelectorModel, type ActiveList, type SelectorView } from '../selector/selectorModel';
+import { createLongPress } from '../input/longPress';
 import { ChannelBanner } from './ChannelBanner';
 import { createBannerVisibility } from './bannerVisibility';
 import { LAST_CHANNEL, type LastChannel } from './lastChannel';
@@ -24,6 +26,9 @@ const SOURCE_TIMEOUT_MS = 8000;
 const BANNER_MS = 4000;
 const EXIT_WINDOW_MS = 2000;
 const CONTROLS_IDLE_MS = 3000;
+/** Holding OK this long marks a Favorito (mantener OK). */
+const HOLD_MS = 800;
+const NOTICE_MS = 2000;
 /** A touch that moves less than this (CSS px) is a tap, not the start of a swipe. */
 const TAP_SLOP_PX = 12;
 
@@ -45,8 +50,14 @@ export interface FirstFrame {
 }
 
 interface Props {
-  /** The Lista's Channels; null while it is still loading. */
+  /** The Lista importada's Channels; null while it is still loading. */
   channels: Channel[] | null;
+  /** Favoritos as Identidades de canal, in marking order. */
+  favoriteKeys: string[];
+  /** The Lista Zapping walks: Chile, or the Favoritos. */
+  activeList: ActiveList;
+  onToggleFavorite(key: string): void;
+  onActivateList(list: ActiveList): void;
   /** The last Channel watched: undefined while Storage is being read, null when there is none. */
   resume: LastChannel | null | undefined;
   /** Null when the platform cannot persist. */
@@ -77,7 +88,10 @@ export function TvScreen(props: Props) {
     setPlayerMuted(muted);
   };
   const banner = createBannerVisibility({ clock, durationMs: BANNER_MS, onChange: setBannerVisible });
-  // Position of the current Channel in the Lista, once both are known.
+  // Zapping walks the Lista activa: the whole Lista importada, or the Favoritos numbered from 1.
+  const favorites = createMemo(() => (props.channels ? resolveFavorites(props.favoriteKeys, props.channels) : []));
+  const zapList = createMemo(() => (props.activeList === 'favorites' && props.channels ? favorites() : props.channels));
+  // Position of the current Channel in the Lista activa, once both are known.
   let index = 0;
   let current: Channel | null = null;
   let tune: (channel: Channel) => void = () => {};
@@ -92,16 +106,17 @@ export function TvScreen(props: Props) {
     void props.storage?.set(LAST_CHANNEL, channel).catch(() => {});
   };
   const tuneAt = (next: number) => {
-    const channel = props.channels?.[next];
+    const channel = zapList()?.[next];
     if (!channel) return;
     index = next;
     tuneChannel(channel);
   };
   const zap = (step: 1 | -1) => {
     // Until the Lista arrives there is nowhere to zap to.
-    if (!props.channels) return;
+    const list = zapList();
+    if (!list || list.length === 0) return;
     tunedByViewer = true;
-    tuneAt(zapIndex({ count: props.channels.length, from: index, step }));
+    tuneAt(zapIndex({ count: list.length, from: index, step }));
   };
 
   onMount(() => {
@@ -127,7 +142,8 @@ export function TvScreen(props: Props) {
     // Opening: the last Channel saved whole tunes at once, before the Lista; one saved by an older
     // version (just its key) waits for the Lista; with none, Channel 1.
     createEffect(() => {
-      const { resume, channels } = props;
+      const { resume } = props;
+      const channels = zapList();
       if (current || tunedByViewer) return;
       if (resume?.channel) return tuneChannel(resume.channel);
       if (resume === undefined || !channels) return;
@@ -139,7 +155,7 @@ export function TvScreen(props: Props) {
   // When the Lista arrives (or is refreshed), Zapping continues from the Channel on screen.
   // If it is no longer in the Lista, it stays on screen and Zapping starts from its old Número.
   createEffect(() => {
-    const channels = props.channels;
+    const channels = zapList();
     const on = current;
     if (!channels || !on) return;
     const found = channels.findIndex((channel) => channel.key === on.key);
@@ -209,7 +225,13 @@ export function TvScreen(props: Props) {
   const [selectorView, setSelectorView] = createSignal<SelectorView | null>(null);
   const openSelector = () => {
     if (!props.channels) return;
-    selector = createSelectorModel({ channels: props.channels, currentKey: current?.key ?? null, visibleRows: VISIBLE_ROWS });
+    selector = createSelectorModel({
+      channels: props.channels,
+      favorites: favorites(),
+      activeList: props.activeList,
+      currentKey: current?.key ?? null,
+      visibleRows: VISIBLE_ROWS,
+    });
     setSelectorView(selector.view());
   };
   const closeSelector = () => {
@@ -222,21 +244,53 @@ export function TvScreen(props: Props) {
     if (action && action !== 'none') {
       closeSelector();
       tunedByViewer = true;
-      const at = props.channels?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
+      // Tuning from Favoritos makes it the Lista activa; from Todos or a Grupo, the Lista importada.
+      props.onActivateList(action.list);
+      const at = zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
       if (at >= 0) tuneAt(at);
       return;
     }
     if (selector) setSelectorView(selector.view());
   };
+  // A Favorito marked or unmarked while the Selector is open shows up in it at once.
+  createEffect(() => {
+    const next = favorites();
+    if (!selector) return;
+    selector.setFavorites(next);
+    setSelectorView(selector.view());
+  });
+
+  // Mantener OK marks the focused (or watched) Channel as Favorito; a short OK opens the Selector or tunes.
+  const [favoriteNotice, setFavoriteNotice] = createSignal<string | null>(null);
+  let hideNotice: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(hideNotice));
+  const toggleFavoriteHere = () => {
+    const key = selector ? selector.focusedChannel()?.key : current?.key;
+    if (!key) return;
+    setFavoriteNotice(props.favoriteKeys.includes(key) ? 'Quitado de Favoritos' : '★ Agregado a Favoritos');
+    props.onToggleFavorite(key);
+    clearTimeout(hideNotice);
+    hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
+  };
+  const okPress = createLongPress({
+    clock,
+    holdMs: HOLD_MS,
+    onShort: () => (selector ? pressInSelector('Ok') : openSelector()),
+    onLong: toggleFavoriteHere,
+  });
 
   onCleanup(
-    props.keys.listen(({ key }) => {
+    props.keys.listen(({ key, released }) => {
+      if (released) {
+        if (key === 'Ok') okPress.up();
+        return;
+      }
       noteInput('key');
       controls.hide();
+      if (key === 'Ok') return okPress.down();
       if (key && selector) return pressInSelector(key);
       if (key === 'ChannelUp' || key === 'Up') zap(1);
       else if (key === 'ChannelDown' || key === 'Down') zap(-1);
-      else if (key === 'Ok') openSelector();
       else if (key === 'Back') onBack();
     }),
   );
@@ -264,7 +318,7 @@ export function TvScreen(props: Props) {
             <Show when={current().status === 'unavailable'}>
               <UnavailableCard sources={current().channel.sources.length} />
             </Show>
-            <ChannelBanner state={current()} visible={bannerVisible()} />
+            <ChannelBanner state={current()} visible={bannerVisible()} favorites={props.activeList === 'favorites'} />
           </>
         )}
       </Show>
@@ -287,7 +341,7 @@ export function TvScreen(props: Props) {
       <Show when={mode() === 'remote'}>
         <div
           class={styles.pill}
-          classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() }}
+          classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() || !!favoriteNotice() }}
           data-testid="key-help"
         >
           <span class={styles.keyHint}>
@@ -310,6 +364,9 @@ export function TvScreen(props: Props) {
           />
         )}
       </Show>
+      <div aria-live="polite" class={styles.pill} classList={{ [styles.hidden as string]: !favoriteNotice() }} data-testid="favorite-pill">
+        {favoriteNotice()}
+      </div>
       <SoundPill blocked={soundBlocked()} onUnmute={() => setMuted(false)} />
       <div role="status" class={styles.pill} classList={{ [styles.hidden as string]: !exitPrompt() }}>
         <Show when={exitPrompt()}>

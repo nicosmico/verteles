@@ -14,12 +14,14 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+/** A press and release of a remote key. Samsung remotes only report keyCode, which KeyboardEvent's constructor cannot set. */
 const pressKeyCode = (page: Page, keyCode: number) =>
   page.evaluate((code) => {
-    // Samsung remotes only report keyCode, which KeyboardEvent's constructor cannot set.
-    const event = new KeyboardEvent('keydown', { bubbles: true });
-    Object.defineProperty(event, 'keyCode', { value: code });
-    window.dispatchEvent(event);
+    for (const type of ['keydown', 'keyup']) {
+      const event = new KeyboardEvent(type, { bubbles: true });
+      Object.defineProperty(event, 'keyCode', { value: code });
+      window.dispatchEvent(event);
+    }
   }, keyCode);
 const BLUE = 406;
 const channel = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
@@ -128,4 +130,27 @@ test('on a TV, OK (Samsung key code 13) opens the Selector de canales on the cur
   const selector = page.getByRole('navigation', { name: 'Selector de canales' });
   await expect(selector).toBeVisible();
   await expect(selector.getByRole('listbox', { name: 'Canales' }).locator('[aria-selected="true"]')).toContainText('24 horas');
+});
+
+test('on a TV, holding OK marks a Favorito and a short OK opens the Selector, using Samsung key-ups', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('1 24 horas');
+  const keyEvent = (type: string) =>
+    page.evaluate((eventType) => {
+      const event = new KeyboardEvent(eventType, { bubbles: true });
+      Object.defineProperty(event, 'keyCode', { value: 13 });
+      window.dispatchEvent(event);
+    }, type);
+
+  await keyEvent('keydown');
+  await page.waitForTimeout(400);
+  await keyEvent('keydown'); // The remote repeats while the key is held.
+  await page.waitForTimeout(600);
+  await keyEvent('keyup');
+
+  await expect(page.getByTestId('favorite-pill')).toHaveText('★ Agregado a Favoritos');
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toHaveCount(0);
+
+  await pressKeyCode(page, 13);
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
 });

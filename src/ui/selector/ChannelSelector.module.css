@@ -163,3 +163,13 @@
   letter-spacing: 3px;
   text-transform: uppercase;
 }
+
+/* An empty Favoritos explains how to fill it: a sentence, so Inter. */
+.empty {
+  margin: 0;
+  padding: 12px 20px;
+  font-family: var(--font-family);
+  font-size: 28px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}

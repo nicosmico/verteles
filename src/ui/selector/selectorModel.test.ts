@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../domain/playlist/channel';
+import { resolveFavorites } from '../../domain/favorites/favorites';
 import { createSelectorModel } from './selectorModel';
 
 const channel = (number: number, name: string, group: string | null): Channel => ({
@@ -21,19 +22,20 @@ const lista = [
   channel(6, 'Mega', 'general'),
 ];
 
-const open = (currentKey: string | null = 'tvn [cl]') => createSelectorModel({ channels: lista, currentKey, visibleRows: 3 });
+const open = (currentKey: string | null = 'tvn [cl]', favoriteKeys: string[] = [], activeList: 'chile' | 'favorites' = 'chile') =>
+  createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys, lista), activeList, currentKey, visibleRows: 3 });
 const names = (model: ReturnType<typeof open>) => model.view().channels.map((c) => c.name);
 
 describe('Selector de canales', () => {
-  it('lists Todos and then the Grupos in the order the Lista first mentions them, in Spanish', () => {
-    expect(open().view().groups.map((g) => g.label)).toEqual(['Todos', 'Noticias', 'Música', 'General']);
+  it('lists Favoritos, Todos and then the Grupos in the order the Lista first mentions them, in Spanish', () => {
+    expect(open().view().groups.map((g) => g.label)).toEqual(['Favoritos', 'Todos', 'Noticias', 'Música', 'General']);
   });
 
   it('opens on the Channels column, inside Todos, focused on the current Channel', () => {
     const view = open().view();
 
     expect(view.column).toBe('channels');
-    expect(view.group).toBe(0);
+    expect(view.groups[view.group]?.label).toBe('Todos');
     expect(view.channels[view.focused]?.name).toBe('TVN');
   });
 
@@ -46,7 +48,7 @@ describe('Selector de canales', () => {
 
     model.press('Down');
 
-    expect(model.press('Ok')).toEqual({ tune: lista[3] });
+    expect(model.press('Ok')).toEqual({ tune: lista[3], list: 'chile' });
   });
 
   it('Back closes without tuning', () => {
@@ -56,6 +58,7 @@ describe('Selector de canales', () => {
   it('Left goes to the Grupos; moving through them filters the Channels', () => {
     const model = open();
     model.press('Left');
+    expect(model.view().groups[model.view().group]?.label).toBe('Todos');
     model.press('Down');
 
     const view = model.view();
@@ -84,7 +87,7 @@ describe('Selector de canales', () => {
     expect(model.view().column).toBe('channels');
     model.press('Down');
     model.press('Left');
-    expect(model.view()).toMatchObject({ column: 'groups', group: 1 });
+    expect(model.view()).toMatchObject({ column: 'groups', group: 2 });
     model.press('Right');
     expect(names(model)[model.view().focused]).toBe('CNN Chile');
   });
@@ -101,8 +104,51 @@ describe('Selector de canales', () => {
   });
 
   it('opens scrolled so the current Channel is visible', () => {
-    const model = createSelectorModel({ channels: lista, currentKey: 'mega [cl]', visibleRows: 3 });
+    const model = createSelectorModel({ channels: lista, favorites: [], activeList: 'chile', currentKey: 'mega [cl]', visibleRows: 3 });
 
     expect(model.view().first).toBe(3);
+  });
+
+  it('the Favoritos Grupo lists the Favoritos in marking order, numbered from 1', () => {
+    const model = open('tvn [cl]', ['mega [cl]', 'radio adn [cl]']);
+    model.press('Left');
+    model.press('Up');
+
+    expect(model.view().channels.map((c) => [c.number, c.name])).toEqual([
+      [1, 'Mega'],
+      [2, 'Radio ADN'],
+    ]);
+  });
+
+  it('opens in Favoritos when it is the Lista activa; OK there tunes within Favoritos', () => {
+    const model = open('radio adn [cl]', ['mega [cl]', 'radio adn [cl]'], 'favorites');
+
+    expect(model.view().groups[model.view().group]?.label).toBe('Favoritos');
+    expect(model.view().focused).toBe(1);
+    expect(model.press('Ok')).toEqual({ tune: expect.objectContaining({ key: 'radio adn [cl]', number: 2 }), list: 'favorites' });
+  });
+
+  it('an empty Favoritos lists nothing, and OK there does nothing', () => {
+    const model = open('tvn [cl]', [], 'favorites');
+
+    expect(model.view().channels).toEqual([]);
+    expect(model.press('Ok')).toBe('none');
+  });
+
+  it('tells which Channel has focus, to mark it as Favorito', () => {
+    const model = open();
+    expect(model.focusedChannel()?.name).toBe('TVN');
+    model.press('Left');
+    expect(model.focusedChannel()).toBeNull();
+  });
+
+  it('refreshes the Favoritos while open, keeping focus in range', () => {
+    const model = open('mega [cl]', ['tvn [cl]', 'mega [cl]'], 'favorites');
+    expect(model.view().focused).toBe(1);
+
+    model.setFavorites(resolveFavorites(['tvn [cl]'], lista));
+
+    expect(model.view().channels.map((c) => c.name)).toEqual(['TVN']);
+    expect(model.view().focused).toBe(0);
   });
 });

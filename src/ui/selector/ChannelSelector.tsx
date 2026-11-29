@@ -62,6 +62,9 @@ export function ChannelSelector(props: Props) {
         </ul>
 
         <div class={styles.channels}>
+          <Show when={props.view.channels.length === 0 && props.view.groups[props.view.group]?.kind === 'favorites'}>
+            <p class={styles.empty}>Mantén OK sobre un canal para agregarlo aquí.</p>
+          </Show>
           <VirtualList
             label="Canales"
             items={props.view.channels}

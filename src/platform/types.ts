@@ -20,6 +20,8 @@ export interface SystemInfo {
 export interface KeyPress {
   key: RemoteKey | null;
   raw: string;
+  /** True when the key is let go: telling a press from a held key (mantener OK) needs both. */
+  released: boolean;
 }
 
 /** Small key-value persistence for app state that must survive a restart. */
