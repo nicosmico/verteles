@@ -194,7 +194,9 @@
 
 [data-orientation='portrait'] .status {
   gap: 8px;
-  width: calc(19ch + 19 * 1px);
+  /* Smaller than the strip's labels, so the slot leaves the Grupo room on a phone. */
+  font-size: 22px;
+  width: calc(19ch + 19px);
 }
 
 [data-orientation='portrait'] .live,
