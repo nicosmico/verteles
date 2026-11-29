@@ -65,7 +65,8 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
   - Pie: la ayuda de teclas (`▲▼ RECORRER · OK VER · ◀ GRUPOS · BACK CERRAR`).
   - Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
 - **Foco** (control remoto y teclado): la fila se **llena de ámbar** con el texto en `--color-bg`. Es inequívoco desde el sillón y no anima nada. **Seleccionado** (el Grupo activo, sin foco): borde de 2 px crema al 40 %.
-- **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, chips de Grupos deslizables, filas tocables). No hace falta abrir nada.
+- **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, Anterior/Siguiente, chips de Grupos deslizables y filas tocables con Número, logo, nombre y ★; la fila del Canal actual dice `VIENDO`). No hace falta abrir nada.
+- **Puntero y teléfono horizontal**: el botón **Canales** de la barra abre el mismo panel. Con el mouse, pasar por una fila la llena de ámbar (hover = foco) y muestra su ★; hay un ✕ para cerrar. Con el dedo, las filas son más altas (≥ 44 px CSS) y la ★ siempre se ve.
 - La alternativa *Menú de video* (estilo videograbadora, VT323 sobre azul) quedó en el lienzo como idea. Podría volver en algún detalle, pero se descartó como base porque se aleja de la paleta y la fuente pixelada se lee peor desde lejos.
 
 ## Tres formas de uso
