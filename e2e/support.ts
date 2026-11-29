@@ -41,14 +41,17 @@ export async function playStreams(page: Page) {
 }
 
 /** Reads the persisted last Channel straight from IndexedDB, to wait for the write before reloading. */
-export function storedLastChannel(page: Page) {
+export const storedLastChannel = (page: Page) => storedValue(page, 'lastChannel');
+
+/** Reads a value the app persisted, straight from IndexedDB. */
+export function storedValue(page: Page, key: string) {
   return page.evaluate(
-    () =>
+    (storageKey) =>
       new Promise<unknown>((resolve, reject) => {
         const open = indexedDB.open('verteles');
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
-          const get = open.result.transaction('kv').objectStore('kv').get('lastChannel');
+          const get = open.result.transaction('kv').objectStore('kv').get(storageKey);
           get.onsuccess = () => {
             open.result.close();
             resolve(get.result);
@@ -56,5 +59,6 @@ export function storedLastChannel(page: Page) {
           get.onerror = () => reject(get.error);
         };
       }),
+    key,
   );
 }

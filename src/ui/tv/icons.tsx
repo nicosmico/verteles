@@ -35,3 +35,12 @@ export function SoundIcon(props: { muted?: boolean }) {
     </svg>
   );
 }
+
+/** ◀▶: moving between columns. */
+export function LeftRightArrows() {
+  return (
+    <svg width="28" height="18" viewBox="0 0 28 18" aria-hidden="true">
+      <path d="M12 1v16L1 9z M16 1v16l11-8z" fill="currentColor" />
+    </svg>
+  );
+}

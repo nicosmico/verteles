@@ -2,6 +2,8 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { createFrameMeter } from '../list/frameMeter';
 import { VirtualList } from '../list/VirtualList';
+import { LeftRightArrows, UpDownArrows } from '../tv/icons';
+import { initial } from '../tv/initial';
 import styles from './ChannelSelector.module.css';
 import type { SelectorView } from './selectorModel';
 
@@ -78,9 +80,15 @@ export function ChannelSelector(props: Props) {
       </div>
 
       <footer class={styles.footer}>
-        <span>▲▼ Recorrer</span>
+        <span class={styles.hint}>
+          <UpDownArrows />
+          Recorrer
+        </span>
         <span>OK Ver</span>
-        <span>◀▶ Grupos</span>
+        <span class={styles.hint}>
+          <LeftRightArrows />
+          Grupos
+        </span>
         <span>Back Cerrar</span>
       </footer>
     </nav>
@@ -93,7 +101,7 @@ function Row(props: { channel: Channel; watching: boolean }) {
     <div class={styles.row}>
       <span class={styles.number}>{String(props.channel.number).padStart(3, '0')}</span>
       <span class={styles.logo} aria-hidden="true">
-        <Show when={props.channel.logo && !logoFailed()} fallback={props.channel.name.trim().charAt(0).toUpperCase()}>
+        <Show when={props.channel.logo && !logoFailed()} fallback={initial(props.channel.name)}>
           <img src={props.channel.logo as string} width={48} height={48} decoding="async" alt="" onError={() => setLogoFailed(true)} />
         </Show>
       </span>

@@ -2,6 +2,7 @@ import { createSignal, Match, Show, Switch } from 'solid-js';
 import type { TunerState } from '../../domain/playback/tuner';
 import { groupLabel } from '../../domain/playlist/groupLabel';
 import styles from './ChannelBanner.module.css';
+import { initial } from './initial';
 
 interface Props {
   state: TunerState;
@@ -73,11 +74,6 @@ export function ChannelBanner(props: Props) {
       </div>
     </section>
   );
-}
-
-/** The first letter of the name: a leading digit would read as the Número de canal ("24 horas" → H). */
-function initial(name: string): string {
-  return (/\p{L}/u.exec(name)?.[0] ?? name.trim().charAt(0)).toUpperCase();
 }
 
 /** The Channel's logo, or its initial when it has none or it fails to load. */

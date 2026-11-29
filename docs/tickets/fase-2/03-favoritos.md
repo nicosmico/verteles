@@ -15,11 +15,31 @@
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD):
+- [x] Unit (TDD):
   - `favorites`: marcar, desmarcar, orden, resolver contra la Lista y Favoritos que desaparecen.
   - `longPress`: corto y largo, con reloj falso.
-- [ ] E2E:
+- [x] E2E:
   - mantener Enter marca un Favorito y el Grupo Favoritos lo muestra;
   - elegir un Canal desde Favoritos cambia el Zapping y la app lo recuerda al reabrir;
   - con Favoritos vacío aparece el aviso.
-- [ ] E2E Tizen: OK corto abre el Selector y OK largo marca un Favorito (con `keyup` de Samsung).
+- [x] E2E Tizen: OK corto abre el Selector y OK largo marca un Favorito (con `keyup` de Samsung).
+
+## Notas de implementación
+
+- **Teclas:** `KeyPress` suma `released`, y web y Tizen escuchan también `keyup`. El Shell reenvía las teclas soltadas a Ver TV sin tocar Diagnóstico.
+- **Pulsación larga:** `src/ui/input/longPress.ts` es puro y usa un reloj inyectado.
+  - Un OK corto se informa al soltar; un OK largo, apenas pasan 0,8 s.
+  - Ignora las repeticiones de tecla que manda el control mientras se mantiene.
+- **Favoritos:** `src/domain/favorites/favorites.ts` tiene `toggleFavorite` (agrega al final o quita) y `resolveFavorites`.
+  - `resolveFavorites` arma los Favoritos en el orden en que se marcaron, numerados desde 1, y omite los que no están en la Lista sin borrarlos.
+- **Estado:** el Shell guarda `favorites` y `activeList` en Storage. Ver TV calcula la Lista del Zapping (`zapList`): la Lista importada o los Favoritos resueltos.
+- **Selector:**
+  - El modelo suma el Grupo *Favoritos* y `setFavorites`, para actualizarlo con el Selector abierto.
+  - Al sintonizar, informa desde qué Lista se eligió el Canal (`{ tune, list }`).
+  - Con *Favoritos* vacío muestra "Mantén OK sobre un canal para agregarlo aquí." en Inter.
+- **Banner:** con Favoritos activa, el Número lleva ★ delante (`★ 2 AGRICULTURA TV`). La pastilla "★ Agregado a Favoritos" o "Quitado de Favoritos" dura 2 s.
+- **E2E:**
+  - Mantener OK se simula con `keyboard.down` + espera + `keyboard.up`.
+  - En Tizen se despachan `keydown` repetidos y un `keyup` con el `keyCode` 13.
+  - Antes de recargar, la prueba de reapertura espera a que IndexedDB guarde `activeList` y el último Canal. Sin esa espera fallaba una de cada tres veces: era una carrera del test, no de la app.
+- Los e2e de este ticket se escribieron después de la implementación (las piezas puras sí fueron TDD, de rojo a verde).

@@ -341,7 +341,7 @@ export function TvScreen(props: Props) {
       <Show when={mode() === 'remote'}>
         <div
           class={styles.pill}
-          classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() || !!favoriteNotice() }}
+          classList={{ [styles.hidden as string]: !bannerVisible() || exitPrompt() || !!favoriteNotice() || !!selectorView() }}
           data-testid="key-help"
         >
           <span class={styles.keyHint}>
