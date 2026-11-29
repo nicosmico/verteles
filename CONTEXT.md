@@ -71,7 +71,7 @@ Cómo se está usando la app ahora: `remote` (control remoto o teclado), `pointe
 _Avoid_: modo de entrada, dispositivo (para la forma de uso)
 
 **Controles** (`Controls`):
-Los botones sobre el video de las formas de uso *puntero* y *toque*: ▲▼ (Canal anterior/siguiente) y pantalla completa. Con el puntero aparecen al mover el mouse y se ocultan, con el cursor, tras 3 s quieto; con toque, al tocar el video. El control remoto no tiene Controles.
+Los botones sobre el video de las formas de uso *puntero* y *toque*: ▲▼ (Canal anterior/siguiente), sonido, Ventana flotante (donde el navegador la soporta) y pantalla completa. En pantalla completa aparecen igual, junto con el Banner de canal y el Selector de canales, sobre el video. Con el puntero aparecen al mover el mouse y se ocultan, con el cursor, tras 3 s quieto; con toque, al tocar el video. El control remoto no tiene Controles.
 _Avoid_: barra de reproducción, toolbar
 
 **Pantalla completa** (`fullscreen`):

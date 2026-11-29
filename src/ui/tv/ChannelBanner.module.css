@@ -240,3 +240,15 @@
   font-size: 26px;
   letter-spacing: 1px;
 }
+
+/* Full screen, phone held upright: over the picture, at the bottom, and it hides by itself like everywhere else. */
+[data-orientation='portrait'] [data-fullscreen] .banner {
+  top: auto;
+  bottom: var(--space-4);
+}
+
+[data-orientation='portrait'] [data-fullscreen] .banner.hidden {
+  opacity: 0;
+  transform: translateY(16px);
+  visibility: hidden;
+}

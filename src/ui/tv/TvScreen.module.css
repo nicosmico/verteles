@@ -181,3 +181,17 @@
 [data-orientation='portrait'] .cardText {
   font-size: 26px;
 }
+
+/* Full screen, phone held upright: only the video, over the whole canvas, and what sits over it is centred there. */
+[data-orientation='portrait'] .screen[data-fullscreen] .video {
+  bottom: 0;
+  height: auto;
+}
+
+[data-orientation='portrait'] .screen[data-fullscreen] .dots {
+  top: 50%;
+}
+
+[data-orientation='portrait'] .screen[data-fullscreen] .card {
+  top: calc(50% - var(--space-4));
+}

@@ -17,23 +17,26 @@ type MaybePictureInPictureDocument = {
 };
 
 /**
- * Full screen and Ventana flotante (Picture-in-Picture) for the web video. Only the video goes
- * full screen, never the page: through the Fullscreen API on its `container` where the browser has
- * it, or through the <video> own full screen on an iPhone. Declares only what this browser can do.
+ * Full screen and Ventana flotante (Picture-in-Picture) for the web video. Only the video is seen in
+ * full screen, never the page around it: through the Fullscreen API on the closest
+ * `[data-fullscreen-root]` (the app's scaled canvas, which holds the Controls, the Banner and the
+ * Selector, so they still work) or else on the `container`, or through the <video> own full screen
+ * on an iPhone. Declares only what this browser can do.
  */
 export function createVideoPresentation(container: HTMLElement, video: HTMLVideoElement): VideoPresentation {
+  const target = container.closest<HTMLElement>('[data-fullscreen-root]') ?? container;
   const webkit = video as WebkitVideo;
   const pipVideo = video as MaybePictureInPictureVideo;
   const doc = document as MaybePictureInPictureDocument;
 
-  const pageFullscreen = typeof container.requestFullscreen === 'function' && document.fullscreenEnabled !== false;
+  const pageFullscreen = typeof target.requestFullscreen === 'function' && document.fullscreenEnabled !== false;
   const videoFullscreen = !pageFullscreen && typeof webkit.webkitEnterFullscreen === 'function';
   const standardPip = doc.pictureInPictureEnabled === true && typeof pipVideo.requestPictureInPicture === 'function';
   const safariPip = !standardPip && typeof webkit.webkitSetPresentationMode === 'function' && webkit.webkitSupportsPresentationMode?.('picture-in-picture') === true;
 
   let iosFullscreen = false;
   const state = (): VideoPresentationState => ({
-    fullscreen: document.fullscreenElement === container || webkit.webkitPresentationMode === 'fullscreen' || iosFullscreen,
+    fullscreen: document.fullscreenElement === target || webkit.webkitPresentationMode === 'fullscreen' || iosFullscreen,
     pictureInPicture: doc.pictureInPictureElement === video || webkit.webkitPresentationMode === 'picture-in-picture',
   });
   const listeners = new Set<(state: VideoPresentationState) => void>();
@@ -53,6 +56,7 @@ export function createVideoPresentation(container: HTMLElement, video: HTMLVideo
 
   // Leaving the page (a tab, minimizing) may float the video on its own, where the browser allows it.
   video.setAttribute('autopictureinpicture', '');
+  // Leaving the page is not a click: Chrome may refuse (no gesture, a policy, nothing playing), and then it just stays put.
   const enterOnLeave = () => void pipVideo.requestPictureInPicture?.().catch(() => {});
   try {
     if (standardPip) navigator.mediaSession?.setActionHandler('enterpictureinpicture' as MediaSessionAction, enterOnLeave);
@@ -68,7 +72,7 @@ export function createVideoPresentation(container: HTMLElement, video: HTMLVideo
     toggleFullscreen() {
       try {
         if (pageFullscreen) {
-          ignore(document.fullscreenElement ? document.exitFullscreen() : container.requestFullscreen());
+          ignore(document.fullscreenElement ? document.exitFullscreen() : target.requestFullscreen());
         } else if (iosFullscreen) webkit.webkitExitFullscreen?.();
         else webkit.webkitEnterFullscreen?.();
       } catch {

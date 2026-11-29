@@ -380,7 +380,7 @@ export function TvScreen(props: Props) {
   );
 
   return (
-    <section class={styles.screen} data-testid="tv" data-input={mode()} data-controls={controlsVisible() ? 'shown' : 'hidden'} data-selector={selectorView() ? 'open' : undefined}>
+    <section class={styles.screen} data-testid="tv" data-input={mode()} data-controls={controlsVisible() ? 'shown' : 'hidden'} data-selector={selectorView() ? 'open' : undefined} data-fullscreen={fullscreenActive() ? '' : undefined}>
       <div
         ref={container}
         class={styles.video}

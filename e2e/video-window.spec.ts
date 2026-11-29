@@ -84,18 +84,52 @@ test('without the Picture-in-Picture API there is no Ventana flotante button', a
   await expect(page.getByRole('button', { name: 'Ventana flotante' })).toHaveCount(0);
 });
 
-test('on a computer, full screen takes only the video, not the page', async ({ page }) => {
-  await page.goto('/');
-  await expect(banner(page)).toContainText('24 horas');
-  await page.mouse.move(900, 500);
-  await page.mouse.move(960, 540);
+test.describe('on a computer, in full screen', () => {
+  const enterFullscreen = async (page: Page) => {
+    await page.goto('/');
+    await expect(banner(page)).toContainText('24 horas');
+    await page.mouse.move(900, 500);
+    await page.mouse.move(960, 540);
+    await page.getByRole('button', { name: 'Pantalla completa' }).click();
+    await expect(page.getByRole('button', { name: 'Salir de pantalla completa' })).toBeAttached();
+  };
+  const inFullscreen = (page: Page, testId: string) =>
+    page.evaluate((id) => !!document.fullscreenElement?.querySelector(`[data-testid="${id}"]`), testId);
 
-  await page.getByRole('button', { name: 'Pantalla completa' }).click();
+  test('the page is not what goes full screen, but its canvas with the controls and the Banner inside', async ({ page }) => {
+    await enterFullscreen(page);
 
-  await expect(page.getByRole('button', { name: 'Salir de pantalla completa' })).toBeAttached();
-  const element = await page.evaluate(() => document.fullscreenElement?.getAttribute('data-testid') ?? document.fullscreenElement?.tagName);
-  expect(element).toBe('video');
-  expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(false);
+    expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(false);
+    expect(await page.evaluate(() => document.fullscreenElement?.hasAttribute('data-fullscreen-root'))).toBe(true);
+    expect(await inFullscreen(page, 'video')).toBe(true);
+    expect(await inFullscreen(page, 'controls')).toBe(true);
+    expect(await page.evaluate(() => !!document.fullscreenElement?.querySelector('[aria-label="Canal actual"]'))).toBe(true);
+  });
+
+  test('moving the mouse shows the bar, and Salir de pantalla completa leaves full screen', async ({ page }) => {
+    await enterFullscreen(page);
+    await page.mouse.move(700, 400);
+    await page.mouse.move(760, 440);
+
+    const exit = page.getByRole('button', { name: 'Salir de pantalla completa' });
+    await expect(exit).toBeVisible();
+    await page.screenshot({ path: '/tmp/claude-0/-home-user-verteles/4c77cf80-8534-56d1-914f-c3e73fd2d785/scratchpad/t08-fullscreen.png' });
+    await exit.click();
+
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Pantalla completa' })).toBeAttached();
+  });
+
+  test('the buttons still change the Channel', async ({ page }) => {
+    await enterFullscreen(page);
+    await page.mouse.move(700, 400);
+    await page.mouse.move(760, 440);
+
+    await page.getByRole('button', { name: 'Canal siguiente' }).click();
+
+    await expect(banner(page)).not.toContainText('24 horas');
+    expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  });
 });
 
 test('the video may float on its own when the viewer leaves the page', async ({ page }) => {

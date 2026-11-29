@@ -156,3 +156,19 @@
     box-shadow: inset 0 0 0 4px var(--color-text);
   }
 }
+
+/* Full screen, phone held upright: no big buttons, and the bar sits at the bottom, over the Banner. */
+[data-orientation='portrait'] [data-fullscreen] .portraitZap {
+  display: none;
+}
+
+[data-orientation='portrait'] [data-fullscreen] .bar {
+  top: auto;
+  bottom: calc(var(--portrait-banner-h) + var(--space-8));
+}
+
+/* Without the big buttons, the bar has ▲▼ and Canales again, as in landscape. */
+[data-orientation='portrait'] [data-fullscreen] .zap,
+[data-orientation='portrait'] [data-fullscreen] .channelsButton {
+  display: flex;
+}
