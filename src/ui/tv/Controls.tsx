@@ -1,13 +1,15 @@
 import { Show } from 'solid-js';
 import type { createFullscreen } from '../input/fullscreen';
 import styles from './Controls.module.css';
-import { Arrow, FullscreenIcon, SoundIcon } from './icons';
+import { Arrow, ChannelsIcon, FullscreenIcon, SoundIcon } from './icons';
 
 interface Props {
   /** Shown: the mouse moved, or a tap asked for them. */
   visible: boolean;
   onPrevious(): void;
   onNext(): void;
+  /** Opens the Selector de canales. */
+  onChannels(): void;
   fullscreen: ReturnType<typeof createFullscreen>;
   /** Silent, whether the browser blocked the sound or the viewer muted it. */
   muted: boolean;
@@ -16,14 +18,18 @@ interface Props {
 
 /**
  * Controls over the video for the pointer and touch input modes (ADR-0012):
- * ▲▼, sound and full screen. The remote has no buttons. Held upright, a phone has
- * its Anterior/Siguiente buttons under the video, so here only full screen stays.
+ * Canales, ▲▼, sound and full screen. The remote has no buttons. Held upright, a phone
+ * has its Anterior/Siguiente buttons and its list of Channels under the video, so
+ * here only sound and full screen stay.
  */
 export function Controls(props: Props) {
   const fullscreenLabel = () => (props.fullscreen.active() ? 'Salir de pantalla completa' : 'Pantalla completa');
   const soundLabel = () => (props.muted ? 'Activar sonido' : 'Silenciar');
   return (
     <div class={styles.bar} classList={{ [styles.hidden as string]: !props.visible }} data-testid="controls">
+      <button type="button" tabIndex={-1} class={styles.channelsButton} aria-label="Canales" title="Canales" onClick={props.onChannels}>
+        <ChannelsIcon />
+      </button>
       <div class={styles.zap}>
         <button type="button" tabIndex={-1} aria-label="Canal anterior" title="Canal anterior" onClick={props.onPrevious}>
           <Arrow down />

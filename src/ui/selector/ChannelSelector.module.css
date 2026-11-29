@@ -186,3 +186,136 @@
   width: auto;
   flex-shrink: 0;
 }
+
+/* Pointer and touch (ADR-0012). The remote's panel above stays as it is; none of this exists in a TV's DOM. */
+.header {
+  align-items: center;
+}
+
+.count {
+  margin-left: auto;
+}
+
+.close,
+.star {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  /* A tap is a tap: no double-tap zoom, no 300 ms wait. */
+  touch-action: manipulation;
+}
+
+.close {
+  width: 56px;
+  height: 56px;
+  /* Not taller than the header's own line, so the columns keep their room. */
+  margin: -12px 0;
+  margin-left: var(--space-3);
+  border: 2px solid var(--color-line-strong);
+  color: var(--color-text);
+}
+
+.close svg,
+.star svg {
+  width: 32px;
+  height: 32px;
+}
+
+.star {
+  width: 56px;
+  height: 56px;
+  opacity: 0;
+}
+
+/* A Favorito always shows its ★; any other row, only under the mouse (focus follows it). */
+.star[data-favorite='true'],
+.channels [role='option'][aria-selected='true'] .star {
+  opacity: 1;
+}
+
+.star[data-favorite='true'] {
+  color: var(--color-accent);
+}
+
+.channels [role='option'][aria-selected='true'] .star {
+  color: var(--color-bg);
+}
+
+/* The remote has no pointer to aim: the buttons stay out of its way. */
+[data-input='remote'] .close,
+[data-input='remote'] .star {
+  display: none;
+}
+
+.interactive .group,
+.interactive [role='option'] {
+  cursor: pointer;
+}
+
+/* Hover is the focus style: the Grupo fills with amber. */
+[data-input='pointer'] .group:hover {
+  background: var(--color-accent);
+  color: var(--color-bg);
+  box-shadow: none;
+}
+
+.close:hover {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: var(--color-bg);
+}
+
+/* A finger needs 44 CSS px, and a phone on its side draws the 1920 px canvas at about a third. */
+[data-input='touch'] .footer {
+  display: none;
+}
+
+[data-input='touch'] .close,
+[data-input='touch'] .star {
+  width: var(--touch-tap);
+  height: var(--touch-tap);
+  border-radius: 28px;
+}
+
+[data-input='touch'] .close {
+  margin: 0 0 0 var(--space-3);
+}
+
+[data-input='touch'] .star {
+  opacity: 1;
+  margin-right: -20px;
+}
+
+[data-input='touch'] .star svg,
+[data-input='touch'] .close svg {
+  width: 56px;
+  height: 56px;
+}
+
+/* Twelve Grupos of a finger's height do not fit: they scroll. */
+[data-input='touch'] .groups {
+  overflow-y: auto;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+
+[data-input='touch'] .groups::-webkit-scrollbar {
+  display: none;
+}
+
+[data-input='touch'] .group {
+  font-size: 30px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: var(--touch-tap);
+  box-sizing: border-box;
+}

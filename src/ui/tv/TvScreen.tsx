@@ -11,8 +11,9 @@ import { createFullscreen } from '../input/fullscreen';
 import { initialInputMode, inputMode, swipeDirection, type InputEvent } from '../input/inputMode';
 import { createExitGuard } from '../shell/exitGuard';
 import type { KeyBus } from '../shell/keyBus';
-import { ChannelSelector, VISIBLE_ROWS, type FrameStats } from '../selector/ChannelSelector';
-import { createSelectorModel, type ActiveList, type SelectorView } from '../selector/selectorModel';
+import { ChannelSelector, TOUCH_ROWS, TV_ROWS, type FrameStats, type PointerActions } from '../selector/ChannelSelector';
+import { PhoneChannelList } from '../selector/PhoneChannelList';
+import { createSelectorModel, type ActiveList, type SelectorAction, type SelectorView } from '../selector/selectorModel';
 import { createLongPress } from '../input/longPress';
 import { createNumberEntry } from '../remote/numberEntry';
 import { ChannelBanner } from './ChannelBanner';
@@ -216,25 +217,34 @@ export function TvScreen(props: Props) {
     if (event.pointerType !== 'mouse') touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
   };
   const onVideoUp = (event: PointerEvent) => {
+    // The video beside an open Selector is outside it: a click there closes it.
+    if (event.pointerType === 'mouse') return event.button === 0 && selector ? closeSelector() : undefined;
     if (!touchStart || touchStart.id !== event.pointerId) return;
     const drag = { dx: event.clientX - touchStart.x, dy: event.clientY - touchStart.y };
     touchStart = null;
     const swipe = swipeDirection(drag);
     if (swipe) zap(swipe === 'up' ? 1 : -1);
-    else if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) controls.toggle();
+    else if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) {
+      if (selector) closeSelector();
+      else controls.toggle();
+    }
   };
 
   // Selector de canales: OK opens it on the current Channel; while open, it takes the keys.
   let selector: ReturnType<typeof createSelectorModel> | null = null;
   const [selectorView, setSelectorView] = createSignal<SelectorView | null>(null);
+  // A finger needs taller rows than the remote does; fixed while the Selector is open.
+  const [rowSize, setRowSize] = createSignal(TV_ROWS);
   const openSelector = () => {
     if (!props.channels) return;
+    const size = mode() === 'touch' ? TOUCH_ROWS : TV_ROWS;
+    setRowSize(size);
     selector = createSelectorModel({
       channels: props.channels,
       favorites: favorites(),
       activeList: props.activeList,
       currentKey: current?.key ?? null,
-      visibleRows: VISIBLE_ROWS,
+      visibleRows: size.visibleRows,
     });
     setSelectorView(selector.view());
   };
@@ -242,20 +252,49 @@ export function TvScreen(props: Props) {
     selector = null;
     setSelectorView(null);
   };
+  /** The viewer chose a Channel from a list. Tuning from Favoritos makes it the Lista activa; from Todos or a Grupo, the Lista importada. */
+  const tuneFromList = (action: Exclude<SelectorAction, 'close' | 'none'>) => {
+    tunedByViewer = true;
+    props.onActivateList(action.list);
+    const at = zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
+    if (at >= 0) tuneAt(at);
+  };
   const pressInSelector = (key: RemoteKey) => {
     const action = selector?.press(key);
     if (action === 'close') return closeSelector();
     if (action && action !== 'none') {
       closeSelector();
-      tunedByViewer = true;
-      // Tuning from Favoritos makes it the Lista activa; from Todos or a Grupo, the Lista importada.
-      props.onActivateList(action.list);
-      const at = zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
-      if (at >= 0) tuneAt(at);
-      return;
+      return tuneFromList(action);
     }
     if (selector) setSelectorView(selector.view());
   };
+  // Pointer and touch act on the Selector's model like a key does, then redraw it.
+  const withSelector = (act: (model: NonNullable<typeof selector>) => void) => {
+    if (!selector) return;
+    act(selector);
+    setSelectorView(selector.view());
+  };
+  const pointerActions: PointerActions | null = platform.pointerInput
+    ? {
+        get favoriteKeys() {
+          return props.favoriteKeys;
+        },
+        onPickGroup: (index) => withSelector((model) => model.selectGroup(index)),
+        onPickRow(index) {
+          const action = selector?.tuneRow(index);
+          if (!action || action === 'none' || action === 'close') return;
+          closeSelector();
+          tuneFromList(action);
+        },
+        onHoverRow(index) {
+          const view = selector?.view();
+          if (view && (view.column !== 'channels' || view.focused !== index)) withSelector((model) => model.focusRow(index));
+        },
+        onScrollRows: (rows) => withSelector((model) => model.scrollTo(model.view().first + rows)),
+        onToggleFavorite: (key) => toggleFavorite(key),
+        onClose: closeSelector,
+      }
+    : null;
   // A Favorito marked or unmarked while the Selector is open shows up in it at once.
   createEffect(() => {
     const next = favorites();
@@ -268,13 +307,15 @@ export function TvScreen(props: Props) {
   const [favoriteNotice, setFavoriteNotice] = createSignal<string | null>(null);
   let hideNotice: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hideNotice));
-  const toggleFavoriteHere = () => {
-    const key = selector ? selector.focusedChannel()?.key : current?.key;
-    if (!key) return;
+  const toggleFavorite = (key: string) => {
     setFavoriteNotice(props.favoriteKeys.includes(key) ? 'Quitado de Favoritos' : '★ Agregado a Favoritos');
     props.onToggleFavorite(key);
     clearTimeout(hideNotice);
     hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
+  };
+  const toggleFavoriteHere = () => {
+    const key = selector ? selector.focusedChannel()?.key : current?.key;
+    if (key) toggleFavorite(key);
   };
   // Número de canal: the 0–9 keys jump to that Channel of the Lista activa.
   const [typedNumber, setTypedNumber] = createSignal<string | null>(null);
@@ -329,7 +370,7 @@ export function TvScreen(props: Props) {
   );
 
   return (
-    <section class={styles.screen} data-testid="tv" data-input={mode()} data-controls={controlsVisible() ? 'shown' : 'hidden'}>
+    <section class={styles.screen} data-testid="tv" data-input={mode()} data-controls={controlsVisible() ? 'shown' : 'hidden'} data-selector={selectorView() ? 'open' : undefined}>
       <div
         ref={container}
         class={styles.video}
@@ -360,14 +401,29 @@ export function TvScreen(props: Props) {
         {(fullscreen) => (
           <>
             <Controls
-              visible={controlsVisible()}
+              // The Selector covers part of the bar, and its own buttons take over.
+              visible={controlsVisible() && !selectorView()}
               onPrevious={() => zap(-1)}
               onNext={() => zap(1)}
+              onChannels={openSelector}
               fullscreen={fullscreen()}
               muted={soundBlocked() || viewerMuted()}
               onToggleSound={() => setMuted(!(soundBlocked() || viewerMuted()))}
             />
             <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
+            <Show when={props.channels}>
+              {(channels) => (
+                <PhoneChannelList
+                  channels={channels()}
+                  favorites={favorites()}
+                  favoriteKeys={props.favoriteKeys}
+                  activeList={props.activeList}
+                  currentKey={state()?.channel.key ?? null}
+                  onTune={tuneFromList}
+                  onToggleFavorite={toggleFavorite}
+                />
+              )}
+            </Show>
           </>
         )}
       </Show>
@@ -393,6 +449,10 @@ export function TvScreen(props: Props) {
             view={view()}
             listName="Lista de Chile"
             currentKey={state()?.channel.key ?? null}
+            rowHeight={rowSize().rowHeight}
+            visibleRows={rowSize().visibleRows}
+            pointer={pointerActions ?? undefined}
+            input={mode()}
             onFrameStats={(stats) => props.onSelectorFrames?.(stats)}
           />
         )}

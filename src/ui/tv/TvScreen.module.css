@@ -11,7 +11,7 @@
 }
 
 /* The pointer hides with the controls: still for 3 seconds, no cursor over the picture. */
-.screen[data-input='pointer'][data-controls='hidden'] {
+.screen[data-input='pointer'][data-controls='hidden']:not([data-selector]) {
   cursor: none;
 }
 

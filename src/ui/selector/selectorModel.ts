@@ -44,7 +44,8 @@ interface Options {
  * change Zapping; only Favoritos is a Lista of its own.
  */
 export function createSelectorModel(options: Options) {
-  const { channels, currentKey, visibleRows } = options;
+  const { channels, currentKey } = options;
+  let visibleRows = options.visibleRows;
   let favorites = options.favorites;
   const groups = groupsOf(channels);
   let group = options.activeList === 'favorites' ? 0 : 1;
@@ -63,6 +64,11 @@ export function createSelectorModel(options: Options) {
     return channels.filter((channel) => channel.group === selected.id);
   };
   const currentIn = (list: Channel[]) => Math.max(list.findIndex((channel) => channel.key === currentKey), 0);
+  const tuneRow = (index: number): SelectorAction => {
+    const channel = listed[index];
+    return channel ? { tune: channel, list: groups[group]?.kind === 'favorites' ? 'favorites' : 'chile' } : 'none';
+  };
+  const lastFirst = () => Math.max(listed.length - visibleRows, 0);
   const keepInView = () => {
     first = scrollToShow({ focused: focus.indexIn('channels'), first, visibleRows });
   };
@@ -93,7 +99,43 @@ export function createSelectorModel(options: Options) {
     /** Updates the Favoritos (one was marked or unmarked) while the Selector is open. */
     setFavorites(next: Channel[]) {
       favorites = next;
-      if (groups[group]?.kind === 'favorites') showGroup(group, focus.indexIn('channels'));
+      if (groups[group]?.kind !== 'favorites') return;
+      // The list keeps its scroll: the Channel marked or unmarked is not necessarily the one on top.
+      const scrolled = first;
+      showGroup(group, focus.indexIn('channels'));
+      first = Math.min(scrolled, lastFirst());
+    },
+
+    /** Pointer and touch: lists a Grupo's Channels, with focus on that Grupo. */
+    selectGroup(index: number) {
+      if (index < 0 || index >= groups.length) return;
+      focus.focus('groups', index);
+      showGroup(index);
+    },
+
+    /** Pointer: focus follows the hovered row, so only one row is ever amber. */
+    focusRow(index: number) {
+      focus.focus('channels', index);
+    },
+
+    /** Pointer and touch: tunes the row at `index` of the listed Channels. */
+    tuneRow,
+
+    /** Wheel and drag: makes `row` the first visible one, within the list. */
+    scrollTo(row: number) {
+      first = Math.min(Math.max(row, 0), lastFirst());
+    },
+
+    /** The window shows more or fewer rows (a phone's list takes what the screen leaves). */
+    setVisibleRows(rows: number) {
+      visibleRows = rows;
+      first = Math.min(first, lastFirst());
+    },
+
+    /** Scrolls, if needed, to show a Channel of the listed Grupo (the one being watched changed). */
+    reveal(key: string) {
+      const at = listed.findIndex((channel) => channel.key === key);
+      if (at >= 0) first = scrollToShow({ focused: at, first, visibleRows });
     },
 
     press(key: RemoteKey): SelectorAction {
@@ -104,10 +146,7 @@ export function createSelectorModel(options: Options) {
         else if ((key === 'Up' || key === 'Down') && focus.press(key)) showGroup(focus.current().index);
         return 'none';
       }
-      if (key === 'Ok') {
-        const channel = listed[index];
-        return channel ? { tune: channel, list: groups[group]?.kind === 'favorites' ? 'favorites' : 'chile' } : 'none';
-      }
+      if (key === 'Ok') return tuneRow(index);
       if (key === 'Up' || key === 'Down') {
         focus.press(key);
         keepInView();

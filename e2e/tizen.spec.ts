@@ -97,6 +97,16 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
   await expect.poll(async () => (await samsung()).exited).toBe(1);
 });
 
+test('on a TV, the Selector has no ★ or close buttons: only the remote drives it', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('1 24 horas');
+
+  await page.keyboard.press('Enter');
+
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(0);
+});
+
 test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, even if a pointer moves', async ({ page }) => {
   await page.goto(tizenIndex);
 
