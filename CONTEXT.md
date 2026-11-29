@@ -75,7 +75,7 @@ Los botones sobre el video de las formas de uso *puntero* y *toque*: ▲▼ (Can
 _Avoid_: barra de reproducción, toolbar
 
 **Pantalla completa** (`fullscreen`):
-Solo el video ocupa toda la pantalla, no la app. En iPhone es la pantalla completa propia de Safari para el `<video>`.
+Solo el video ocupa toda la pantalla, no la app. En Android el video gira a horizontal mientras dura (se bloquea la orientación); al salir, el teléfono vuelve a vertical. En iPhone es la pantalla completa propia de Safari para el `<video>`.
 _Avoid_: modo cine
 
 **Ventana flotante** (`floating window`, Picture-in-Picture):

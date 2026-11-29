@@ -185,8 +185,3 @@
   line-height: 1.4;
   color: var(--color-text-muted);
 }
-
-/* Full screen: the list is not part of the picture. */
-[data-orientation='portrait'] [data-fullscreen] .phone {
-  display: none;
-}

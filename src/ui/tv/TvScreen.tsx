@@ -477,7 +477,6 @@ export function TvScreen(props: Props) {
       data-input={mode()}
       data-controls={controlsVisible() ? "shown" : "hidden"}
       data-selector={selectorView() ? "open" : undefined}
-      data-fullscreen={fullscreenActive() ? "" : undefined}
     >
       <div
         ref={container}

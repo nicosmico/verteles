@@ -40,8 +40,3 @@
   right: auto;
   left: var(--space-4);
 }
-
-/* Full screen, phone held upright: the top left corner, where the Banner no longer is. */
-[data-orientation='portrait'] [data-fullscreen] .pill {
-  top: var(--space-4);
-}

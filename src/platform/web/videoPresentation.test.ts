@@ -17,6 +17,7 @@ afterEach(() => {
     delete (document as unknown as Record<string, unknown>)[name];
   }
   document.body.innerHTML = '';
+  delete (screen as unknown as Record<string, unknown>).orientation;
 });
 
 describe('full screen of the video', () => {
@@ -132,5 +133,86 @@ describe('Ventana flotante', () => {
     createVideoPresentation(container, video);
 
     expect(video.hasAttribute('autopictureinpicture')).toBe(true);
+  });
+});
+
+describe('screen orientation in full screen (Android)', () => {
+  const setup = (lock: () => Promise<void> = () => Promise.resolve()) => {
+    const { container, video } = make();
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    Object.assign(container, { requestFullscreen });
+    const orientation = { lock: vi.fn(lock), unlock: vi.fn() };
+    Object.defineProperty(screen, 'orientation', { value: orientation, configurable: true });
+    const presentation = createVideoPresentation(container, video);
+    return { container, presentation, orientation };
+  };
+  const flush = () => new Promise((resolve) => setTimeout(resolve));
+  const leave = () => {
+    setDocument('fullscreenElement', null);
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+
+  it('locks the screen to landscape once full screen is entered, not before', async () => {
+    let enter!: () => void;
+    const { container, presentation, orientation } = setup();
+    (container.requestFullscreen as ReturnType<typeof vi.fn>).mockImplementation(() => new Promise<void>((resolve) => (enter = resolve)));
+
+    presentation.toggleFullscreen();
+    await flush();
+    expect(orientation.lock).not.toHaveBeenCalled();
+
+    enter();
+    await flush();
+    expect(orientation.lock).toHaveBeenCalledWith('landscape');
+  });
+
+  it('unlocks the screen when full screen is left, whichever way', async () => {
+    const { container, presentation, orientation } = setup();
+    presentation.toggleFullscreen();
+    await flush();
+    setDocument('fullscreenElement', container);
+
+    leave();
+
+    expect(orientation.unlock).toHaveBeenCalledOnce();
+  });
+
+  it('does not unlock a screen it did not lock', () => {
+    const { orientation } = setup();
+
+    leave();
+
+    expect(orientation.unlock).not.toHaveBeenCalled();
+  });
+
+  it('does nothing about the orientation where the browser has no such API', async () => {
+    const { container, video } = make();
+    Object.assign(container, { requestFullscreen: vi.fn(() => Promise.resolve()) });
+    const presentation = createVideoPresentation(container, video);
+
+    presentation.toggleFullscreen();
+    await flush();
+    expect(() => leave()).not.toThrow();
+  });
+
+  it('ignores a browser that refuses the lock, and does not unlock later', async () => {
+    const { presentation, orientation } = setup(() => Promise.reject(new Error('NotSupportedError')));
+
+    presentation.toggleFullscreen();
+    await flush();
+    leave();
+
+    expect(orientation.lock).toHaveBeenCalledOnce();
+    expect(orientation.unlock).not.toHaveBeenCalled();
+  });
+
+  it('ignores a lock or unlock that throws', async () => {
+    const { presentation, orientation } = setup();
+    orientation.lock.mockImplementation(() => { throw new Error('boom'); });
+    orientation.unlock.mockImplementation(() => { throw new Error('boom'); });
+
+    presentation.toggleFullscreen();
+    await flush();
+    expect(() => leave()).not.toThrow();
   });
 });

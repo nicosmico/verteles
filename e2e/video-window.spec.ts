@@ -165,35 +165,65 @@ test.describe('in full screen, the controls and the Banner come together and go 
   });
 
   test.describe('on a touch screen', () => {
-    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
+    // Landscape is what Android gives in full screen once the orientation is locked.
     test('a tap shows both, they hide by themselves, and a tap on shown controls hides them', async ({ page }) => {
       await page.goto('/');
       await expect(banner(page)).toContainText('En vivo');
       await page.clock.runFor(5000);
-      await page.touchscreen.tap(195, 100);
+      await page.touchscreen.tap(420, 200);
       await page.getByRole('button', { name: 'Pantalla completa' }).tap();
       await expect(page.getByRole('button', { name: 'Salir de pantalla completa' })).toBeAttached();
 
       // Leaving the pinned controls (outside full screen) with a tap, then the full screen behaviour.
-      await page.touchscreen.tap(195, 100);
+      await page.touchscreen.tap(420, 200);
       await page.clock.runFor(5000);
       await expect(banner(page)).toBeHidden();
       await expect(page.getByTestId('controls')).toBeHidden();
 
-      await page.touchscreen.tap(195, 100);
+      await page.touchscreen.tap(420, 200);
       await expect(banner(page)).toBeVisible();
       await expect(page.getByTestId('controls')).toBeVisible();
       await page.clock.runFor(3200);
       await expect(banner(page)).toBeHidden();
       await expect(page.getByTestId('controls')).toBeHidden();
 
-      await page.touchscreen.tap(195, 100);
+      await page.touchscreen.tap(420, 200);
       await expect(page.getByTestId('controls')).toBeVisible();
-      await page.touchscreen.tap(195, 100);
+      await page.touchscreen.tap(420, 200);
       await expect(page.getByTestId('controls')).toBeHidden();
       await expect(banner(page)).toBeHidden();
     });
+  });
+});
+
+test.describe('on an Android phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('full screen turns the phone to landscape, and leaving it gives the orientation back', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as Record<string, unknown>;
+      w.orientationLocks = [];
+      w.orientationUnlocks = 0;
+      Object.defineProperty(Screen.prototype, 'orientation', {
+        value: {
+          lock: (type: string) => ((w.orientationLocks as string[]).push(type), Promise.resolve()),
+          unlock: () => ((w.orientationUnlocks as number)++, undefined),
+        },
+        configurable: true,
+      });
+    });
+    await page.goto('/');
+    await expect(banner(page)).toContainText('24 horas');
+    await page.getByTestId('video').tap({ position: { x: 60, y: 170 } });
+
+    await page.getByRole('button', { name: 'Pantalla completa' }).tap();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { orientationLocks: string[] }).orientationLocks)).toEqual(['landscape']);
+    expect(await calls(page, 'orientationUnlocks')).toBe(0);
+
+    await page.getByRole('button', { name: 'Salir de pantalla completa' }).tap();
+    await expect.poll(() => calls(page, 'orientationUnlocks')).toBe(1);
   });
 });
 

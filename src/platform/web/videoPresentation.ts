@@ -9,6 +9,7 @@ interface WebkitVideo extends HTMLVideoElement {
   webkitPresentationMode?: string;
 }
 // What may be missing from a browser's <video> and document.
+type MaybeLockableOrientation = { lock?: (orientation: 'landscape') => Promise<void> };
 type MaybePictureInPictureVideo = { requestPictureInPicture?: () => Promise<unknown> };
 type MaybePictureInPictureDocument = {
   pictureInPictureEnabled?: boolean;
@@ -21,7 +22,7 @@ type MaybePictureInPictureDocument = {
  * full screen, never the page around it: through the Fullscreen API on the closest
  * `[data-fullscreen-root]` (the app's scaled canvas, which holds the Controls, the Banner and the
  * Selector, so they still work) or else on the `container`, or through the <video> own full screen
- * on an iPhone. Declares only what this browser can do.
+ * on an iPhone. On Android the phone turns to landscape while the video is in full screen. Declares only what this browser can do.
  */
 export function createVideoPresentation(container: HTMLElement, video: HTMLVideoElement): VideoPresentation {
   const target = container.closest<HTMLElement>('[data-fullscreen-root]') ?? container;
@@ -45,8 +46,36 @@ export function createVideoPresentation(container: HTMLElement, video: HTMLVideo
     target.addEventListener(type, handler);
     return () => target.removeEventListener(type, handler);
   };
+  // Android: full screen turns the phone to landscape, and leaving it gives the phone back its own orientation.
+  let orientationLocked = false;
+  const unlockOrientation = () => {
+    if (!orientationLocked) return;
+    orientationLocked = false;
+    try {
+      screen.orientation?.unlock();
+    } catch {
+      // Nothing to give back.
+    }
+  };
+  const lockOrientation = () => {
+    try {
+      const locking = (screen.orientation as MaybeLockableOrientation | undefined)?.lock?.('landscape');
+      locking?.then(
+        () => {
+          orientationLocked = true;
+          if (document.fullscreenElement !== target) unlockOrientation(); // left before the lock took hold
+        },
+        () => {}, // Desktop and some browsers refuse: the layout of the current orientation applies.
+      );
+    } catch {
+      // As above.
+    }
+  };
   const stops = [
-    on(document, 'fullscreenchange', notify),
+    on(document, 'fullscreenchange', () => {
+      if (document.fullscreenElement !== target) unlockOrientation();
+      notify();
+    }),
     on(video, 'enterpictureinpicture', notify),
     on(video, 'leavepictureinpicture', notify),
     on(video, 'webkitpresentationmodechanged', notify),
@@ -72,7 +101,8 @@ export function createVideoPresentation(container: HTMLElement, video: HTMLVideo
     toggleFullscreen() {
       try {
         if (pageFullscreen) {
-          ignore(document.fullscreenElement ? document.exitFullscreen() : target.requestFullscreen());
+          if (document.fullscreenElement) ignore(document.exitFullscreen());
+          else target.requestFullscreen().then(lockOrientation, () => {});
         } else if (iosFullscreen) webkit.webkitExitFullscreen?.();
         else webkit.webkitEnterFullscreen?.();
       } catch {
