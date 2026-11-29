@@ -2,13 +2,16 @@ import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { createFrameMeter } from '../list/frameMeter';
 import { VirtualList } from '../list/VirtualList';
-import { LeftRightArrows, UpDownArrows } from '../tv/icons';
+import { CloseIcon, LeftRightArrows, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
+import { FavoriteButton } from './FavoriteButton';
 import styles from './ChannelSelector.module.css';
+import type { InputMode } from '../input/inputMode';
 import type { SelectorView } from './selectorModel';
 
-export const ROW_HEIGHT = 88;
-export const VISIBLE_ROWS = 9;
+/** Rows of the Channels column: the TV's, and a finger's (44 CSS px on a phone on its side is about 130 canvas px). */
+export const TV_ROWS = { rowHeight: 88, visibleRows: 9 };
+export const TOUCH_ROWS = { rowHeight: 132, visibleRows: 6 };
 const FRAME_WINDOW_MS = 10_000;
 
 export interface FrameStats {
@@ -16,8 +19,25 @@ export interface FrameStats {
   worstFrameMs: number;
 }
 
+/** What the pointer and touch can do; absent on a TV, which has only its remote. */
+export interface PointerActions {
+  /** Favoritos, as Identidades de canal, to draw each ★. */
+  favoriteKeys: string[];
+  onPickGroup(index: number): void;
+  onPickRow(index: number): void;
+  onHoverRow(index: number): void;
+  onScrollRows(rows: number): void;
+  onToggleFavorite(key: string): void;
+  onClose(): void;
+}
+
 interface Props {
   view: SelectorView;
+  rowHeight: number;
+  visibleRows: number;
+  pointer?: PointerActions;
+  /** How the Selector is being used now: the hint for an empty Favoritos follows it. */
+  input?: InputMode;
   listName: string;
   /** Identidad de canal of the Channel on screen, marked "Viendo". */
   currentKey: string | null;
@@ -34,10 +54,17 @@ export function ChannelSelector(props: Props) {
   measureFrames((stats) => props.onFrameStats?.(stats));
 
   return (
-    <nav aria-label="Selector de canales" class={styles.panel}>
+    <nav aria-label="Selector de canales" class={styles.panel} classList={{ [styles.interactive as string]: !!props.pointer }}>
       <header class={styles.header}>
         <span>{props.listName}</span>
-        <span>{props.view.channels.length} canales</span>
+        <span class={styles.count}>{props.view.channels.length} canales</span>
+        <Show when={props.pointer}>
+          {(pointer) => (
+            <button type="button" tabIndex={-1} class={styles.close} aria-label="Cerrar" title="Cerrar" onClick={pointer().onClose}>
+              <CloseIcon />
+            </button>
+          )}
+        </Show>
       </header>
 
       <div class={styles.columns}>
@@ -49,6 +76,7 @@ export function ChannelSelector(props: Props) {
                 aria-selected={props.view.column === 'groups' && index() === props.view.group}
                 class={styles.group}
                 classList={{ [styles.active as string]: index() === props.view.group }}
+                onClick={() => props.pointer?.onPickGroup(index())}
               >
                 {group.label}
               </li>
@@ -65,16 +93,21 @@ export function ChannelSelector(props: Props) {
 
         <div class={styles.channels}>
           <Show when={props.view.channels.length === 0 && props.view.groups[props.view.group]?.kind === 'favorites'}>
-            <p class={styles.empty}>Mantén OK sobre un canal para agregarlo aquí.</p>
+            <p class={styles.empty}>{emptyFavoritos(props.input)}</p>
           </Show>
           <VirtualList
             label="Canales"
             items={props.view.channels}
             first={props.view.first}
             focused={props.view.column === 'channels' ? props.view.focused : -1}
-            rowHeight={ROW_HEIGHT}
-            visibleRows={VISIBLE_ROWS}
-            renderRow={(channel) => <Row channel={channel} watching={channel.key === props.currentKey} />}
+            rowHeight={props.rowHeight}
+            visibleRows={props.visibleRows}
+            onRowTap={props.pointer?.onPickRow}
+            onRowHover={props.pointer?.onHoverRow}
+            onWheelRows={props.pointer?.onScrollRows}
+            renderRow={(channel) => (
+              <Row channel={channel} watching={channel.key === props.currentKey} pointer={props.pointer} />
+            )}
           />
         </div>
       </div>
@@ -95,7 +128,13 @@ export function ChannelSelector(props: Props) {
   );
 }
 
-function Row(props: { channel: Channel; watching: boolean }) {
+function emptyFavoritos(input: InputMode | undefined): string {
+  if (input === 'touch') return 'Toca ★ en un canal para agregarlo aquí.';
+  if (input === 'pointer') return 'Haz clic en ★ en un canal para agregarlo aquí.';
+  return 'Mantén OK sobre un canal para agregarlo aquí.';
+}
+
+function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActions }) {
   const [logoFailed, setLogoFailed] = createSignal(false);
   return (
     <div class={styles.row}>
@@ -108,6 +147,15 @@ function Row(props: { channel: Channel; watching: boolean }) {
       <span class={styles.name}>{props.channel.name}</span>
       <Show when={props.watching}>
         <span class={styles.watching}>Viendo</span>
+      </Show>
+      <Show when={props.pointer}>
+        {(pointer) => (
+          <FavoriteButton
+            class={styles.star}
+            favorite={pointer().favoriteKeys.includes(props.channel.key)}
+            onToggle={() => pointer().onToggleFavorite(props.channel.key)}
+          />
+        )}
       </Show>
     </div>
   );

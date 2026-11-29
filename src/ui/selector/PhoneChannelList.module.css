@@ -1,0 +1,185 @@
+/* A phone held upright: the Channels under the Banner and the buttons, always there (guia-visual.md). Sizes are canvas px: the stage is 720 wide, about 1.85 per CSS px. */
+.phone {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--portrait-chips-top);
+  bottom: 0;
+  display: none;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+[data-orientation='portrait'] .phone {
+  display: flex;
+}
+
+/* Grupo chips: slide sideways with a finger, no bar. */
+.chips {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--space-1);
+  height: var(--portrait-chip-h);
+  padding: 0 var(--space-4);
+  overflow-x: auto;
+  touch-action: pan-x;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--color-line-strong);
+  border-radius: 44px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.chip svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* The Grupo being listed: the one amber thing in the row. */
+.chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-bg);
+  font-weight: 600;
+}
+
+/* The list takes what the screen leaves; the rows beyond its edge are cut. */
+.area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+}
+
+.row {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: 20px;
+}
+
+[role='option']:active .row {
+  background: var(--color-surface-raised);
+}
+
+/* The Channel on screen: a Panel color, an amber bar and the word. */
+.watching {
+  background: var(--color-surface);
+  box-shadow: inset 6px 0 0 var(--color-accent);
+}
+
+.number {
+  width: 64px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  color: var(--color-text-muted);
+}
+
+.watching .number {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.logo {
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--color-bg);
+}
+
+.logo img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.name {
+  flex-grow: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.viewing {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+/* ★: 88 canvas px, 48 CSS px on a 390 px wide phone. */
+.star {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--portrait-tap);
+  height: var(--portrait-tap);
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text-muted);
+  touch-action: manipulation;
+}
+
+.star svg {
+  width: 40px;
+  height: 40px;
+}
+
+.star[data-favorite='true'] {
+  color: var(--color-accent);
+}
+
+/* An empty Favoritos explains how to fill it: a sentence, so Inter. */
+.empty {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: 28px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}

@@ -62,3 +62,13 @@ export function storedValue(page: Page, key: string) {
     key,
   );
 }
+
+/** A finger drag from (x, y) by (0, dy): the browser sees real touch events, as on a phone. */
+export async function swipe(page: Page, from: { x: number; y: number }, dy: number) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: from.x, y }] });
+  await touch('touchStart', from.y);
+  for (const step of [0.25, 0.5, 0.75, 1]) await touch('touchMove', from.y + dy * step);
+  await touch('touchEnd', from.y + dy);
+}

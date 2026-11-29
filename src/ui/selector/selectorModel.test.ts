@@ -151,4 +151,94 @@ describe('Selector de canales', () => {
     expect(model.view().channels.map((c) => c.name)).toEqual(['TVN']);
     expect(model.view().focused).toBe(0);
   });
+
+  describe('pointer and touch', () => {
+    it('selecting a Grupo lists its Channels and puts focus on that Grupo', () => {
+      const model = open();
+
+      model.selectGroup(2);
+
+      const view = model.view();
+      expect(view).toMatchObject({ column: 'groups', group: 2, first: 0 });
+      expect(names(model)).toEqual(['24 Horas', 'CNN Chile']);
+    });
+
+    it('ignores a Grupo that does not exist', () => {
+      const model = open();
+
+      model.selectGroup(9);
+
+      expect(model.view().group).toBe(1);
+    });
+
+    it('tuning a row returns the Channel and the Lista it is tuned from', () => {
+      const model = open('tvn [cl]', ['mega [cl]', 'radio adn [cl]']);
+      expect(model.tuneRow(3)).toEqual({ tune: lista[3], list: 'chile' });
+
+      model.selectGroup(0);
+      expect(model.tuneRow(1)).toEqual({ tune: expect.objectContaining({ key: 'radio adn [cl]', number: 2 }), list: 'favorites' });
+      expect(model.tuneRow(5)).toBe('none');
+    });
+
+    it('moves focus to a hovered row without scrolling', () => {
+      const model = open(null);
+
+      model.focusRow(2);
+
+      expect(model.view()).toMatchObject({ column: 'channels', focused: 2, first: 0 });
+    });
+
+    it('scrolls to a row, never past either end of the list', () => {
+      const model = open(null); // 6 Channels, 3 visible rows.
+
+      model.scrollTo(2);
+      expect(model.view().first).toBe(2);
+      model.scrollTo(99);
+      expect(model.view().first).toBe(3);
+      model.scrollTo(-4);
+      expect(model.view().first).toBe(0);
+    });
+
+    it('a list shorter than the window never scrolls', () => {
+      const model = open(null);
+      model.selectGroup(2); // Noticias: 2 Channels.
+
+      model.scrollTo(1);
+
+      expect(model.view().first).toBe(0);
+    });
+
+    it('a window that changes size keeps the scroll in range', () => {
+      const model = open(null);
+      model.scrollTo(3);
+
+      model.setVisibleRows(5);
+
+      expect(model.view().first).toBe(1);
+    });
+
+    it('reveals a Channel scrolled out of the window, and leaves one already in view', () => {
+      const model = open(null);
+
+      model.reveal('mega [cl]'); // Sixth row, three visible.
+      expect(model.view().first).toBe(3);
+      model.reveal('tvn [cl]'); // Third row: above the window now.
+      expect(model.view().first).toBe(2);
+      model.reveal('mega [cl]');
+      model.reveal('cnn chile [cl]'); // Fourth row, still in view.
+      expect(model.view().first).toBe(3);
+      model.reveal('nobody [cl]');
+      expect(model.view().first).toBe(3);
+    });
+
+    it('keeps the scroll when a Favorito is unmarked in Favoritos', () => {
+      const keys = ['24 horas [cl]', 'radio adn [cl]', 'tvn [cl]', 'cnn chile [cl]', 'mega [cl]'];
+      const model = open('24 horas [cl]', keys, 'favorites');
+      model.scrollTo(2);
+
+      model.setFavorites(resolveFavorites(keys.slice(0, 4), lista));
+
+      expect(model.view().first).toBe(1);
+    });
+  });
 });
