@@ -277,7 +277,16 @@ export function TvScreen(props: Props) {
       if (fullscreenActive()) banner.show();
     };
     const onPointerDown = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") noteInput("touch");
+      if (event.pointerType === "mouse") return;
+      noteInput("touch");
+      // Pressing a control button restarts the wait, as moving the mouse over the bar does.
+      if (
+        controls.isVisible() &&
+        (event.target as Element).closest("[data-testid=controls]")
+      ) {
+        controls.show();
+        if (fullscreenActive()) banner.show();
+      }
     };
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
@@ -305,7 +314,7 @@ export function TvScreen(props: Props) {
     touchStart = null;
     if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) {
       if (selector) closeSelector();
-      else controls.toggle({ autoHide: fullscreenActive() });
+      else controls.toggle();
     }
   };
 

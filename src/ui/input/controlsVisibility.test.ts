@@ -62,29 +62,9 @@ describe('controls visibility', () => {
     expect(visible()).toBe(false);
   });
 
-  it('toggle() is a tap: it pins the controls, and the next tap hides them', () => {
+  it('toggle() is a tap: it shows like show(), hiding by itself after 3 seconds', () => {
     const { clock, controls, visible } = setup();
     controls.toggle();
-    expect(visible()).toBe(true);
-    clock.advance(60_000);
-    expect(visible()).toBe(true);
-
-    controls.toggle();
-    expect(visible()).toBe(false);
-  });
-
-  it('toggle() on controls the mouse showed hides them', () => {
-    const { clock, controls, visible } = setup();
-    controls.show();
-    controls.toggle();
-    expect(visible()).toBe(false);
-    clock.advance(5000);
-    expect(visible()).toBe(false);
-  });
-
-  it('toggle({ autoHide }) is a tap in full screen: it shows with the same wait as show()', () => {
-    const { clock, controls, visible } = setup();
-    controls.toggle({ autoHide: true });
     expect(visible()).toBe(true);
 
     clock.advance(2999);
@@ -93,14 +73,16 @@ describe('controls visibility', () => {
     expect(visible()).toBe(false);
   });
 
-  it('toggle({ autoHide }) on shown controls hides them at once and cancels the wait', () => {
+  it('toggle() on shown controls hides them at once and cancels the wait', () => {
     const { clock, controls, visible } = setup();
-    controls.toggle({ autoHide: true });
-    controls.toggle({ autoHide: true });
+    controls.toggle();
+    controls.toggle();
     expect(visible()).toBe(false);
 
+    controls.show();
+    clock.advance(2999);
     controls.toggle();
-    clock.advance(60_000);
-    expect(visible()).toBe(true);
+    clock.advance(5000);
+    expect(visible()).toBe(false);
   });
 });

@@ -75,6 +75,7 @@ test('a vertical swipe over the video does not change the Channel', async ({ pag
 });
 
 test('tapping the video shows the controls over it, and tapping again hides them', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
   const fullscreen = page.getByRole('button', { name: 'Pantalla completa' });
@@ -88,6 +89,25 @@ test('tapping the video shows the controls over it, and tapping again hides them
   // whenever the browser happens to block sound.
   await page.getByTestId('video').tap({ position: { x: 60, y: 170 } });
   await expect(fullscreen).toBeHidden();
+});
+
+test('touch controls hide by themselves after 3 s, and pressing a control restarts the wait', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await expect(banner(page)).toContainText('24 horas');
+  const bar = page.getByTestId('controls');
+  await expect(bar).toBeHidden();
+
+  await page.getByTestId('video').tap();
+  await expect(bar).toBeVisible();
+
+  // Upright, ▲▼ live under the video (always there): the bar holds the sound button.
+  await page.clock.runFor(2000);
+  await bar.locator('[data-sound-toggle]').tap();
+  await page.clock.runFor(2000);
+  await expect(bar).toBeVisible();
+  await page.clock.runFor(1200);
+  await expect(bar).toBeHidden();
 });
 
 test.describe('a phone on its side', () => {
