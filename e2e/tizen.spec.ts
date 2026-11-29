@@ -154,3 +154,14 @@ test('on a TV, holding OK marks a Favorito and a short OK opens the Selector, us
   await pressKeyCode(page, 13);
   await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
 });
+
+test("on a TV, Samsung's number key codes jump to that Channel", async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('1 24 horas');
+
+  // 49 and 50 are the digits 1 and 2.
+  await pressKeyCode(page, 49);
+  await pressKeyCode(page, 50);
+
+  await expect(channel(page)).toHaveText(/^12 /);
+});

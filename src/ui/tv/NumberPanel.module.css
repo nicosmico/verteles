@@ -1,0 +1,29 @@
+/* Top right, like the Sound pill: the Banner de canal owns the top left. */
+.panel {
+  /* A notice never captures taps meant for what is underneath. */
+  pointer-events: none;
+  position: absolute;
+  right: var(--safe-x);
+  top: var(--safe-y);
+  padding: 18px 28px;
+  border: var(--panel-border);
+  border-radius: var(--radius-2);
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text);
+  white-space: nowrap;
+  transition: opacity var(--duration-normal), transform var(--duration-normal);
+}
+
+.hidden {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
+.cursor {
+  color: var(--color-accent);
+}

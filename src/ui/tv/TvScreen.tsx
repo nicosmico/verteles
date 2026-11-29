@@ -14,7 +14,9 @@ import type { KeyBus } from '../shell/keyBus';
 import { ChannelSelector, VISIBLE_ROWS, type FrameStats } from '../selector/ChannelSelector';
 import { createSelectorModel, type ActiveList, type SelectorView } from '../selector/selectorModel';
 import { createLongPress } from '../input/longPress';
+import { createNumberEntry } from '../remote/numberEntry';
 import { ChannelBanner } from './ChannelBanner';
+import { NumberPanel } from './NumberPanel';
 import { createBannerVisibility } from './bannerVisibility';
 import { LAST_CHANNEL, type LastChannel } from './lastChannel';
 import { Controls, PortraitZap } from './Controls';
@@ -29,6 +31,8 @@ const CONTROLS_IDLE_MS = 3000;
 /** Holding OK this long marks a Favorito (mantener OK). */
 const HOLD_MS = 800;
 const NOTICE_MS = 2000;
+/** A Número de canal is typed once this long passes after its last digit. */
+const NUMBER_PAUSE_MS = 1500;
 /** A touch that moves less than this (CSS px) is a tap, not the start of a swipe. */
 const TAP_SLOP_PX = 12;
 
@@ -272,11 +276,34 @@ export function TvScreen(props: Props) {
     clearTimeout(hideNotice);
     hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
   };
+  // Número de canal: the 0–9 keys jump to that Channel of the Lista activa.
+  const [typedNumber, setTypedNumber] = createSignal<string | null>(null);
+  const [missingNumber, setMissingNumber] = createSignal<number | null>(null);
+  let hideMissing: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(hideMissing));
+  const numbers = createNumberEntry({
+    clock,
+    pauseMs: NUMBER_PAUSE_MS,
+    onChange: setTypedNumber,
+    onNumber(number) {
+      const at = zapList()?.findIndex((channel) => channel.number === number) ?? -1;
+      if (at >= 0) {
+        tunedByViewer = true;
+        return tuneAt(at);
+      }
+      if (!zapList()) return;
+      setMissingNumber(number);
+      clearTimeout(hideMissing);
+      hideMissing = setTimeout(() => setMissingNumber(null), NOTICE_MS);
+    },
+  });
+  onCleanup(() => numbers.cancel());
   const okPress = createLongPress({
     clock,
     holdMs: HOLD_MS,
-    onShort: () => (selector ? pressInSelector('Ok') : openSelector()),
-    onLong: toggleFavoriteHere,
+    // While a number is being typed, OK confirms it instead of opening the Selector.
+    onShort: () => (numbers.pending() ? numbers.confirm() : selector ? pressInSelector('Ok') : openSelector()),
+    onLong: () => (numbers.pending() ? undefined : toggleFavoriteHere()),
   });
 
   onCleanup(
@@ -288,6 +315,12 @@ export function TvScreen(props: Props) {
       noteInput('key');
       controls.hide();
       if (key === 'Ok') return okPress.down();
+      const digit = key?.startsWith('Digit') ? Number(key.slice(5)) : null;
+      if (digit !== null && !selector) {
+        clearTimeout(hideMissing);
+        setMissingNumber(null);
+        return numbers.digit(digit);
+      }
       if (key && selector) return pressInSelector(key);
       if (key === 'ChannelUp' || key === 'Up') zap(1);
       else if (key === 'ChannelDown' || key === 'Down') zap(-1);
@@ -368,6 +401,8 @@ export function TvScreen(props: Props) {
         {favoriteNotice()}
       </div>
       <SoundPill blocked={soundBlocked()} onUnmute={() => setMuted(false)} />
+      {/* After the Sound pill, which it covers: what is being typed matters more. */}
+      <NumberPanel typing={typedNumber()} missing={missingNumber()} />
       <div role="status" class={styles.pill} classList={{ [styles.hidden as string]: !exitPrompt() }}>
         <Show when={exitPrompt()}>
           <kbd class={styles.key}>Back</kbd> <span>Presiona otra vez para salir</span>
