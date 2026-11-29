@@ -1,13 +1,25 @@
 import { onMount } from 'solid-js';
+import { VtlLogo } from '../brand/VtlLogo';
 import styles from './StartupScreens.module.css';
+
+/** The logo with the name (VERTELES, Big Shoulders) and the tagline in mono, as the guía visual draws the lockup. */
+function Wordmark(props: { compact?: boolean }) {
+  return (
+    <div class={styles.wordmark} classList={{ [styles.compact as string]: props.compact }}>
+      <VtlLogo size={props.compact ? 96 : 168} />
+      <div class={styles.wordmarkText}>
+        <span class={styles.name}>Verteles</span>
+        <span class={styles.tagline}>TV en vivo</span>
+      </div>
+    </div>
+  );
+}
 
 /** First launch: no saved Lista yet, waiting for the download. */
 export function LoadingScreen() {
   return (
     <section class={styles.screen} aria-busy="true">
-      <p class={styles.wordmark}>
-        Ver<span>teles</span>
-      </p>
+      <Wordmark />
       <div class={styles.dots} aria-hidden="true">
         <span />
         <span />
@@ -26,6 +38,7 @@ export function LoadErrorScreen(props: { onRetry(): void }) {
 
   return (
     <section class={styles.screen}>
+      <Wordmark compact />
       <div class={styles.card}>
         <h1 class={styles.title}>No pudimos cargar los canales</h1>
         <p class={styles.message}>

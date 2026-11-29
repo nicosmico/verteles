@@ -5,24 +5,55 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4);
+  gap: var(--space-6);
   padding: 0 var(--space-8);
   background: var(--color-bg);
   text-align: center;
 }
 
+/* The lockup: the logo, VERTELES, and TV EN VIVO under it. */
 .wordmark {
-  margin: 0;
-  font-family: var(--font-display, var(--font-family));
-  font-size: 120px;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  text-align: left;
+}
+
+.wordmarkText {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 128px;
   font-weight: 900;
-  line-height: 1;
+  line-height: 0.9;
   letter-spacing: 2px;
   text-transform: uppercase;
 }
 
-.wordmark span {
-  color: var(--color-accent);
+.tagline {
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: 8px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.compact {
+  gap: 28px;
+}
+
+.compact .name {
+  font-size: 80px;
+}
+
+.compact .tagline {
+  font-size: 22px;
+  letter-spacing: 6px;
 }
 
 .dots {
@@ -57,12 +88,14 @@
   color: var(--color-text-muted);
 }
 
+/* The error screen's Panel. */
 .card {
   max-width: 960px;
   box-sizing: border-box;
   padding: var(--space-8) 72px;
-  border-radius: 36px;
-  background: var(--color-surface);
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  background: var(--color-bg);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,6 +107,10 @@
   font-size: 52px;
   font-weight: 600;
   line-height: 1.15;
+}
+
+.card .message {
+  color: var(--color-text-soft);
 }
 
 .retry {
@@ -92,11 +129,37 @@
 
 .retry:focus {
   outline: none;
-  box-shadow: 0 0 0 6px rgba(255, 166, 73, 0.35);
+  box-shadow: 0 0 0 6px var(--color-accent-halo);
 }
 
+/* Phone held upright: the lockup stacks, and the Panel gets narrower. */
 [data-orientation='portrait'] .wordmark {
+  flex-direction: column;
+  gap: 24px;
+  text-align: center;
+}
+
+[data-orientation='portrait'] .wordmark svg {
+  width: 144px;
+  height: 144px;
+}
+
+[data-orientation='portrait'] .compact svg {
+  width: 96px;
+  height: 96px;
+}
+
+[data-orientation='portrait'] .name {
   font-size: 88px;
+}
+
+[data-orientation='portrait'] .compact .name {
+  font-size: 64px;
+}
+
+[data-orientation='portrait'] .tagline {
+  font-size: 24px;
+  letter-spacing: 6px;
 }
 
 [data-orientation='portrait'] .card {

@@ -1,16 +1,15 @@
-/* Banner de canal (docs/design/guia-visual.md, board "TV · Banner de canal"). */
+/* Banner de canal (docs/design/guia-visual.md): a Panel with a strip of labels over the logo and the name. */
 .banner {
   position: absolute;
   left: var(--safe-x);
   top: var(--safe-y);
+  min-width: 940px;
   max-width: calc(100% - 2 * var(--safe-x));
-  padding: 28px 40px 28px 28px;
-  border-radius: 32px;
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  background: rgba(28, 40, 50, 0.9);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  /* Opaque, never blurred: the TV's GPU pays for every translucent layer over the video. */
+  background: var(--color-bg);
+  overflow: hidden;
   transition: opacity var(--duration-normal), transform var(--duration-normal);
 }
 
@@ -22,12 +21,69 @@
   transition: opacity var(--duration-normal), transform var(--duration-normal), visibility 0s var(--duration-normal);
 }
 
+/* CANAL 007 · GRUPO · ● EN VIVO */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 28px;
+  border-bottom: 2px solid var(--color-line-soft);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.stripNumber {
+  color: var(--color-accent);
+}
+
+.group {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text);
+}
+
+/* Drawn, not typed: the fonts carry no ● or ○. */
+.live,
+.connecting {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+}
+
+.live {
+  background: var(--color-accent);
+}
+
+.connecting {
+  border: 2px solid var(--color-accent);
+}
+
+.body {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 28px;
+}
+
 .logo,
 .initial {
-  width: 152px;
-  height: 152px;
+  width: 148px;
+  height: 148px;
   flex-shrink: 0;
-  border-radius: 24px;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -53,29 +109,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-right: 16px;
-}
-
-.group {
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: 4px;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-/* The amber line before the Grupo. */
-.group::before {
-  content: '';
-  width: 6px;
-  height: 28px;
-  border-radius: 3px;
-  background: var(--color-accent);
+  gap: 10px;
 }
 
 .name {
@@ -84,9 +118,9 @@
   align-items: baseline;
   gap: 24px;
   font-family: var(--font-display);
-  font-size: 96px;
+  font-size: 104px;
   font-weight: 900;
-  line-height: 0.95;
+  line-height: 0.9;
   letter-spacing: 1px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -101,70 +135,76 @@
   text-overflow: ellipsis;
 }
 
-.status {
+/* The Source being tried, while connecting. */
+.detail {
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 24px;
-  font-weight: 500;
-  color: rgba(246, 239, 230, 0.75);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
-/* Drawn, not typed: the fonts carry no ● or ○. */
-.live,
-.connecting {
-  width: 12px;
-  height: 12px;
-  border-radius: 6px;
-}
-
-.live {
-  background: var(--color-accent);
-}
-
-.connecting {
-  border: 2px solid var(--color-accent);
-}
-
-/* Canal no disponible: the Banner steps back so the card in the middle leads. */
+/* Canal no disponible: the Banner steps back (no amber) so the card in the middle leads. */
 .dimmed .logo img {
   opacity: 0.5;
 }
 
 .dimmed .initial {
-  color: rgba(246, 239, 230, 0.6);
+  color: var(--color-text-muted);
 }
 
-.dimmed .group::before {
-  background: var(--color-surface-raised);
+.dimmed .stripNumber,
+.dimmed .number {
+  color: var(--color-text-muted);
 }
 
 .dimmed .name {
-  color: rgba(246, 239, 230, 0.75);
-}
-
-.dimmed .number {
-  color: rgba(246, 239, 230, 0.5);
+  color: var(--color-text-soft);
 }
 
 /* Phone held upright: a 720 px wide stage, so everything is smaller but no text under ~14 CSS px. */
-/* The Banner is a card under the 16:9 video (see --portrait-video-h), always on screen, never over the picture. */
+/* The Banner is a Panel under the 16:9 video (see --portrait-video-h), always on screen, never over the picture. */
 [data-orientation='portrait'] .banner {
   left: var(--space-4);
   right: var(--space-4);
   top: var(--portrait-banner-top);
+  min-width: 0;
   max-width: none;
   height: var(--portrait-banner-h);
-  padding: 20px 28px 20px 20px;
-  gap: 24px;
-  border-radius: 28px;
+  display: flex;
+  flex-direction: column;
 }
 
 [data-orientation='portrait'] .banner.hidden {
   opacity: 1;
   transform: none;
   visibility: visible;
+}
+
+[data-orientation='portrait'] .strip {
+  gap: 16px;
+  padding: 12px 24px;
+  font-size: 28px;
+  letter-spacing: 1px;
+}
+
+[data-orientation='portrait'] .status {
+  gap: 8px;
+}
+
+[data-orientation='portrait'] .live,
+[data-orientation='portrait'] .connecting {
+  width: 14px;
+  height: 14px;
+  border-radius: 7px;
+}
+
+[data-orientation='portrait'] .body {
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+  padding: 0 24px;
 }
 
 [data-orientation='portrait'] .logo,
@@ -179,13 +219,16 @@
   height: 88px;
 }
 
-[data-orientation='portrait'] .group,
-[data-orientation='portrait'] .status {
-  font-size: 28px;
-  letter-spacing: 2px;
+[data-orientation='portrait'] .initial {
+  font-size: 44px;
 }
 
 [data-orientation='portrait'] .name {
-  font-size: 64px;
+  font-size: 72px;
   gap: 16px;
+}
+
+[data-orientation='portrait'] .detail {
+  font-size: 26px;
+  letter-spacing: 1px;
 }

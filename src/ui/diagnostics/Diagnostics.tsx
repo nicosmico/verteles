@@ -62,19 +62,21 @@ export function Diagnostics(props: Props) {
 
   return (
     <section class={styles.screen} aria-label="Diagnóstico">
-      <h1 class={styles.title}>Diagnóstico</h1>
-      <table class={styles.table}>
-        <tbody>
-          <For each={rows()}>
-            {(row) => (
-              <tr>
-                <th scope="row">{row.label}</th>
-                <td class={row.long ? styles.long : undefined}>{row.value}</td>
-              </tr>
-            )}
-          </For>
-        </tbody>
-      </table>
+      <div class={styles.panel}>
+        <h1 class={styles.title}>Diagnóstico</h1>
+        <table class={styles.table}>
+          <tbody>
+            <For each={rows()}>
+              {(row) => (
+                <tr>
+                  <th scope="row">{row.label}</th>
+                  <td class={row.long ? styles.long : undefined}>{row.value}</td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

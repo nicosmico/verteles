@@ -11,6 +11,7 @@ interface Props {
 /**
  * Banner de canal: what is on screen and in which state. Rendered from the
  * Tuner's state, so it changes in the same frame as the key that zapped.
+ * A Panel: a strip of labels (Canal, Grupo, state) over the logo and the name.
  */
 export function ChannelBanner(props: Props) {
   const channel = () => props.state.channel;
@@ -22,43 +23,50 @@ export function ChannelBanner(props: Props) {
       class={styles.banner}
       classList={{ [styles.hidden as string]: !props.visible, [styles.dimmed as string]: unavailable() }}
     >
-      {/* Keyed: a new Channel starts with its own logo, not the last one's failure. */}
-      <Show when={channel()} keyed>
-        {(current) => <Logo url={current.logo} name={current.name} />}
-      </Show>
-      <div class={styles.text}>
+      <div class={styles.strip}>
+        <span>
+          Canal <span class={styles.stripNumber}>{String(channel().number).padStart(3, '0')}</span>
+        </span>
         <Show when={groupLabel(channel().group)}>
           {(label) => (
-            <p class={styles.group} data-testid="banner-group">
+            <span class={styles.group} data-testid="banner-group">
               {label()}
-            </p>
+            </span>
           )}
         </Show>
-        <h1 class={styles.name}>
-          <span class={styles.number}>{channel().number}</span> <span class={styles.title}>{channel().name}</span>
-        </h1>
         <Switch>
           <Match when={props.state.status === 'playing'}>
-            <p class={styles.status}>
+            <span class={styles.status}>
               <span class={styles.live} aria-hidden="true" />
               En vivo
-            </p>
+            </span>
           </Match>
           <Match when={props.state.status === 'connecting'}>
-            <p class={styles.status}>
+            <span class={styles.status}>
               <span class={styles.connecting} aria-hidden="true" />
-              {describeConnecting(props.state)}
-            </p>
+              Conectando…
+            </span>
           </Match>
         </Switch>
       </div>
+      <div class={styles.body}>
+        {/* Keyed: a new Channel starts with its own logo, not the last one's failure. */}
+        <Show when={channel()} keyed>
+          {(current) => <Logo url={current.logo} name={current.name} />}
+        </Show>
+        <div class={styles.text}>
+          <h1 class={styles.name}>
+            <span class={styles.number}>{channel().number}</span> <span class={styles.title}>{channel().name}</span>
+          </h1>
+          <Show when={props.state.status === 'connecting' && channel().sources.length > 1}>
+            <p class={styles.detail}>
+              Fuente {props.state.sourceIndex + 1} de {channel().sources.length}
+            </p>
+          </Show>
+        </div>
+      </div>
     </section>
   );
-}
-
-function describeConnecting({ channel, sourceIndex }: TunerState): string {
-  const total = channel.sources.length;
-  return total > 1 ? `Conectando… · Fuente ${sourceIndex + 1} de ${total}` : 'Conectando…';
 }
 
 /** The first letter of the name: a leading digit would read as the Número de canal ("24 horas" → H). */
