@@ -63,7 +63,7 @@ Todo funciona en las tres formas de uso (ADR-0012). Diseño: [`docs/design/guia-
   - `tokens.css` cambia a la paleta nueva y suma `--color-line`.
   - Se agrega **IBM Plex Mono** 400–600 como woff2 propio con subconjunto latino (OFL).
   - Se reestilizan el Banner, las pastillas, la carga, el error, la tarjeta de *Canal no disponible*, Diagnóstico y los controles.
-  - El logo se revisa para la paleta nueva.
+  - Nuevo **logo VTL** (guía visual, *Marca*): reemplaza `docs/design/logo.svg`, el ícono del televisor y el favicon, con la sigla convertida a trazos.
 - Presupuesto de JS inicial sin cambio: 60 KiB gzip. Si hace falta, el Selector se carga al primer OK.
 
 ## Decisiones de testing
@@ -112,7 +112,7 @@ Seams (TDD):
 
 | # | Ticket | Tipo | Lo implementa |
 |---|---|---|---|
-| 01 | Estilo Archivo ámbar en lo existente (tokens, Plex Mono, Banner, pastillas, estados, Diagnóstico, logo) | AFK | Sonnet (alto) + revisión |
+| 01 | Estilo Archivo ámbar en lo existente (tokens, Plex Mono, Banner, pastillas, estados, Diagnóstico) y logo VTL | AFK | Sonnet (alto) + revisión |
 | 02 | Selector de canales en el TV (Grupos, Canales virtualizados, foco, OK y Back) | AFK | Principal |
 | 03 | Favoritos y Lista activa (mantener OK, ★, Zapping por Favoritos) | AFK | Principal |
 | 04 | Números del control | AFK | Sonnet (medio) + revisión |
