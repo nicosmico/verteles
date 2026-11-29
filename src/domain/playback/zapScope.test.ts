@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import type { Channel } from '../playlist/channel';
+import { ALL_CHANNELS, readZapScope, scopeChannels } from './zapScope';
+
+const channel = (number: number, key: string, group: string | null): Channel => ({
+  key,
+  number,
+  name: key.toUpperCase(),
+  logo: null,
+  group,
+  country: 'CL',
+  sources: [`https://example.com/${number}.m3u8`],
+});
+const lista = [channel(1, 'a', 'news'), channel(2, 'b', 'music'), channel(3, 'c', 'news'), channel(4, 'd', null)];
+
+describe('alcance del Zapping', () => {
+  it('Todos walks the whole Lista', () => {
+    expect(scopeChannels(ALL_CHANNELS, lista, []).map((c) => c.key)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('a Grupo walks only its Channels, keeping their Números de canal', () => {
+    expect(scopeChannels({ list: 'chile', group: 'news' }, lista, []).map((c) => [c.number, c.key])).toEqual([
+      [1, 'a'],
+      [3, 'c'],
+    ]);
+  });
+
+  it('Favoritos walks the Favoritos in marking order, numbered from 1', () => {
+    expect(scopeChannels({ list: 'favorites' }, lista, ['c', 'a']).map((c) => [c.number, c.key])).toEqual([
+      [1, 'c'],
+      [2, 'a'],
+    ]);
+  });
+
+  it('a Grupo no longer in the Lista walks nothing', () => {
+    expect(scopeChannels({ list: 'chile', group: 'gone' }, lista, [])).toEqual([]);
+  });
+
+  it('reads what was saved, including the older Lista activa strings', () => {
+    expect(readZapScope({ list: 'chile', group: 'news' })).toEqual({ list: 'chile', group: 'news' });
+    expect(readZapScope({ list: 'favorites' })).toEqual({ list: 'favorites' });
+    expect(readZapScope('favorites')).toEqual({ list: 'favorites' });
+    expect(readZapScope('chile')).toEqual(ALL_CHANNELS);
+    expect(readZapScope(undefined)).toEqual(ALL_CHANNELS);
+    expect(readZapScope({ list: 'chile', group: 7 })).toEqual(ALL_CHANNELS);
+  });
+});
