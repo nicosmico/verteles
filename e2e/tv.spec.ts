@@ -14,7 +14,8 @@ test('the app opens on Channel 1 with its Banner: number, name, Grupo and state'
   await playStreams(page);
   await page.goto('/');
 
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await expect(banner(page)).toContainText('Noticias');
   await expect(banner(page)).toContainText('En vivo');
 });
@@ -22,15 +23,18 @@ test('the app opens on Channel 1 with its Banner: number, name, Grupo and state'
 test('CH+ and CH− change the Banner at once, wrapping around the Lista', async ({ page }) => {
   await failStreams(page);
   await page.goto('/');
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 
   await page.keyboard.press('PageUp');
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   await expect(banner(page)).toContainText('Música');
 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('PageDown');
-  await expect(channel(page)).toHaveText('106 Canal 13 (Señal de Pruebas)');
+  await expect(channel(page)).toHaveText('Canal 13 (Señal de Pruebas)');
+  await expect(page.getByTestId('banner-number')).toHaveText('106');
 });
 
 test('the Banner hides 4 seconds after the Channel plays, and Zapping shows it again', async ({ page }) => {
@@ -71,28 +75,34 @@ test('an unavailable Channel keeps its Banner and says so in a card; the viewer 
   await expect(banner(page)).toBeVisible();
 
   await page.keyboard.press('PageUp');
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });
 
 test('the app reopens on the last Channel tuned', async ({ page }) => {
   await failStreams(page);
   await page.goto('/');
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await page.keyboard.press('PageUp');
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: 'radio adn [cl]' });
 
   await page.reload();
 
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });
 
 test('reopening tunes the last Channel before the saved Lista is read, and Zapping continues from it', async ({ page }) => {
   await failStreams(page);
   await page.goto('/');
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await page.keyboard.press('PageUp');
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: 'radio adn [cl]' });
 
   // On the next launch, reading the saved Lista takes 3 s.
@@ -109,11 +119,13 @@ test('reopening tunes the last Channel before the saved Lista is read, and Zappi
   });
   await page.reload();
 
-  await expect(channel(page)).toHaveText('2 Radio ADN', { timeout: 1500 });
+  await expect(channel(page)).toHaveText('Radio ADN', { timeout: 1500 });
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   // Once the Lista arrives, Zapping goes on from Channel 2.
   await page.waitForTimeout(3000);
   await page.keyboard.press('PageUp');
-  await expect(channel(page)).toHaveText('3 AGRICULTURA TV');
+  await expect(channel(page)).toHaveText('AGRICULTURA TV');
+  await expect(page.getByTestId('banner-number')).toHaveText('003');
 });
 
 test('a slow startup never overrides a Channel the viewer already chose', async ({ page }) => {
@@ -135,10 +147,12 @@ test('a slow startup never overrides a Channel the viewer already chose', async 
   await expect(channel(page)).toHaveCount(0);
 
   await page.keyboard.press('PageUp');
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   await page.waitForTimeout(2000); // The delayed lookup finishes in here.
 
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });
 
 test('the first Back asks to press it again; the pill shows the key', async ({ page }) => {

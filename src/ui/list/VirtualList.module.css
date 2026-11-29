@@ -4,10 +4,25 @@
   touch-action: none;
 }
 
+/* Web: the browser scrolls, with momentum on a phone. */
+.native {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
 .rows {
   position: absolute;
   inset: 0;
   will-change: transform;
+}
+
+/* A native list's rows sit in a box as tall as all of them, so the scroll bar is true. */
+.native .rows {
+  position: relative;
+  inset: auto;
+  will-change: auto;
 }
 
 .row {

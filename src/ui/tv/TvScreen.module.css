@@ -158,8 +158,8 @@
 }
 
 [data-orientation='portrait'] .card {
-  /* A little above the middle, clear of the full screen button. */
-  top: calc(var(--portrait-video-h) / 2 - var(--space-2));
+  /* Above the middle: clear of the sound pill and the full screen button along the video's bottom edge. */
+  top: calc(var(--portrait-video-h) / 2 - var(--space-4));
   width: auto;
   left: var(--space-4);
   right: var(--space-4);

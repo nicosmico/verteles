@@ -28,7 +28,8 @@ test.beforeEach(async ({ page }) => {
   await serveLogos(page);
   await failStreams(page);
   await page.goto('/');
-  await expect(tuned(page)).toHaveText('1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 });
 
 test('holding OK while watching marks the Channel as Favorito without opening the Selector', async ({ page }) => {
@@ -69,24 +70,28 @@ test('tuning from Favoritos makes Zapping walk the Favoritos, and the app rememb
   await holdOk(page); // Channel 1.
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp');
-  await expect(tuned(page)).toHaveText(/^3 /);
+  await expect(page.getByTestId('banner-number')).toHaveText('003');
   await holdOk(page); // Channel 3.
 
   await openFavoritos(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(tuned(page)).toHaveText('★ 2 AGRICULTURA TV');
+  await expect(tuned(page)).toHaveText('AGRICULTURA TV');
+  await expect(page.getByTestId('banner-number')).toHaveText('02');
 
   await page.keyboard.press('PageUp');
-  await expect(tuned(page)).toHaveText('★ 1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('01');
   await expect.poll(() => storedValue(page, 'activeList')).toBe('favorites');
   await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: '24 horas [cl]' });
 
   await page.reload();
-  await expect(tuned(page)).toHaveText('★ 1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('01');
   await page.keyboard.press('PageDown');
-  await expect(tuned(page)).toHaveText('★ 2 AGRICULTURA TV');
+  await expect(tuned(page)).toHaveText('AGRICULTURA TV');
+  await expect(page.getByTestId('banner-number')).toHaveText('02');
 });
 
 test('tuning from Todos brings Zapping back to the whole Lista', async ({ page }) => {
@@ -94,15 +99,18 @@ test('tuning from Todos brings Zapping back to the whole Lista', async ({ page }
   await openFavoritos(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(tuned(page)).toHaveText('★ 1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('01');
 
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowDown'); // Todos.
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(tuned(page)).toHaveText('1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 
   await page.keyboard.press('PageUp');
-  await expect(tuned(page)).toHaveText('2 Radio ADN');
+  await expect(tuned(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 });

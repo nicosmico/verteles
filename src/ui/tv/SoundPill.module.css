@@ -1,5 +1,7 @@
 /* Top right: the Banner de canal owns the top left, and the bottom holds the key help and the exit pill. */
 .pill {
+  /* Any tap anywhere turns the sound on, so the pill never catches one: a swipe over the video passes through. */
+  pointer-events: none;
   position: absolute;
   right: var(--safe-x);
   top: var(--safe-y);
@@ -30,4 +32,11 @@
 .icon {
   flex-shrink: 0;
   stroke: var(--color-accent);
+}
+
+/* Phone held upright: the bottom left corner of the video, clear of the Canal no disponible card and the full screen button. */
+[data-orientation='portrait'] .pill {
+  top: calc(var(--portrait-video-h) - 74px - var(--space-2));
+  right: auto;
+  left: var(--space-4);
 }

@@ -14,13 +14,14 @@ test.beforeEach(async ({ page }) => {
   await serveLogos(page);
   await failStreams(page);
   await page.goto('/');
-  await expect(tuned(page)).toHaveText('1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 });
 
 test('OK opens the Selector on the current Channel; Down and OK tune the next one and close it', async ({ page }) => {
   await page.keyboard.press('PageUp');
   await page.keyboard.press('PageUp');
-  await expect(tuned(page)).toHaveText(/^3 /);
+  await expect(page.getByTestId('banner-number')).toHaveText('003');
 
   await page.keyboard.press('Enter');
   await expect(selector(page)).toBeVisible();
@@ -30,7 +31,7 @@ test('OK opens the Selector on the current Channel; Down and OK tune the next on
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
 
-  await expect(tuned(page)).toHaveText(/^4 /);
+  await expect(page.getByTestId('banner-number')).toHaveText('004');
   await expect(selector(page)).toHaveCount(0);
 });
 
@@ -42,7 +43,8 @@ test('Back closes the Selector without changing the Channel', async ({ page }) =
   await page.keyboard.press('Escape');
 
   await expect(selector(page)).toHaveCount(0);
-  await expect(tuned(page)).toHaveText('1 24 horas');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   // Back closed the Selector: it did not ask to exit.
   await expect(page.getByRole('status')).toHaveText('');
 });
@@ -61,10 +63,11 @@ test('the Grupos column filters the Channels; Zapping still walks the whole List
 
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
-  await expect(tuned(page)).toHaveText('2 Radio ADN');
+  await expect(tuned(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 
   await page.keyboard.press('PageUp');
-  await expect(tuned(page)).toHaveText(/^3 /);
+  await expect(page.getByTestId('banner-number')).toHaveText('003');
 });
 
 test('holding Down walks the list while only a few rows are in the DOM', async ({ page }) => {

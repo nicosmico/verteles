@@ -28,7 +28,8 @@ const channel = (page: Page) => page.getByRole('region', { name: 'Canal actual' 
 
 test('the Tizen build boots from local files into Ver TV, and the blue key opens Diagnóstico', async ({ page }) => {
   await page.goto(tizenIndex);
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 
   await pressKeyCode(page, BLUE);
 
@@ -87,7 +88,8 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
   );
 
   await pressKeyCode(page, 427);
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
 
   await pressKeyCode(page, 10009);
   await expect(page.getByRole('status')).toHaveText('Back Presiona otra vez para salir');
@@ -99,7 +101,8 @@ test('on a TV, the app registers the remote keys, reads Samsung key codes and ex
 
 test('on a TV, the Selector has no ★ or close buttons: only the remote drives it', async ({ page }) => {
   await page.goto(tizenIndex);
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 
   await page.keyboard.press('Enter');
 
@@ -110,7 +113,8 @@ test('on a TV, the Selector has no ★ or close buttons: only the remote drives 
 test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, even if a pointer moves', async ({ page }) => {
   await page.goto(tizenIndex);
 
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await expect(page.getByRole('button')).toHaveCount(0);
   await expect(page.getByTestId('controls')).toHaveCount(0);
   await expect(page.getByTestId('key-help')).toContainText('Cambiar canal');
@@ -126,14 +130,16 @@ test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, e
 test('on a TV, the "Toca para activar el sonido" pill never appears: AVPlay is never muted by a browser', async ({ page }) => {
   await page.goto(tizenIndex);
 
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await expect(page.getByTestId('sound-pill')).toHaveText('');
   await expect(page.getByText('Toca para activar el sonido')).toHaveCount(0);
 });
 
 test('on a TV, OK (Samsung key code 13) opens the Selector de canales on the current Channel', async ({ page }) => {
   await page.goto(tizenIndex);
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 
   await pressKeyCode(page, 13);
 
@@ -144,7 +150,8 @@ test('on a TV, OK (Samsung key code 13) opens the Selector de canales on the cur
 
 test('on a TV, holding OK marks a Favorito and a short OK opens the Selector, using Samsung key-ups', async ({ page }) => {
   await page.goto(tizenIndex);
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   const keyEvent = (type: string) =>
     page.evaluate((eventType) => {
       const event = new KeyboardEvent(eventType, { bubbles: true });
@@ -167,11 +174,12 @@ test('on a TV, holding OK marks a Favorito and a short OK opens the Selector, us
 
 test("on a TV, Samsung's number key codes jump to that Channel", async ({ page }) => {
   await page.goto(tizenIndex);
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 
   // 49 and 50 are the digits 1 and 2.
   await pressKeyCode(page, 49);
   await pressKeyCode(page, 50);
 
-  await expect(channel(page)).toHaveText(/^12 /);
+  await expect(page.getByTestId('banner-number')).toHaveText('012');
 });

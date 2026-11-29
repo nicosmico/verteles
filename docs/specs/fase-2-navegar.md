@@ -40,7 +40,7 @@ Todo funciona en las tres formas de uso (ADR-0012). Diseño: [`docs/design/guia-
 | Back en el Selector | Cierra sin cambiar nada |
 | Mantener OK (~0,8 s) sobre un Canal del Selector, o viendo TV | Marca o desmarca el Canal como Favorito. Muestra la pastilla "★ Agregado a Favoritos" o "Quitado de Favoritos". No sintoniza ni abre nada |
 | Zapping | Recorre la Lista activa completa. Los Grupos no filtran el Zapping |
-| Lista activa = Favoritos | El Número de canal es la posición en Favoritos (★ 1, ★ 2…). El Banner lo indica con ★ antes del Número |
+| Lista activa = Favoritos | El Número de canal es la posición en Favoritos (★ 1, ★ 2…). El Banner lo indica en su franja: `★ FAVORITO 01` en vez de `CANAL 001` (ticket 07) |
 | Favoritos vacío | El Grupo Favoritos muestra "Mantén OK sobre un canal para agregarlo aquí" |
 | Se desmarca el Canal que se está viendo con Favoritos activa | Sigue en pantalla. El próximo Zapping parte desde su posición anterior |
 | Teclas 0–9 viendo TV | Muestra `CANAL 12_` arriba a la derecha. Salta 1,5 s después del último dígito, al tercer dígito, o con OK |

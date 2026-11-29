@@ -2,6 +2,7 @@ import { createSignal, Match, Show, Switch } from 'solid-js';
 import type { TunerState } from '../../domain/playback/tuner';
 import { groupLabel } from '../../domain/playlist/groupLabel';
 import styles from './ChannelBanner.module.css';
+import { Star } from './icons';
 import { initial } from './initial';
 
 interface Props {
@@ -27,8 +28,17 @@ export function ChannelBanner(props: Props) {
       classList={{ [styles.hidden as string]: !props.visible, [styles.dimmed as string]: unavailable() }}
     >
       <div class={styles.strip}>
-        <span>
-          Canal <span class={styles.stripNumber}>{String(channel().number).padStart(3, '0')}</span>
+        {/* The Número lives only here. With Favoritos as the Lista activa it is the place among them, and says so. */}
+        <span class={styles.stripLabel}>
+          <Show when={props.favorites} fallback="Canal">
+            <span class={styles.stripStar}>
+              <Star filled />
+            </span>
+            Favorito
+          </Show>{' '}
+          <span class={styles.stripNumber} data-testid="banner-number">
+            {String(channel().number).padStart(props.favorites ? 2 : 3, '0')}
+          </span>
         </span>
         <Show when={groupLabel(channel().group)}>
           {(label) => (
@@ -58,13 +68,7 @@ export function ChannelBanner(props: Props) {
           {(current) => <Logo url={current.logo} name={current.name} />}
         </Show>
         <div class={styles.text}>
-          <h1 class={styles.name}>
-            <span class={styles.number}>
-              {props.favorites ? '★ ' : ''}
-              {channel().number}
-            </span>{' '}
-            <span class={styles.title}>{channel().name}</span>
-          </h1>
+          <h1 class={styles.name}>{channel().name}</h1>
           <Show when={props.state.status === 'connecting' && channel().sources.length > 1}>
             <p class={styles.detail}>
               Fuente {props.state.sourceIndex + 1} de {channel().sources.length}

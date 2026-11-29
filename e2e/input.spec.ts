@@ -12,7 +12,8 @@ test.beforeEach(async ({ page }) => {
   await serveLogos(page);
   await failStreams(page);
   await page.goto('/');
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
 });
 
 /** Two moves: the first only arrives, the second is a movement. */
@@ -54,9 +55,11 @@ test('the bar changes Channel with ▲▼ and offers full screen', async ({ page
   await moveMouse(page);
 
   await page.getByRole('button', { name: 'Canal siguiente' }).click();
-  await expect(channel(page)).toHaveText('2 Radio ADN');
+  await expect(channel(page)).toHaveText('Radio ADN');
+  await expect(page.getByTestId('banner-number')).toHaveText('002');
   await page.getByRole('button', { name: 'Canal anterior' }).click();
-  await expect(channel(page)).toHaveText('1 24 horas');
+  await expect(channel(page)).toHaveText('24 horas');
+  await expect(page.getByTestId('banner-number')).toHaveText('001');
   await expect(page.getByRole('button', { name: 'Pantalla completa' })).toBeVisible();
 });
 

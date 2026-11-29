@@ -7,7 +7,8 @@
   bottom: 0;
   display: none;
   flex-direction: column;
-  gap: var(--space-1);
+  /* Sections are --space-4 apart; the list belongs to its chips, so a little closer. */
+  gap: var(--space-3);
 }
 
 [data-orientation='portrait'] .phone {
@@ -70,7 +71,8 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  padding: 0 var(--space-2);
+  /* Same edges as the Banner, the buttons and the chips. */
+  padding: 0 var(--space-4);
 }
 
 .row {
@@ -175,8 +177,8 @@
 /* An empty Favoritos explains how to fill it: a sentence, so Inter. */
 .empty {
   position: absolute;
-  left: var(--space-2);
-  right: var(--space-2);
+  left: var(--space-4);
+  right: var(--space-4);
   margin: 0;
   padding: var(--space-2) var(--space-3);
   font-size: 28px;
