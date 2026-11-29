@@ -6,6 +6,8 @@
 
 La fase 0 probó en el televisor real que el stack aguanta (zapping 870 ms, lista a 56 FPS, arranque 776 ms), pero la app sigue siendo un spike: tres pantallas de prueba y ninguna forma de simplemente **ver TV**. Además, cada apertura descarga la Lista antes de sintonizar, la web no tiene sonido hasta que el navegador lo permite, y en teléfono y computador no hay controles en pantalla.
 
+> Nota 29-11-2026 (decisión del dueño): el gesto de deslizar sobre el video para cambiar de Canal (historia 6 y siguientes menciones) se quitó. Tocar el video sigue mostrando/ocultando los Controles; el Zapping táctil usa los botones ▲▼.
+
 ## Solución
 
 La primera versión para usar de verdad: abrir la app es **ver TV**. Sintoniza de inmediato el último Canal visto (Lista de Chile guardada en el dispositivo), se cambia de Canal con CH± / ▲▼ / botones / deslizar, y el **Banner de canal** con la dirección visual elegida (`docs/design/guia-visual.md`, [lienzo](https://claude.ai/artifact/GKqrF9XPChGnr7BEd2bViz), página 1) informa en cada momento qué se está viendo y en qué estado está. Funciona en las tres formas de uso (ADR-0012).

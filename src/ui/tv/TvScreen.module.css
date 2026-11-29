@@ -6,7 +6,7 @@
 .video {
   position: absolute;
   inset: 0;
-  /* Taps and swipes on the video are ours (Zapping, controls), not the browser's (scroll, zoom). */
+  /* Taps on the video are ours (controls); a drag does nothing, and the browser must not scroll or zoom it. */
   touch-action: none;
 }
 

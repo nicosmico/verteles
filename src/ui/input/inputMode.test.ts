@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialInputMode, inputMode, swipeDirection } from './inputMode';
+import { initialInputMode, inputMode } from './inputMode';
 
 describe('input mode: the last kind of event decides', () => {
   it('a key means the remote (the keyboard counts as the remote on the web)', () => {
@@ -29,22 +29,5 @@ describe('initial input mode, before any event', () => {
 
   it('is touch where the main pointer is a finger', () => {
     expect(initialInputMode({ platform: 'web', coarsePointer: true })).toBe('touch');
-  });
-});
-
-describe('swipe over the video', () => {
-  it('up is the next Channel (▲) and down the previous one (▼)', () => {
-    expect(swipeDirection({ dx: 0, dy: -80 })).toBe('up');
-    expect(swipeDirection({ dx: 0, dy: 80 })).toBe('down');
-  });
-
-  it('needs at least 50 px', () => {
-    expect(swipeDirection({ dx: 0, dy: -49 })).toBeNull();
-    expect(swipeDirection({ dx: 0, dy: -50 })).toBe('up');
-  });
-
-  it('is vertical: a slanted drag that is mostly sideways is nothing', () => {
-    expect(swipeDirection({ dx: 90, dy: -60 })).toBeNull();
-    expect(swipeDirection({ dx: 30, dy: -60 })).toBe('up');
   });
 });

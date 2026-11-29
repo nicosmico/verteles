@@ -21,7 +21,6 @@ import { createControlsVisibility } from "../input/controlsVisibility";
 import {
   initialInputMode,
   inputMode,
-  swipeDirection,
   type InputEvent,
 } from "../input/inputMode";
 import { createExitGuard } from "../shell/exitGuard";
@@ -60,7 +59,7 @@ const HOLD_MS = 800;
 const NOTICE_MS = 2000;
 /** A Número de canal is typed once this long passes after its last digit. */
 const NUMBER_PAUSE_MS = 1500;
-/** A touch that moves less than this (CSS px) is a tap, not the start of a swipe. */
+/** A touch that moves less than this (CSS px) is a tap; a longer drag over the video does nothing. */
 const TAP_SLOP_PX = 12;
 
 const clock: TunerClock = {
@@ -103,7 +102,7 @@ interface Props {
  * Ver TV: the Channel full screen, Zapping, and the Banner de canal. Opens on
  * the last Channel watched, or Channel 1. It adapts to how it is being used
  * (ADR-0012): remote and keyboard get key help, a mouse gets a bar of controls,
- * a finger taps the video for them or swipes it to zap.
+ * a finger taps the video for them.
  */
 export function TvScreen(props: Props) {
   let container!: HTMLDivElement;
@@ -288,7 +287,7 @@ export function TvScreen(props: Props) {
     });
   }
 
-  // Taps and swipes over the video. Only the coordinates of the touch are read, never layout.
+  // Taps over the video (a drag does nothing). Only the coordinates of the touch are read, never layout.
   let touchStart: { id: number; x: number; y: number } | null = null;
   const onVideoDown = (event: PointerEvent) => {
     if (event.pointerType !== "mouse")
@@ -304,12 +303,7 @@ export function TvScreen(props: Props) {
       dy: event.clientY - touchStart.y,
     };
     touchStart = null;
-    const swipe = swipeDirection(drag);
-    if (swipe) zap(swipe === "up" ? 1 : -1);
-    else if (
-      Math.abs(drag.dx) < TAP_SLOP_PX &&
-      Math.abs(drag.dy) < TAP_SLOP_PX
-    ) {
+    if (Math.abs(drag.dx) < TAP_SLOP_PX && Math.abs(drag.dy) < TAP_SLOP_PX) {
       if (selector) closeSelector();
       else controls.toggle({ autoHide: fullscreenActive() });
     }

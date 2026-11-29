@@ -76,7 +76,7 @@ Una sola interfaz; la app detecta la última forma de uso y se adapta (detalle e
 | | Control remoto / teclado | Puntero | Toque |
 |---|---|---|---|
 | Se ve | Foco ámbar, sin botones | Barra de controles al mover el mouse; se oculta (con el cursor) tras 3 s quieto | Controles al tocar el video; otro toque los oculta |
-| Cambiar Canal | ▲▼ / CH± | Botones ▲▼ | Botones ▲▼ o deslizar ▲▼ sobre el video |
+| Cambiar Canal | ▲▼ / CH± | Botones ▲▼ | Botones ▲▼ (el deslizar sobre el video se quitó el 29-11-2026) |
 | Selector | OK | Botón "Canales" | Vertical: lista bajo el video; horizontal: botón "Canales" |
 | Sonido / pantalla completa | La TV | Botones de la barra | Botones sobre el video |
 

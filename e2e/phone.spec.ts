@@ -63,22 +63,12 @@ test('on a phone held upright: video on top, then the Banner as a card that neve
   await expect(banner(page)).toBeVisible();
 });
 
-test('swiping up over the video zaps to the next Channel; swiping down, to the previous one', async ({ page }) => {
+test('a vertical swipe over the video does not change the Channel', async ({ page }) => {
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
 
   await swipe(page, { x: 195, y: 170 }, -90);
-  await expect(banner(page)).toContainText('Radio ADN');
-
   await swipe(page, { x: 195, y: 90 }, 90);
-  await expect(banner(page)).toContainText('24 horas');
-});
-
-test('a short drag over the video is not a swipe', async ({ page }) => {
-  await page.goto('/');
-  await expect(banner(page)).toContainText('24 horas');
-
-  await swipe(page, { x: 195, y: 120 }, -30);
 
   await page.waitForTimeout(300);
   await expect(banner(page)).toContainText('24 horas');
