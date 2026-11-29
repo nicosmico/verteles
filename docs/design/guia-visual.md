@@ -17,6 +17,7 @@ La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y 
   - a 32 px, también el punto;
   - a 16 px quedan la **V** y la barra.
 - **Nombre**: `VERTELES` en Big Shoulders Display 900 crema; al lado o debajo, `TV EN VIVO` en monoespaciada.
+- **Íconos de lanzador y de reproducción** (televisor, Now Playing del iPhone, `apple-touch-icon`): **sin borde**, fondo `--color-bg` a sangre completa y el contenido (punto, sigla y barra) dentro del 70 % central, porque el sistema los recorta con su propia máscara. Fuente: `docs/design/icono-app.svg`; se rasterizan con `node scripts/brand-icons.mjs`.
 - El logo genera el ícono de la app en el televisor, el favicon y el logo de la pantalla de carga. En los archivos de la app, la sigla va **convertida a trazos**, para no depender de la fuente.
 - `docs/design/logo.svg` es el logo VTL con la sigla en trazos (ticket 01 de la fase 2). El logo anterior (dos tarjetas pizarra con la V en el hueco) se descartó.
 

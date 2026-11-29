@@ -2,6 +2,7 @@ import type Hls from 'hls.js';
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
 import { watchForStrayPause } from './liveResume';
+import { setNowPlaying } from './nowPlaying';
 import { createVideoPresentation } from './videoPresentation';
 
 /**
@@ -87,8 +88,9 @@ export function createWebPlayer(container: HTMLElement): Player {
 
   return {
     presentation,
-    load(url, handler) {
+    load(url, handler, channelName) {
       onEvent = handler;
+      setNowPlaying(channelName);
       shownFrame = false;
       if (playsHlsNatively) {
         video.src = url;

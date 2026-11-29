@@ -5,8 +5,8 @@ export type PlayerEvent = 'playing' | 'error';
 
 /** The part of a platform Player the tuner drives. */
 export interface TunerPlayer {
-  /** Starts loading `url`; events about this load are reported to `onEvent`. */
-  load(url: string, onEvent: (event: PlayerEvent) => void): void;
+  /** Starts loading `url`; events about this load are reported to `onEvent`. `channelName` is for the system's now-playing display. */
+  load(url: string, onEvent: (event: PlayerEvent) => void, channelName?: string): void;
   stop(): void;
 }
 
@@ -74,7 +74,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, onChange }: TunerO
           } else {
             tryFrom(sourceIndex + 1);
           }
-        });
+        }, channel.name);
       };
 
       tryFrom(0);
