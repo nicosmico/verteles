@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { failStreams, serveLista, serveLogos } from './support';
+import { failStreams, serveLista, serveLogos, storedLastChannel, storedValue } from './support';
 
 // Favoritos and the Lista activa (docs/tickets/fase-2/03-favoritos.md).
 const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
@@ -80,6 +80,8 @@ test('tuning from Favoritos makes Zapping walk the Favoritos, and the app rememb
 
   await page.keyboard.press('PageUp');
   await expect(tuned(page)).toHaveText('★ 1 24 horas');
+  await expect.poll(() => storedValue(page, 'activeList')).toBe('favorites');
+  await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: '24 horas [cl]' });
 
   await page.reload();
   await expect(tuned(page)).toHaveText('★ 1 24 horas');

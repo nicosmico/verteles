@@ -173,3 +173,16 @@
   line-height: 1.4;
   color: var(--color-text-muted);
 }
+
+/* Arrows are drawn: the fonts carry no ▲▼◀▶. */
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hint svg {
+  height: 22px;
+  width: auto;
+  flex-shrink: 0;
+}
