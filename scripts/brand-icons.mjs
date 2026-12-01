@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
 const svg = readFileSync(new URL('../docs/design/icono-app.svg', import.meta.url), 'utf8');
-// [path, width, height]. Smart Hub shows Tizen TV app icons from a 512x423 PNG: a square 512 file would be
-// rescaled (non-integer) by the launcher, which looks soft. The mark stays square and centered; the sides take the icon's background.
+// [path, width, height]. The Tizen 9 launcher draws square icons (a non-square PNG gets letterboxed) and on a 4K panel
+// it draws them above 512 px, so the Tizen icon is a 1024x1024 square: the launcher downsamples instead of upscaling.
 const targets = [
-  ['src/platform/tizen/public/icon.png', 512, 423],
+  ['src/platform/tizen/public/icon.png', 1024, 1024],
   ['public/icon-512.png', 512, 512],
   ['public/icon-192.png', 192, 192],
   ['public/apple-touch-icon.png', 180, 180],

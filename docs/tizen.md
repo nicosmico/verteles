@@ -79,7 +79,7 @@ En builds locales sin `VERTELES_VERSION`, Diagnóstico muestra `dev`.
 
 ## Ícono de la app
 
-`config.xml` apunta a `icon.png`, que mide **512×423 px**: el tamaño que Smart Hub espera para el ícono de una app de televisor (relación 512:423). Un PNG cuadrado de 512 se reescalaba con un factor no entero en el lanzador (UI de 1920×1080) y se veía pixelado. `scripts/brand-icons.mjs` rasteriza `docs/design/icono-app.svg` directamente a ese tamaño (el SVG es vectorial, así que sale con antialiasing y sin reescalado): la marca queda cuadrada y centrada, a sangre completa y sin borde, dentro del 70 % central, y los costados se rellenan con el color de fondo. Para regenerarlo: `node scripts/brand-icons.mjs`.
+`config.xml` apunta a `icon.png`, un cuadrado de **1024×1024 px**. El launcher de Tizen 9 dibuja los íconos cuadrados, así que un PNG de 512×423 (el tamaño clásico de Smart Hub) quedaba con bandas arriba y abajo; y el panel es 4K, donde el Home dibuja los íconos a más de 512 px, por lo que uno de 512 se estiraba y se veía borroso. A 1024 el launcher reduce en vez de ampliar. `scripts/brand-icons.mjs` rasteriza `docs/design/icono-app.svg` (vectorial) directo a ese tamaño: a sangre completa, sin borde y con todo el contenido dentro del 70 % central. Para regenerarlo: `node scripts/brand-icons.mjs`. Los demás íconos (web y Now Playing) no cambian.
 
 ## Problemas conocidos
 
