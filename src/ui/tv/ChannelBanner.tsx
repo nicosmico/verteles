@@ -63,6 +63,18 @@ export function ChannelBanner(props: Props) {
                 : 'Conectando…'}
             </span>
           </Match>
+          <Match when={props.state.status === 'buffering'}>
+            <span class={styles.status}>
+              <span class={styles.connecting} aria-hidden="true" />
+              Cargando…
+            </span>
+          </Match>
+          <Match when={props.state.status === 'lost'}>
+            <span class={styles.status}>
+              <span class={styles.connecting} aria-hidden="true" />
+              Sin señal
+            </span>
+          </Match>
           <Match when={unavailable()}>
             <span class={styles.status}>No disponible</span>
           </Match>

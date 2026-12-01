@@ -65,6 +65,9 @@ export function createTizenPlayer(container: HTMLElement): Player {
             shownFrame = true;
             emit('playing');
           },
+          // AVPlay's buffering callbacks: Cargando… while it waits for data, back to live when it has it.
+          onbufferingstart: () => shownFrame && emit('stalled'),
+          onbufferingcomplete: () => shownFrame && emit('playing'),
           onerror: () => emit('error'),
           onstreamcompleted: () => emit('error'),
         });

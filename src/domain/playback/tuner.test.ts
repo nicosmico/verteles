@@ -49,7 +49,7 @@ function setup() {
   const player = fakePlayer();
   const clock = fakeClock();
   const states: TunerState[] = [];
-  const tuner = createTuner({ player, clock, sourceTimeoutMs: 8000, onChange: (state) => states.push(state) });
+  const tuner = createTuner({ player, clock, sourceTimeoutMs: 8000, stallDelayMs: 500, onChange: (state) => states.push(state) });
   return { player, clock, tuner, states, current: () => states.at(-1) };
 }
 
@@ -110,5 +110,88 @@ describe('tuner', () => {
 
     player.last.emit('playing');
     expect(current()).toMatchObject({ channel: { name: 'TVN' }, status: 'playing', firstFrameMs: 5000 });
+  });
+
+  describe('once playing', () => {
+    const tuned = () => {
+      const world = setup();
+      world.tuner.tune(channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8'));
+      world.player.last.emit('playing');
+      return world;
+    };
+
+    it('shows Cargando only after the stall lasts 500 ms, and goes back to playing when data returns', () => {
+      const { player, clock, current } = tuned();
+
+      player.last.emit('stalled');
+      clock.advance(499);
+      expect(current()).toMatchObject({ status: 'playing' });
+      clock.advance(1);
+      expect(current()).toMatchObject({ status: 'buffering' });
+
+      player.last.emit('playing');
+      expect(current()).toMatchObject({ status: 'playing', firstFrameMs: null });
+    });
+
+    it('never flashes Cargando for a stall shorter than 500 ms', () => {
+      const { player, clock, states } = tuned();
+      const before = states.length;
+
+      player.last.emit('stalled');
+      clock.advance(300);
+      player.last.emit('playing');
+      clock.advance(1000);
+
+      expect(states).toHaveLength(before);
+    });
+
+    it('ignores a stall while still connecting: the Banner already says Conectando', () => {
+      const { player, clock, tuner, current } = setup();
+      tuner.tune(channel('Mega', 'https://a/mega.m3u8'));
+      player.last.emit('stalled');
+      clock.advance(2000);
+      expect(current()).toMatchObject({ status: 'connecting' });
+    });
+
+    it('says Sin señal when playback breaks and retries the Sources from the first', () => {
+      const { player, current } = tuned();
+
+      player.last.emit('error');
+      expect(current()).toMatchObject({ status: 'lost' });
+      expect(player.last.url).toBe('https://a/mega.m3u8');
+
+      player.last.emit('error');
+      expect(current()).toMatchObject({ status: 'lost' });
+      expect(player.last.url).toBe('https://b/mega.m3u8');
+
+      player.last.emit('playing');
+      expect(current()).toMatchObject({ status: 'playing', sourceIndex: 1, firstFrameMs: null });
+    });
+
+    it('ends as Canal no disponible when no Source answers after the signal is lost', () => {
+      const { player, clock, current } = tuned();
+
+      player.last.emit('error'); // Broke: a again.
+      player.last.emit('error'); // b.
+      player.last.emit('error');
+
+      expect(current()).toMatchObject({ status: 'unavailable' });
+      clock.advance(20_000);
+      expect(player.loads).toHaveLength(3);
+    });
+
+    it('does not show Cargando after the signal was lost or the Channel changed', () => {
+      const { player, clock, tuner, current } = tuned();
+      const first = player.last;
+
+      first.emit('stalled');
+      tuner.tune(channel('TVN', 'https://a/tvn.m3u8'));
+      clock.advance(1000);
+
+      expect(current()).toMatchObject({ channel: { name: 'TVN' }, status: 'connecting' });
+      first.emit('stalled');
+      first.emit('error');
+      expect(player.loads).toHaveLength(2);
+    });
   });
 });

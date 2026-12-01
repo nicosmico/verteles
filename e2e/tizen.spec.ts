@@ -261,3 +261,41 @@ test('on a TV, going Home releases AVPlay and coming back tunes the Channel agai
   await expect(page.getByText('En vivo')).toBeVisible();
   expect((await calls()).at(-1)).toBe('play');
 });
+
+test('on a TV, AVPlay buffering shows Cargando… and live again once it completes', async ({ page }) => {
+  await page.addInitScript(() => {
+    let listener: { oncurrentplaytime?: (ms: number) => void } = {};
+    let prepares = 0;
+    Object.assign(window, {
+      __avplayListener: () => listener,
+      webapis: {
+        avplay: {
+          open: () => {},
+          close: () => {},
+          stop: () => {},
+          setDisplayRect: () => {},
+          setDisplayMethod: () => {},
+          setListener: (next: typeof listener) => (listener = next),
+          // Only the first load answers: after the break the Sources stay silent, so Sin señal holds.
+          prepareAsync: (onSuccess: () => void) => ++prepares === 1 && setTimeout(onSuccess, 10),
+          play: () => setTimeout(() => listener.oncurrentplaytime?.(1), 10),
+        },
+      },
+    });
+  });
+  type Listener = { onbufferingstart?(): void; onbufferingcomplete?(): void; onerror?(): void };
+  const fire = (name: keyof Listener) =>
+    page.evaluate((callback) => (window as unknown as { __avplayListener(): Listener }).__avplayListener()[callback]?.(), name);
+  const status = page.getByRole('region', { name: 'Canal actual' });
+
+  await page.goto(tizenIndex);
+  await expect(status).toContainText('En vivo');
+
+  await fire('onbufferingstart');
+  await expect(status).toContainText('Cargando…');
+  await fire('onbufferingcomplete');
+  await expect(status).toContainText('En vivo');
+
+  await fire('onerror');
+  await expect(status).toContainText('Sin señal');
+});

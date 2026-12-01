@@ -3,6 +3,8 @@
 
 export interface AvPlayListener {
   oncurrentplaytime?(milliseconds: number): void;
+  onbufferingstart?(): void;
+  onbufferingcomplete?(): void;
   onerror?(error: unknown): void;
   onstreamcompleted?(): void;
 }

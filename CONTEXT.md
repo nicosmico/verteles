@@ -67,8 +67,16 @@ La pantalla principal: el Canal a pantalla completa, con Zapping y el Banner de 
 _Avoid_: reproductor, player (para la pantalla)
 
 **Banner de canal** (`ChannelBanner`):
-El aviso breve que aparece al sintonizar un Canal, con su Número, logo, nombre, Grupo y estado (*En vivo*, *Conectando…*). Desaparece solo a los 4 s; se queda mientras el Canal conecta o no está disponible.
+El aviso breve que aparece al sintonizar un Canal, con su Número, logo, nombre, Grupo y estado (*En vivo*, *Conectando…*, *Cargando…*, *Sin señal*). Desaparece solo a los 4 s; se queda mientras el Canal conecta, carga, no tiene señal o no está disponible.
 _Avoid_: OSD, info bar, playback bar
+
+**Cargando** (`buffering`):
+El estado de un Canal que ya se veía y se detiene esperando datos. El Banner lo dice solo si la espera dura más de 500 ms; al volver los datos, vuelve a *En vivo*. La app no ofrece pausa ni «volver al vivo»: si el video queda a más de ~10 s de su posición normal en vivo, salta solo (web).
+_Avoid_: buffering (en la UI), diferido, fuera de vivo
+
+**Sin señal** (`lost`):
+El estado de un Canal que se veía y se cortó a mitad de transmisión. La app reintenta sus Fuentes desde la primera; si ninguna responde, pasa a Canal no disponible.
+_Avoid_: error de stream, canal caído
 
 **Forma de uso** (`InputMode`):
 Cómo se está usando la app ahora: `remote` (control remoto o teclado), `pointer` (mouse) o `touch` (dedo). Es la del último evento recibido; el televisor siempre está en `remote`. Cada forma de uso decide qué se ve (ayuda de teclas, barra de controles, botones sobre el video). Ver ADR-0012.
