@@ -79,7 +79,7 @@ En builds locales sin `VERTELES_VERSION`, Diagnóstico muestra `dev`.
 
 ## Ícono de la app
 
-`config.xml` apunta a `icon.png`, un cuadrado de **1024×1024 px**. El launcher de Tizen 9 dibuja los íconos cuadrados, así que un PNG de 512×423 (el tamaño clásico de Smart Hub) quedaba con bandas arriba y abajo; y el panel es 4K, donde el Home dibuja los íconos a más de 512 px, por lo que uno de 512 se estiraba y se veía borroso. A 1024 el launcher reduce en vez de ampliar. `scripts/brand-icons.mjs` rasteriza `docs/design/icono-app.svg` (vectorial) directo a ese tamaño: a sangre completa, sin borde y con todo el contenido dentro del 70 % central. Para regenerarlo: `node scripts/brand-icons.mjs`. Los demás íconos (web y Now Playing) no cambian.
+`config.xml` apunta a `icon.png`, un cuadrado de **1024×1024 px**. El launcher de Tizen 9 dibuja los íconos cuadrados, así que un PNG de 512×423 (el tamaño clásico de Smart Hub) quedaba con bandas arriba y abajo; y el panel es 4K, donde el Home dibuja los íconos a más de 512 px, por lo que uno de 512 se estiraba y se veía borroso. A 1024 el launcher reduce en vez de ampliar. `scripts/brand-icons.mjs` rasteriza `docs/design/icono-app.svg` (vectorial) directo a ese tamaño: a sangre completa, sin borde y con el contenido escalado al 72 % (se lee más nítido en el launcher 4K que al 92 %). Para regenerarlo: `node scripts/brand-icons.mjs`. Los demás íconos (web y Now Playing) se regeneran con el mismo script.
 
 ## Problemas conocidos
 
