@@ -58,7 +58,7 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 - **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter, "Prueba con otro canal" y el botón **Reintentar** (borde fino; con control remoto, siempre enfocado: lleno de ámbar con su `OK`; con puntero, hover lo llena).
 - **Leyendas de teclas** (key caps): todo nombre o ícono de tecla del control remoto en una leyenda (`OK`, `Back`, ▲▼, ◀▶, `Mantener OK`) va dentro de una **tecla dibujada**: borde fino de 2 px `--color-line-strong`, esquinas de 8 px, texto o ícono en crema; la acción va al lado, sin marco. Un solo componente (`KeyCap`) para la pastilla de abajo, el pie del Selector y "Back · Presiona otra vez para salir".
 - **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`[▲▼] CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
-- **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde, **Siguiente en ámbar**), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
+- **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde y ▲ a la izquierda, **Siguiente en ámbar** y ▼ a la derecha: los íconos apuntan hacia donde se mueve la lista, que crece hacia abajo), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
 
 ## Selector de canales (fase 2)
 
