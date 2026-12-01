@@ -37,10 +37,10 @@ export function Controls(props: Props) {
       </button>
       <div class={styles.zap}>
         <button type="button" tabIndex={-1} aria-label="Canal anterior" title="Canal anterior" onClick={props.onPrevious}>
-          <Arrow down />
+          <Arrow />
         </button>
         <button type="button" tabIndex={-1} aria-label="Canal siguiente" title="Canal siguiente" onClick={props.onNext}>
-          <Arrow />
+          <Arrow down />
         </button>
       </div>
       <button type="button" tabIndex={-1} aria-label={soundLabel()} title={soundLabel()} data-sound-toggle onClick={props.onToggleSound}>
@@ -78,11 +78,11 @@ export function PortraitZap(props: { onPrevious(): void; onNext(): void }) {
   return (
     <div class={styles.portraitZap}>
       <button type="button" tabIndex={-1} aria-label="Canal anterior" onClick={props.onPrevious}>
-        <Arrow down />
+        <Arrow />
         Anterior
       </button>
       <button type="button" tabIndex={-1} aria-label="Canal siguiente" class={styles.primary} onClick={props.onNext}>
-        <Arrow />
+        <Arrow down />
         Siguiente
       </button>
     </div>

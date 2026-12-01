@@ -1,6 +1,6 @@
 // Drawn, not typed: the fonts carry no ▲ or ▼.
 
-/** ▲ (next Channel) or, with `down`, ▼ (previous Channel). */
+/** ▲ or, with `down`, ▼. On the phone and pointer UI ▼ is Siguiente and ▲ is Anterior, the way the list moves. */
 export function Arrow(props: { down?: boolean }) {
   return (
     <svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
