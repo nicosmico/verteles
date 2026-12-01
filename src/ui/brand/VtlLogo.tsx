@@ -13,9 +13,11 @@ export function VtlLogo(props: { size: number }) {
     <svg width={props.size} height={props.size} viewBox="0 0 100 100" aria-hidden="true" class={styles.logo}>
       <rect width="100" height="100" rx="22" class={styles.panel} />
       <rect x="5" y="5" width="90" height="90" rx="18" class={styles.line} />
-      <circle cx="73" cy="26" r="6" class={styles.amber} />
-      <path d={LETTERS} transform="translate(0.29 0)" class={styles.letters} />
-      <rect x="20" y="76" width="59" height="5" rx="2.5" class={styles.amber} />
+      <g transform="translate(0.5 -12.6)">
+        <circle cx="75" cy="34.3" r="4" class={styles.amber} />
+        <path d={LETTERS} transform="translate(0.29 0)" class={styles.letters} />
+        <rect x="20" y="76" width="59" height="5" rx="2.5" class={styles.amber} />
+      </g>
     </svg>
   );
 }
