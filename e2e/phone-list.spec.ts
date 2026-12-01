@@ -174,3 +174,16 @@ test.describe('a phone on its side', () => {
     await expect(selector).toHaveCount(0);
   });
 });
+
+test('a Channel tapped under the Noticias chip makes Canal siguiente stay in Noticias', async ({ page }) => {
+  await page.goto('/');
+  await expect(banner(page)).toContainText('24 horas');
+
+  await chip(page, 'Noticias').tap();
+  await row(page, 'CHV Noticias').tap();
+  await expect(banner(page)).toContainText('CHV Noticias');
+  await page.getByRole('button', { name: 'Canal siguiente' }).tap();
+
+  await expect(banner(page)).toContainText('CNN Chile');
+  await expect(page.getByTestId('banner-number')).toHaveText('026');
+});

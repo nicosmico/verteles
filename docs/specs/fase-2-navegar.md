@@ -32,27 +32,27 @@ Todo funciona en las tres formas de uso (ADR-0012). Diseño: [`docs/design/guia-
 
 | Situación | Comportamiento |
 |---|---|
-| OK viendo TV | Abre el Selector con el foco en el Canal actual, dentro del Grupo **Todos** (o **Favoritos** si la Lista activa es Favoritos) |
+| OK viendo TV | Abre el Selector con el foco en el Canal actual, dentro del Grupo del Alcance del Zapping (**Todos** si ese Grupo ya no está en la Lista) |
 | ▲▼ en el Selector | Recorre la columna con foco. Mantener ▼ recorre fluido (lista virtualizada) |
 | ◀ / ▶ | Cambia entre las columnas Grupos y Canales. Cada columna recuerda su posición |
 | Foco en un Grupo | La columna Canales muestra los de ese Grupo. *Todos* = la Lista completa. Al final de la columna, *Listas* y *Ajustes* aparecen deshabilitados hasta la fase 3 |
-| OK sobre un Canal | Lo sintoniza y cierra el Selector. Desde Favoritos, la Lista activa pasa a ser Favoritos; desde Todos o cualquier Grupo, pasa a ser la Lista de Chile |
+| OK sobre un Canal | Lo sintoniza y cierra el Selector. El Grupo desde el que se eligió pasa a ser el Alcance del Zapping (Favoritos, Todos o un Grupo como Noticias) |
 | Back en el Selector | Cierra sin cambiar nada |
 | Mantener OK (~0,8 s) sobre un Canal del Selector, o viendo TV | Marca o desmarca el Canal como Favorito. Muestra la pastilla "★ Agregado a Favoritos" o "Quitado de Favoritos". No sintoniza ni abre nada |
-| Zapping | Recorre la Lista activa completa. Los Grupos no filtran el Zapping |
-| Lista activa = Favoritos | El Número de canal es la posición en Favoritos (★ 1, ★ 2…). El Banner lo indica en su franja: `★ FAVORITO 01` en vez de `CANAL 001` (ticket 07) |
+| Zapping | Recorre el Alcance del Zapping: el Grupo desde el que se eligió el Canal, dando la vuelta al llegar al final. Desde *Noticias*, solo Noticias; desde *Todos*, toda la Lista. El Número de canal no cambia en un Grupo: sigue siendo el de la Lista (ticket 09) |
+| Alcance = Favoritos | El Número de canal es la posición en Favoritos (★ 1, ★ 2…). El Banner lo indica en su franja: `★ FAVORITO 01` en vez de `CANAL 001` (ticket 07) |
 | Favoritos vacío | El Grupo Favoritos muestra "Mantén OK sobre un canal para agregarlo aquí" |
-| Se desmarca el Canal que se está viendo con Favoritos activa | Sigue en pantalla. El próximo Zapping parte desde su posición anterior |
+| Se desmarca el Canal que se está viendo con Favoritos como alcance | Sigue en pantalla. El próximo Zapping parte desde su posición anterior |
 | Teclas 0–9 viendo TV | Muestra `CANAL 12_` arriba a la derecha. Salta 1,5 s después del último dígito, al tercer dígito, o con OK |
 | Número que no existe | `NO EXISTE EL CANAL 250` durante 2 s; se queda en el Canal actual |
 | Teléfono vertical | La lista vive bajo el video: chips de Grupos deslizables y filas tocables con ★. No hay que abrir nada |
 | Puntero / teléfono horizontal | Botón **Canales** en la barra de controles abre el Selector. Cada fila tiene ★ al pasar el mouse |
-| Reapertura | Recuerda la Lista activa y el último Canal (ticket 07 de la fase 1) |
+| Reapertura | Recuerda el Alcance del Zapping y el último Canal (ticket 07 de la fase 1) |
 
 ## Decisiones de implementación
 
 - **Favoritos** (`domain/favorites/favorites.ts`, puro): guarda la Identidad de canal de cada Favorito, en el orden en que se marcaron. Una función resuelve esa lista contra la Lista importada y numera desde 1. Un Favorito que ya no está en la Lista no se muestra, pero no se borra (puede volver en la próxima descarga). Se guarda en `Storage` (`favorites`).
-- **Lista activa** (`activePlaylist`: `'chile' | 'favorites'`), guardada en `Storage`. El Zapping, los Números y el Banner usan los Canales de la Lista activa.
+- **Alcance del Zapping** (`ZapScope`: la Lista de Chile entera o un Grupo, o Favoritos), guardado en `Storage` (clave `activeList`). El Zapping usa sus Canales; el Banner indica Favoritos solo si es el alcance. Los números del control buscan siempre en la Lista completa y devuelven el alcance a *Todos*.
 - **Mantener OK**: las plataformas entregan también el evento de soltar la tecla (`keyup`). La lógica es pura y usa un reloj inyectado (`ui/input/longPress.ts`):
   - si se suelta antes de 0,8 s, es OK normal (abrir el Selector o sintonizar);
   - si se mantiene, es Favorito.
@@ -79,7 +79,7 @@ Seams (TDD):
   - OK abre el Selector en el Canal actual; ▼ y OK sintonizan; Back cierra sin cambiar nada.
   - Un Grupo filtra los Canales.
   - Mantener Enter marca un Favorito y Favoritos lo muestra.
-  - Elegir desde Favoritos cambia el Zapping a Favoritos y lo recuerda al reabrir.
+  - Elegir desde un Grupo (Favoritos, Noticias…) limita el Zapping a ese Grupo, y se recuerda al reabrir; escribir un número lo devuelve a *Todos*.
   - Escribir `1` `2` salta al Canal 12; un número inexistente muestra el aviso.
   - En el teléfono vertical, tocar una fila sintoniza y la ★ marca.
   - Con puntero, el botón Canales abre el Selector.

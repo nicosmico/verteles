@@ -6,7 +6,8 @@ import { Star } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './PhoneChannelList.module.css';
-import { createSelectorModel, type ActiveList, type SelectorAction } from './selectorModel';
+import type { ZapScope } from '../../domain/playback/zapScope';
+import { createSelectorModel, type SelectorAction } from './selectorModel';
 
 /** Row height on the 720 px portrait canvas: 96 canvas px are 52 CSS px on a 390 px wide phone. */
 export const PHONE_ROW_HEIGHT = 96;
@@ -19,7 +20,7 @@ interface Props {
   /** The Favoritos, resolved and numbered. */
   favorites: Channel[];
   favoriteKeys: string[];
-  activeList: ActiveList;
+  scope: ZapScope;
   /** Identidad de canal of the Channel on screen, marked "Viendo". */
   currentKey: string | null;
   onTune(action: Exclude<SelectorAction, 'close' | 'none'>): void;
@@ -29,8 +30,8 @@ interface Props {
 /**
  * A phone held upright (guia-visual.md): the Channels always under the video, with
  * Grupo chips that slide sideways and rows to tap. It is the Selector de canales
- * without the panel, so it runs on the same model: tapping a row from Favoritos
- * makes Favoritos the Lista activa, from anywhere else the Lista importada.
+ * without the panel, so it runs on the same model: tapping a row makes the
+ * Grupo it is listed in the Alcance del Zapping.
  * The list takes the rest of the screen, so how many rows fit is measured on resize.
  */
 export function PhoneChannelList(props: Props) {
@@ -41,7 +42,7 @@ export function PhoneChannelList(props: Props) {
     createSelectorModel({
       channels: props.channels,
       favorites: untrack(() => props.favorites),
-      activeList: untrack(() => props.activeList),
+      scope: untrack(() => props.scope),
       currentKey: untrack(() => props.currentKey),
       visibleRows: untrack(rows) || FIRST_ROWS,
     }),

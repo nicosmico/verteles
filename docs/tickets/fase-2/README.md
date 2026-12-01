@@ -22,7 +22,7 @@ Avance: [issue #28](https://github.com/nicosmico/verteles/issues/28) · Spec: [`
 
 - **Mergeado en `main`:** tickets 01–05 y 07, y la regla "avisar antes de cambiar" (PR #41). El Release **v0.3.0** está publicado, pero **todavía no está instalado en el TV**.
 - **Para instalar en el TV:** el Mac cambió de IP a `192.168.1.85` y la **Host PC IP** del TV debe ponerse en esa IP (Apps → engranaje → 1 2 3 4 5), con un reinicio del TV. Si `sdb connect` falla con la IP correcta, `sdb kill-server` (ver `docs/tizen.md`). El TV está en `192.168.1.86` (`.env.local`).
-- **Aprobados por el dueño, en este orden:** 08 (pantalla completa y Ventana flotante) y 09 (Zapping por Grupo, parte 1 hecha).
+- **Aprobados por el dueño, en este orden:** 08 (pantalla completa y Ventana flotante) y 09 (Zapping por Grupo, hecho).
 - **Pedidos después, falta confirmar el plan:** 10 (fuera de vivo) y 11 (chips más chicos).
 - **Después:** ticket 06 (instalar v0.3.x en el TV, medir con Diagnóstico y escribir `docs/specs/fase-2-resultados.md`).
 - **Regla de trabajo:** antes de cualquier cambio, explicar al dueño qué se hará y esperar su visto bueno (`AGENTS.md`).
