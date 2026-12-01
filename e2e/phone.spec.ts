@@ -63,6 +63,18 @@ test('on a phone held upright: video on top, then the Banner as a card that neve
   await expect(banner(page)).toBeVisible();
 });
 
+test('on a phone held upright the Canal no disponible card sits inside the video, away from the screen top', async ({ page }) => {
+  await page.goto('/');
+  const card = page.getByTestId('unavailable-card');
+  await expect(card).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+
+  await expect.poll(async () => (await card.boundingBox())!.y).toBeGreaterThanOrEqual(8);
+  const video = (await page.getByTestId('video').boundingBox())!;
+  const box = (await card.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(video.y + video.height - 8);
+});
+
 test('a vertical swipe over the video does not change the Channel', async ({ page }) => {
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
@@ -81,7 +93,7 @@ test('tapping the video shows the controls over it, and tapping again hides them
   const fullscreen = page.getByRole('button', { name: 'Pantalla completa' });
   await expect(fullscreen).toBeHidden();
 
-  await page.getByTestId('video').tap();
+  await page.getByTestId('video').tap({ position: { x: 60, y: 170 } });
   await expect(fullscreen).toBeVisible();
   expect((await fullscreen.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 
@@ -98,7 +110,7 @@ test('touch controls hide by themselves after 3 s, and pressing a control restar
   const bar = page.getByTestId('controls');
   await expect(bar).toBeHidden();
 
-  await page.getByTestId('video').tap();
+  await page.getByTestId('video').tap({ position: { x: 60, y: 170 } });
   await expect(bar).toBeVisible();
 
   // Upright, ▲▼ live under the video (always there): the bar holds the sound button.

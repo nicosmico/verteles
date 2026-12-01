@@ -631,7 +631,7 @@ function UnavailableCard(props: {
       ? `Probamos sus ${props.sources} fuentes y ninguna respondió.`
       : "Probamos su fuente y no respondió.";
   return (
-    <div class={styles.card}>
+    <div class={styles.card} data-testid="unavailable-card">
       <svg
         width="96"
         height="96"

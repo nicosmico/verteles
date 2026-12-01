@@ -178,26 +178,32 @@
 }
 
 [data-orientation='portrait'] .card {
-  /* Above the middle: clear of the sound pill and the full screen button along the video's bottom edge. */
-  top: calc(var(--portrait-video-h) / 2 - var(--space-4));
+  /* Inside the video, clear of the sound pill along its bottom edge, and never against the screen's top. */
+  top: var(--space-3);
   width: auto;
   left: var(--space-4);
   right: var(--space-4);
-  padding: var(--space-3);
-  gap: 12px;
+  padding: var(--space-2) var(--space-3);
+  gap: 8px;
   border-radius: 28px;
-  transform: translateY(-50%);
+  transform: none;
 }
 
 [data-orientation='portrait'] .card svg {
-  width: 48px;
-  height: 48px;
+  display: none;
 }
 
 [data-orientation='portrait'] .cardTitle {
-  font-size: 40px;
+  font-size: 36px;
 }
 
 [data-orientation='portrait'] .cardText {
+  font-size: 24px;
+  line-height: 1.3;
+}
+
+[data-orientation='portrait'] .retry {
+  height: 60px;
+  margin-top: 0;
   font-size: 26px;
 }
