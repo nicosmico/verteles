@@ -1,7 +1,10 @@
 import type { Channel } from '../playlist/channel';
 
-/** What a Player reports about the Source it is loading. */
-export type PlayerEvent = 'playing' | 'error';
+/**
+ * What a Player reports about the Source it is loading: `playing` (the first frame, and again when data
+ * returns after a stall), `stalled` (playback waits for data) and `error` (the Source broke or ended).
+ */
+export type PlayerEvent = 'playing' | 'stalled' | 'error';
 
 /** The part of a platform Player the tuner drives. */
 export interface TunerPlayer {
@@ -18,10 +21,11 @@ export interface TunerClock {
 
 export interface TunerState {
   channel: Channel;
-  status: 'connecting' | 'playing' | 'unavailable';
+  /** `buffering` is Cargando… (playing, waiting for data); `lost` is Sin señal (it broke mid-stream, trying the Sources again). */
+  status: 'connecting' | 'playing' | 'buffering' | 'lost' | 'unavailable';
   /** Index of the Source being tried or playing. */
   sourceIndex: number;
-  /** Time from tuning to the first frame, once playing. */
+  /** Time from tuning to the first frame, once playing; null after a recovery (not a first frame). */
   firstFrameMs: number | null;
 }
 
@@ -30,6 +34,8 @@ export interface TunerOptions {
   clock: TunerClock;
   /** How long a Source may take to show its first frame before trying the next one. */
   sourceTimeoutMs: number;
+  /** How long playback must stall before the Banner says Cargando…, so a short blip never flashes. */
+  stallDelayMs?: number;
   onChange(state: TunerState): void;
 }
 
@@ -38,7 +44,7 @@ export interface TunerOptions {
  * A Source that errors or shows no frame within `sourceTimeoutMs` is skipped;
  * when none plays, the Channel is "Canal no disponible".
  */
-export function createTuner({ player, clock, sourceTimeoutMs, onChange }: TunerOptions) {
+export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500, onChange }: TunerOptions) {
   // Each tune() starts a new attempt; anything from an older attempt is ignored.
   let attempt = 0;
   let cancelPending = () => {};
@@ -49,35 +55,67 @@ export function createTuner({ player, clock, sourceTimeoutMs, onChange }: TunerO
       cancelPending();
       const startedAt = clock.now();
 
-      const tryFrom = (sourceIndex: number) => {
+      // `recovering`: playback broke after it was playing, so while the Sources are tried again the Banner says Sin señal.
+      const tryFrom = (sourceIndex: number, recovering: boolean) => {
         const url = channel.sources[sourceIndex];
         if (url === undefined) {
           player.stop();
           onChange({ channel, status: 'unavailable', sourceIndex: channel.sources.length - 1, firstFrameMs: null });
           return;
         }
-        onChange({ channel, status: 'connecting', sourceIndex, firstFrameMs: null });
+        onChange({ channel, status: recovering ? 'lost' : 'connecting', sourceIndex, firstFrameMs: null });
 
-        let settled = false;
-        const settle = () => {
-          if (settled || current !== attempt) return false;
-          settled = true;
+        // connecting: waiting for the first frame; playing: past it; done: this load no longer counts.
+        let phase: 'connecting' | 'playing' | 'done' = 'connecting';
+        let cancelStall = () => {};
+        const finish = () => {
+          phase = 'done';
           cancelTimeout();
-          return true;
+          cancelStall();
         };
-        const cancelTimeout = clock.setTimer(() => settle() && tryFrom(sourceIndex + 1), sourceTimeoutMs);
-        cancelPending = cancelTimeout;
+        const cancelTimeout = clock.setTimer(() => {
+          if (current !== attempt || phase !== 'connecting') return;
+          finish();
+          tryFrom(sourceIndex + 1, recovering);
+        }, sourceTimeoutMs);
+        cancelPending = () => {
+          cancelTimeout();
+          cancelStall();
+        };
+        let buffering = false;
         player.load(url, (event) => {
-          if (!settle()) return;
-          if (event === 'playing') {
-            onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: clock.now() - startedAt });
+          if (current !== attempt || phase === 'done') return;
+          if (phase === 'connecting') {
+            if (event === 'stalled') return;
+            cancelTimeout();
+            if (event === 'error') {
+              phase = 'done';
+              return tryFrom(sourceIndex + 1, recovering);
+            }
+            phase = 'playing';
+            onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: recovering ? null : clock.now() - startedAt });
+            return;
+          }
+          if (event === 'stalled') {
+            if (buffering) return;
+            cancelStall();
+            cancelStall = clock.setTimer(() => {
+              buffering = true;
+              onChange({ channel, status: 'buffering', sourceIndex, firstFrameMs: null });
+            }, stallDelayMs);
+          } else if (event === 'playing') {
+            cancelStall();
+            if (!buffering) return;
+            buffering = false;
+            onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: null });
           } else {
-            tryFrom(sourceIndex + 1);
+            finish();
+            tryFrom(0, true);
           }
         }, channel.name);
       };
 
-      tryFrom(0);
+      tryFrom(0, false);
     },
   };
 }

@@ -13,7 +13,7 @@ Avance: [issue #28](https://github.com/nicosmico/verteles/issues/28) · Spec: [`
 | 07 | [Ajustes tras probar en el teléfono](07-ajustes-tras-probar-en-el-telefono.md) | [#39](https://github.com/nicosmico/verteles/issues/39) | AFK | 01–05 | Principal |
 | 08 | [Pantalla completa del video y Ventana flotante](08-pantalla-completa-y-ventana-flotante.md) | [#42](https://github.com/nicosmico/verteles/issues/42) | AFK | 05 | Sonnet (alto) + revisión |
 | 09 | [Zapping dentro del Grupo elegido](09-zapping-dentro-del-grupo.md) | [#43](https://github.com/nicosmico/verteles/issues/43) | AFK | 03, 05 | Principal |
-| 10 | [Fuera de vivo y volver al vivo](10-fuera-de-vivo.md) | — | AFK | 03 | Por definir |
+| 10 | [Fuera de vivo y volver al vivo](10-fuera-de-vivo.md) | [#47](https://github.com/nicosmico/verteles/issues/47) | AFK | 03 | Sonnet (alto) + revisión |
 | 11 | [Chips de Grupos más chicos en el teléfono](11-chips-mas-chicos.md) | — | AFK | 05 | Sonnet (medio) |
 
 **Orden:** 01 primero, porque todo se construye sobre el estilo nuevo. Después, 02 y 04 en paralelo; luego 03 y, al final, 05. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.

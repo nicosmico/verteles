@@ -1,6 +1,7 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
+import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_SYNC_DISTANCE_SEC, watchLiveEdge } from './liveEdge';
 import { watchForStrayPause } from './liveResume';
 import { setNowPlaying } from './nowPlaying';
 import { createVideoPresentation } from './videoPresentation';
@@ -21,7 +22,6 @@ export function createWebPlayer(container: HTMLElement): Player {
   const playsHlsNatively = video.canPlayType('application/vnd.apple.mpegurl') !== '';
   let hls: Hls | null = null;
   let onEvent: ((event: PlayerEvent) => void) | null = null;
-  let shownFrame = false;
   let soundBlocked = false;
   const blockedListeners = new Set<(blocked: boolean) => void>();
   const setSoundBlocked = (blocked: boolean) => {
@@ -31,10 +31,12 @@ export function createWebPlayer(container: HTMLElement): Player {
   };
 
   const emit = (event: PlayerEvent) => onEvent?.(event);
-  video.addEventListener('playing', () => {
-    if (shownFrame) return;
-    shownFrame = true;
-    emit('playing');
+  // The first frame, and again each time data returns after a stall: the tuner tells them apart.
+  video.addEventListener('playing', () => emit('playing'));
+  video.addEventListener('waiting', () => emit('stalled'));
+  // `stalled` also fires while data is merely slow to arrive and playback goes on: only a starved video is stalled.
+  video.addEventListener('stalled', () => {
+    if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) emit('stalled');
   });
   video.addEventListener('error', () => emit('error'));
 
@@ -47,16 +49,35 @@ export function createWebPlayer(container: HTMLElement): Player {
       void video.play().catch(() => {});
     });
 
+  const goLive = () => {
+    if (hls?.liveSyncPosition != null) video.currentTime = hls.liveSyncPosition;
+    else if (video.seekable.length > 0) video.currentTime = video.seekable.end(video.seekable.length - 1);
+  };
+
   // The browser may pause the video on its own (background, leaving native full screen, closing the PiP window).
   const stopWatchingPauses = watchForStrayPause({
     video,
     document,
     isTuned: () => onEvent !== null,
-    goLive: () => {
-      if (hls?.liveSyncPosition != null) video.currentTime = hls.liveSyncPosition;
-      else if (video.seekable.length > 0) video.currentTime = video.seekable.end(video.seekable.length - 1);
-    },
+    goLive,
     play: () => video.play(),
+  });
+
+  // The app stays live by itself: a video more than ~10 s past its normal live position jumps to the live edge.
+  // hls.js reports that position (`liveSyncPosition`); native HLS only knows the end of what can be sought, and
+  // its own sync distance sits inside that.
+  const stopWatchingLiveEdge = watchLiveEdge({
+    clock: {
+      setTimer(run, ms) {
+        const id = setTimeout(run, ms);
+        return () => clearTimeout(id);
+      },
+    },
+    intervalMs: 5000,
+    maxBehindSec: playsHlsNatively ? NATIVE_SYNC_DISTANCE_SEC + MAX_BEHIND_LIVE_SEC : MAX_BEHIND_LIVE_SEC,
+    behindSec: () => behindLive(video, hls?.liveSyncPosition ?? null),
+    isActive: () => onEvent !== null && !video.paused,
+    goLive,
   });
 
   const useHls = async (url: string, handler: (event: PlayerEvent) => void) => {
@@ -91,7 +112,6 @@ export function createWebPlayer(container: HTMLElement): Player {
     load(url, handler, channelName) {
       onEvent = handler;
       setNowPlaying(channelName);
-      shownFrame = false;
       if (playsHlsNatively) {
         video.src = url;
         play();
@@ -120,6 +140,7 @@ export function createWebPlayer(container: HTMLElement): Player {
     destroy() {
       stop();
       stopWatchingPauses();
+      stopWatchingLiveEdge();
       blockedListeners.clear();
       presentation.destroy();
       hls?.destroy();

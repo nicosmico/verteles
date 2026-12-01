@@ -1,6 +1,6 @@
 # 10 — Fuera de vivo y volver al vivo
 
-**Tipo:** AFK · **Depende de:** 03 · **Issue:** pendiente de crear · **Estado:** propuesto, acotado por el dueño
+**Tipo:** AFK · **Depende de:** 03 · **Issue:** #47 · **Estado:** hecho (decisión final del dueño, 01-12-2026)
 
 ## Problema
 
@@ -12,12 +12,22 @@ No le interesa *cuánto* atrás va el video. Solo quiere:
 - que se vea que **ya no va en vivo**;
 - y que **al tocar ese mismo estado** (o con OK en el TV) se vuelva al vivo.
 
-## Propuesta (por confirmar los detalles al implementar)
+## Decisión final (01-12-2026, issue #47)
 
-- **Estados del Banner:**
+**No hay estado «Diferido» ni botón «Volver al vivo»: la app se mantiene en vivo sola.**
+
+- **Web:** si el video queda a más de ~10 s de su posición normal en vivo, salta solo al vivo (revisión cada 5 s contra `hls.liveSyncPosition`, que ya descuenta el atraso normal; en HLS nativo, contra el final de `video.seekable`, sumando el atraso normal de Safari, ~20 s). Al volver a la pestaña ya lo hacía `liveResume`.
+- **Estados del Banner** (en el espacio fijo de estado, así que cambiar no mueve nada; el Banner se queda visible mientras dura, como *Conectando*):
   - *En vivo*.
-  - *Fuera de vivo* (o similar), cuando el video no está al día. Se puede tocar y vuelve al vivo.
-  - *Cargando…*, cuando el video se detiene esperando datos.
-  - *Sin señal*, cuando se cortó: reintenta con las Fuentes y, si ninguna responde, pasa a *Canal no disponible*.
-- **Al volver a la app:** saltar al vivo solo (web: `visibilitychange` → ir al final de lo cargado; TV: volver a sintonizar).
-- **TV:** detectar el atraso con AVPlay es más difícil; ahí basta con volver a sintonizar al regresar, más *Cargando…* y *Sin señal*.
+  - *Cargando…*: el video se detiene esperando datos (web: `waiting`/`stalled`; Tizen: `onbufferingstart`). Solo se muestra tras 500 ms de espera, para que un tirón corto no parpadee. Al reanudar vuelve a *En vivo*.
+  - *Sin señal*: se cortó a mitad de transmisión (web: error fatal de hls.js o `error` del video; Tizen: `onerror`/`onstreamcompleted`). Reintenta las Fuentes desde la primera (la lógica de fallback del Tuner) y, si ninguna responde, termina en *Canal no disponible* con Reintentar.
+- **TV:** volver de Home ya re-sintoniza (ticket 03/homeResume); no se mide el atraso con AVPlay.
+
+## Criterios de aceptación
+
+- [x] Web: el video a más de ~10 s de su posición normal en vivo salta al vivo solo (lógica con tests unitarios).
+- [x] *Cargando…* tras 500 ms de espera y vuelta a *En vivo* al reanudar, en web y Tizen.
+- [x] *Sin señal* al cortarse a mitad de transmisión, reintento de Fuentes y paso a *Canal no disponible*.
+- [x] Los estados no mueven nada en el Banner y lo mantienen visible.
+- [x] Tests unitarios (Tuner, vigía del vivo) y e2e (web y Tizen con AVPlay simulado).
+- [ ] Probado en el televisor real (HITL: el comportamiento real de `onbufferingstart` y del salto al vivo).

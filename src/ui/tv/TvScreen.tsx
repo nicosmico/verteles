@@ -189,7 +189,7 @@ export function TvScreen(props: Props) {
       sourceTimeoutMs: SOURCE_TIMEOUT_MS,
       onChange(next) {
         setState(next);
-        // While connecting or unavailable, the Banner is the only thing on screen worth reading.
+        // While connecting, buffering, signal lost or unavailable, the Banner is the only thing on screen worth reading.
         banner.hold(next.status !== "playing");
         if (next.status === "playing" && next.firstFrameMs !== null) {
           props.onFirstFrame?.({
@@ -506,7 +506,7 @@ export function TvScreen(props: Props) {
       <Show when={state()}>
         {(current) => (
           <>
-            <Show when={current().status === "connecting"}>
+            <Show when={["connecting", "buffering", "lost"].includes(current().status)}>
               <div class={styles.dots} aria-hidden="true">
                 <span />
                 <span />
