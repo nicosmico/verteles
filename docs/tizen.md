@@ -77,6 +77,10 @@ VERTELES_VERSION=0.1.0 npm run tizen:deploy
 
 En builds locales sin `VERTELES_VERSION`, Diagnóstico muestra `dev`.
 
+## Ícono de la app
+
+`config.xml` apunta a `icon.png`, que mide **512×423 px**: el tamaño que Smart Hub espera para el ícono de una app de televisor (relación 512:423). Un PNG cuadrado de 512 se reescalaba con un factor no entero en el lanzador (UI de 1920×1080) y se veía pixelado. `scripts/brand-icons.mjs` rasteriza `docs/design/icono-app.svg` directamente a ese tamaño (el SVG es vectorial, así que sale con antialiasing y sin reescalado): la marca queda cuadrada y centrada, a sangre completa y sin borde, dentro del 70 % central, y los costados se rellenan con el color de fondo. Para regenerarlo: `node scripts/brand-icons.mjs`.
+
 ## Problemas conocidos
 
 - **No aparece la ventana de Developer mode**: en modelos 2024+ el código va en la configuración de Apps (paso 2). Revisa también que el televisor tenga internet y sesión iniciada en la cuenta Samsung.
