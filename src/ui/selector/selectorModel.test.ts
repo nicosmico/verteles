@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../domain/playlist/channel';
 import { resolveFavorites } from '../../domain/favorites/favorites';
+import { ALL_CHANNELS, type ZapScope } from '../../domain/playback/zapScope';
 import { createSelectorModel } from './selectorModel';
 
 const channel = (number: number, name: string, group: string | null): Channel => ({
@@ -22,8 +23,8 @@ const lista = [
   channel(6, 'Mega', 'general'),
 ];
 
-const open = (currentKey: string | null = 'tvn [cl]', favoriteKeys: string[] = [], activeList: 'chile' | 'favorites' = 'chile') =>
-  createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys, lista), activeList, currentKey, visibleRows: 3 });
+const open = (currentKey: string | null = 'tvn [cl]', favoriteKeys: string[] = [], scope: ZapScope = ALL_CHANNELS) =>
+  createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys, lista), scope, currentKey, visibleRows: 3 });
 const names = (model: ReturnType<typeof open>) => model.view().channels.map((c) => c.name);
 
 describe('Selector de canales', () => {
@@ -48,7 +49,30 @@ describe('Selector de canales', () => {
 
     model.press('Down');
 
-    expect(model.press('Ok')).toEqual({ tune: lista[3], list: 'chile' });
+    expect(model.press('Ok')).toEqual({ tune: lista[3], scope: ALL_CHANNELS });
+  });
+
+  it('tuning from a Grupo returns that Grupo as the scope, keeping the Lista number', () => {
+    const model = open('tvn [cl]');
+    model.press('Left');
+    model.press('Down'); // Noticias
+    model.press('Right');
+    model.press('Down');
+
+    expect(model.press('Ok')).toEqual({ tune: lista[3], scope: { list: 'chile', group: 'news' } });
+  });
+
+  it('opens in the Grupo of the scope, focused on the current Channel', () => {
+    const view = open('cnn chile [cl]', [], { list: 'chile', group: 'news' }).view();
+
+    expect(view.groups[view.group]?.label).toBe('Noticias');
+    expect(view.channels[view.focused]?.name).toBe('CNN Chile');
+  });
+
+  it('opens in Todos when the Grupo of the scope is no longer in the Lista', () => {
+    const view = open('tvn [cl]', [], { list: 'chile', group: 'sports' }).view();
+
+    expect(view.groups[view.group]?.label).toBe('Todos');
   });
 
   it('Back closes without tuning', () => {
@@ -104,7 +128,7 @@ describe('Selector de canales', () => {
   });
 
   it('opens scrolled so the current Channel is visible', () => {
-    const model = createSelectorModel({ channels: lista, favorites: [], activeList: 'chile', currentKey: 'mega [cl]', visibleRows: 3 });
+    const model = createSelectorModel({ channels: lista, favorites: [], scope: ALL_CHANNELS, currentKey: 'mega [cl]', visibleRows: 3 });
 
     expect(model.view().first).toBe(3);
   });
@@ -120,16 +144,16 @@ describe('Selector de canales', () => {
     ]);
   });
 
-  it('opens in Favoritos when it is the Lista activa; OK there tunes within Favoritos', () => {
-    const model = open('radio adn [cl]', ['mega [cl]', 'radio adn [cl]'], 'favorites');
+  it('opens in Favoritos when it is the scope; OK there tunes within Favoritos', () => {
+    const model = open('radio adn [cl]', ['mega [cl]', 'radio adn [cl]'], { list: 'favorites' });
 
     expect(model.view().groups[model.view().group]?.label).toBe('Favoritos');
     expect(model.view().focused).toBe(1);
-    expect(model.press('Ok')).toEqual({ tune: expect.objectContaining({ key: 'radio adn [cl]', number: 2 }), list: 'favorites' });
+    expect(model.press('Ok')).toEqual({ tune: expect.objectContaining({ key: 'radio adn [cl]', number: 2 }), scope: { list: 'favorites' } });
   });
 
   it('an empty Favoritos lists nothing, and OK there does nothing', () => {
-    const model = open('tvn [cl]', [], 'favorites');
+    const model = open('tvn [cl]', [], { list: 'favorites' });
 
     expect(model.view().channels).toEqual([]);
     expect(model.press('Ok')).toBe('none');
@@ -143,7 +167,7 @@ describe('Selector de canales', () => {
   });
 
   it('refreshes the Favoritos while open, keeping focus in range', () => {
-    const model = open('mega [cl]', ['tvn [cl]', 'mega [cl]'], 'favorites');
+    const model = open('mega [cl]', ['tvn [cl]', 'mega [cl]'], { list: 'favorites' });
     expect(model.view().focused).toBe(1);
 
     model.setFavorites(resolveFavorites(['tvn [cl]'], lista));
@@ -171,12 +195,12 @@ describe('Selector de canales', () => {
       expect(model.view().group).toBe(1);
     });
 
-    it('tuning a row returns the Channel and the Lista it is tuned from', () => {
+    it('tuning a row returns the Channel and the scope it is tuned from', () => {
       const model = open('tvn [cl]', ['mega [cl]', 'radio adn [cl]']);
-      expect(model.tuneRow(3)).toEqual({ tune: lista[3], list: 'chile' });
+      expect(model.tuneRow(3)).toEqual({ tune: lista[3], scope: ALL_CHANNELS });
 
       model.selectGroup(0);
-      expect(model.tuneRow(1)).toEqual({ tune: expect.objectContaining({ key: 'radio adn [cl]', number: 2 }), list: 'favorites' });
+      expect(model.tuneRow(1)).toEqual({ tune: expect.objectContaining({ key: 'radio adn [cl]', number: 2 }), scope: { list: 'favorites' } });
       expect(model.tuneRow(5)).toBe('none');
     });
 
@@ -233,7 +257,7 @@ describe('Selector de canales', () => {
 
     it('keeps the scroll when a Favorito is unmarked in Favoritos', () => {
       const keys = ['24 horas [cl]', 'radio adn [cl]', 'tvn [cl]', 'cnn chile [cl]', 'mega [cl]'];
-      const model = open('24 horas [cl]', keys, 'favorites');
+      const model = open('24 horas [cl]', keys, { list: 'favorites' });
       model.scrollTo(2);
 
       model.setFavorites(resolveFavorites(keys.slice(0, 4), lista));

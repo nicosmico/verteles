@@ -21,7 +21,7 @@ La Lista que arma el usuario marcando Canales de cualquier Lista importada, en e
 _Avoid_: favoritos como filtro
 
 **Lista activa** (`activePlaylist`):
-La única Lista cuyos Canales se recorren al hacer Zapping. Siempre hay exactamente una.
+La Lista que se está viendo (hoy, la Lista de Chile). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
 
 **Lista sugerida** (`SuggestedPlaylist`):
 Una Lista importada que la app ofrece lista para agregar, normalmente una por país. Chile viene agregada y activa por defecto.
@@ -55,8 +55,12 @@ El código de país de un Canal, tomado de la etiqueta final de su nombre en el 
 ### Reproducción
 
 **Zapping** (`zap`):
-Pasar al Canal anterior o siguiente de la Lista activa sin salir de la pantalla completa.
+Pasar al Canal anterior o siguiente dentro del Alcance del Zapping, dando la vuelta al llegar al final, sin salir de la pantalla completa.
 _Avoid_: cambiar de canal (cuando se refiere específicamente a ↑/↓ o CH+/CH−)
+
+**Alcance del Zapping** (`ZapScope`):
+Los Canales que recorre el Zapping: el Grupo desde el que el espectador eligió el Canal (*Noticias*, *Música*…), *Todos* (la Lista entera) o *Favoritos*. Se recuerda al reabrir. Dentro de un Grupo el Número de canal sigue siendo el de la Lista; en Favoritos es la posición entre ellos (★ 1…). Las teclas de número saltan al Número de la Lista completa y devuelven el alcance a *Todos*.
+_Avoid_: filtro, lista actual
 
 **Ver TV** (`TvScreen`):
 La pantalla principal: el Canal a pantalla completa, con Zapping y el Banner de canal. Abrir la app es ver TV.

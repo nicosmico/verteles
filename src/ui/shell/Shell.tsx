@@ -9,7 +9,7 @@ import { measureStartup } from '../diagnostics/startup';
 import { loadPlaylist } from '../playlist/loadPlaylist';
 import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
 import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favorites';
-import type { ActiveList } from '../selector/selectorModel';
+import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
@@ -17,7 +17,8 @@ import { createKeyBus } from './keyBus';
 
 const ZAP_SAMPLES = 10;
 const FAVORITES = 'favorites';
-const ACTIVE_LIST = 'activeList';
+// Kept under the old name: older versions saved just 'chile' or 'favorites' here, and readZapScope reads both.
+const ZAP_SCOPE = 'activeList';
 const noop = () => {};
 
 /**
@@ -33,9 +34,9 @@ export function Shell() {
   const [storage, setStorage] = createSignal<Storage | null | undefined>(undefined);
   // The last Channel watched: read first, so Ver TV can tune it while the Lista still loads.
   const [resume, setResume] = createSignal<LastChannel | null | undefined>(undefined);
-  // Favoritos (Identidades de canal, in marking order) and the Lista activa.
+  // Favoritos (Identidades de canal, in marking order) and the Alcance del Zapping.
   const [favoriteKeys, setFavoriteKeys] = createSignal<string[]>([]);
-  const [activeList, setActiveList] = createSignal<ActiveList>('chile');
+  const [scope, setScope] = createSignal<ZapScope>(ALL_CHANNELS);
   void platform.openStorage().then(
     async (opened) => {
       setStorage(opened);
@@ -46,9 +47,7 @@ export function Shell() {
       void opened.get<unknown>(FAVORITES).then((stored) => {
         if (Array.isArray(stored)) setFavoriteKeys(stored.filter((key): key is string => typeof key === 'string'));
       }, noop);
-      void opened.get<unknown>(ACTIVE_LIST).then((stored) => {
-        if (stored === 'favorites' || stored === 'chile') setActiveList(stored);
-      }, noop);
+      void opened.get<unknown>(ZAP_SCOPE).then((stored) => setScope(readZapScope(stored)), noop);
       setLaunches(await recordLaunch(opened).catch(() => null));
     },
     () => {
@@ -62,9 +61,9 @@ export function Shell() {
     setFavoriteKeys(next);
     void storage()?.set(FAVORITES, next).catch(noop);
   };
-  const activateList = (list: ActiveList) => {
-    setActiveList(list);
-    void storage()?.set(ACTIVE_LIST, list).catch(noop);
+  const changeScope = (next: ZapScope) => {
+    setScope(next);
+    void storage()?.set(ZAP_SCOPE, next).catch(noop);
   };
   const [startupMs, setStartupMs] = createSignal<number | null>(null);
   onMount(() => void measureStartup().then(setStartupMs));
@@ -125,7 +124,7 @@ export function Shell() {
     <Switch>
       <Match when={watching()}>
         <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
-          favoriteKeys={favoriteKeys()} activeList={activeList()} onToggleFavorite={toggleFavorite} onActivateList={activateList} />
+          favoriteKeys={favoriteKeys()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope} />
         <Show when={diagnostics()}>
           <Diagnostics
             info={systemInfo}

@@ -14,6 +14,7 @@ import {
 } from "../../domain/playback/tuner";
 import { zapIndex } from "../../domain/playback/zap";
 import { resolveFavorites } from "../../domain/favorites/favorites";
+import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
 import type { Channel } from "../../domain/playlist/channel";
 import type { RemoteKey } from "../../domain/remote/remoteKey";
 import type { Storage, VideoPresentation } from "../../platform/types";
@@ -35,7 +36,6 @@ import {
 import { PhoneChannelList } from "../selector/PhoneChannelList";
 import {
   createSelectorModel,
-  type ActiveList,
   type SelectorAction,
   type SelectorView,
 } from "../selector/selectorModel";
@@ -86,9 +86,10 @@ interface Props {
   /** Favoritos as Identidades de canal, in marking order. */
   favoriteKeys: string[];
   /** The Lista Zapping walks: Chile, or the Favoritos. */
-  activeList: ActiveList;
+  /** Alcance del Zapping: what CH± and Anterior/Siguiente walk. */
+  scope: ZapScope;
   onToggleFavorite(key: string): void;
-  onActivateList(list: ActiveList): void;
+  onScope(scope: ZapScope): void;
   /** The last Channel watched: undefined while Storage is being read, null when there is none. */
   resume: LastChannel | null | undefined;
   /** Null when the platform cannot persist. */
@@ -128,14 +129,14 @@ export function TvScreen(props: Props) {
     durationMs: BANNER_MS,
     onChange: setBannerVisible,
   });
-  // Zapping walks the Lista activa: the whole Lista importada, or the Favoritos numbered from 1.
+  // Zapping walks the Alcance del Zapping: the whole Lista, a Grupo (Lista numbers) or the Favoritos numbered from 1.
   const favorites = createMemo(() =>
     props.channels ? resolveFavorites(props.favoriteKeys, props.channels) : [],
   );
   const zapList = createMemo(() =>
-    props.activeList === "favorites" && props.channels
-      ? favorites()
-      : props.channels,
+    props.channels
+      ? scopeChannels(props.scope, props.channels, props.favoriteKeys)
+      : null,
   );
   // Position of the current Channel in the Lista activa, once both are known.
   let index = 0;
@@ -336,7 +337,7 @@ export function TvScreen(props: Props) {
     selector = createSelectorModel({
       channels: props.channels,
       favorites: favorites(),
-      activeList: props.activeList,
+      scope: props.scope,
       currentKey: current?.key ?? null,
       visibleRows: size.visibleRows,
     });
@@ -346,10 +347,10 @@ export function TvScreen(props: Props) {
     selector = null;
     setSelectorView(null);
   };
-  /** The viewer chose a Channel from a list. Tuning from Favoritos makes it the Lista activa; from Todos or a Grupo, the Lista importada. */
+  /** The viewer chose a Channel from a list: the Grupo it was listed in becomes the Alcance del Zapping. */
   const tuneFromList = (action: Exclude<SelectorAction, "close" | "none">) => {
     tunedByViewer = true;
-    props.onActivateList(action.list);
+    props.onScope(action.scope);
     const at =
       zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
     if (at >= 0) tuneAt(at);
@@ -419,7 +420,7 @@ export function TvScreen(props: Props) {
     const key = selector ? selector.focusedChannel()?.key : current?.key;
     if (key) toggleFavorite(key);
   };
-  // Número de canal: the 0–9 keys jump to that Channel of the Lista activa.
+  // Número de canal: the 0–9 keys jump to that Channel of the whole Lista.
   const [typedNumber, setTypedNumber] = createSignal<string | null>(null);
   const [missingNumber, setMissingNumber] = createSignal<number | null>(null);
   let hideMissing: ReturnType<typeof setTimeout> | undefined;
@@ -429,13 +430,15 @@ export function TvScreen(props: Props) {
     pauseMs: NUMBER_PAUSE_MS,
     onChange: setTypedNumber,
     onNumber(number) {
-      const at =
-        zapList()?.findIndex((channel) => channel.number === number) ?? -1;
+      // Numbers always mean the Lista's, and put Zapping back on the whole Lista.
+      const whole = props.channels;
+      const at = whole?.findIndex((channel) => channel.number === number) ?? -1;
       if (at >= 0) {
         tunedByViewer = true;
+        props.onScope(ALL_CHANNELS);
         return tuneAt(at);
       }
-      if (!zapList()) return;
+      if (!whole) return;
       setMissingNumber(number);
       clearTimeout(hideMissing);
       hideMissing = setTimeout(() => setMissingNumber(null), NOTICE_MS);
@@ -520,7 +523,7 @@ export function TvScreen(props: Props) {
             <ChannelBanner
               state={current()}
               visible={bannerVisible()}
-              favorites={props.activeList === "favorites"}
+              favorites={props.scope.list === "favorites"}
             />
           </>
         )}
@@ -546,7 +549,7 @@ export function TvScreen(props: Props) {
               channels={channels()}
               favorites={favorites()}
               favoriteKeys={props.favoriteKeys}
-              activeList={props.activeList}
+              scope={props.scope}
               currentKey={state()?.channel.key ?? null}
               onTune={tuneFromList}
               onToggleFavorite={toggleFavorite}

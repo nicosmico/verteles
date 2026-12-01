@@ -1,11 +1,10 @@
 import type { RemoteKey } from '../../domain/remote/remoteKey';
 import type { Channel } from '../../domain/playlist/channel';
 import { groupLabel } from '../../domain/playlist/groupLabel';
+import { ALL_CHANNELS, type ZapScope } from '../../domain/playback/zapScope';
 import { createFocusMap } from '../focus/focusMap';
 import { scrollToShow } from '../list/window';
 
-/** The Lista a Channel is tuned from, which becomes the Lista activa. */
-export type ActiveList = 'chile' | 'favorites';
 
 export type SelectorGroup =
   | { kind: 'favorites'; label: 'Favoritos' }
@@ -24,15 +23,16 @@ export interface SelectorView {
   first: number;
 }
 
-/** What a key did: tune a Channel from a Lista, close the Selector, or only move focus. */
-export type SelectorAction = { tune: Channel; list: ActiveList } | 'close' | 'none';
+/** What a key did: tune a Channel (its `scope` is where it was picked from), close the Selector, or only move focus. */
+export type SelectorAction = { tune: Channel; scope: ZapScope } | 'close' | 'none';
 
 interface Options {
   /** The Lista importada's Channels. */
   channels: Channel[];
   /** The Favoritos, resolved and numbered (domain/favorites). */
   favorites: Channel[];
-  activeList: ActiveList;
+  /** Alcance del Zapping: where the Selector opens. */
+  scope: ZapScope;
   currentKey: string | null;
   visibleRows: number;
 }
@@ -40,15 +40,15 @@ interface Options {
 /**
  * Selector de canales without the DOM: two columns (Grupos, Canales) over the
  * focus map (ADR-0008). Opens on the current Channel inside the Lista activa
- * (Favoritos or Todos); focusing a Grupo filters the Channels. Grupos never
- * change Zapping; only Favoritos is a Lista of its own.
+ * inside the Grupo of the Alcance del Zapping (Todos when that Grupo is gone);
+ * the Grupo a Channel is tuned from becomes the new scope.
  */
 export function createSelectorModel(options: Options) {
   const { channels, currentKey } = options;
   let visibleRows = options.visibleRows;
   let favorites = options.favorites;
   const groups = groupsOf(channels);
-  let group = options.activeList === 'favorites' ? 0 : 1;
+  let group = openingGroup(options.scope, groups);
   let listed: Channel[] = [];
   let first = 0;
 
@@ -66,7 +66,7 @@ export function createSelectorModel(options: Options) {
   const currentIn = (list: Channel[]) => Math.max(list.findIndex((channel) => channel.key === currentKey), 0);
   const tuneRow = (index: number): SelectorAction => {
     const channel = listed[index];
-    return channel ? { tune: channel, list: groups[group]?.kind === 'favorites' ? 'favorites' : 'chile' } : 'none';
+    return channel ? { tune: channel, scope: scopeOf(groups[group]) } : 'none';
   };
   const lastFirst = () => Math.max(listed.length - visibleRows, 0);
   const keepInView = () => {
@@ -172,4 +172,18 @@ function groupsOf(channels: Channel[]): SelectorGroup[] {
     groups.push({ kind: 'group', id: group, label });
   }
   return groups;
+}
+
+/** The index of the Grupo the Selector opens on: the scope's, or Todos when it is not there. */
+function openingGroup(scope: ZapScope, groups: SelectorGroup[]): number {
+  const wanted = scope.list === 'favorites' ? 'favorites' : (scope.group ?? 'all');
+  const at = groups.findIndex((g) => (g.kind === 'group' ? g.id === wanted : g.kind === wanted));
+  return at >= 0 ? at : groups.findIndex((g) => g.kind === 'all');
+}
+
+/** The Alcance del Zapping of a Channel tuned from this Grupo. */
+function scopeOf(selected: SelectorGroup | undefined): ZapScope {
+  if (selected?.kind === 'favorites') return { list: 'favorites' };
+  if (selected?.kind === 'group') return { list: 'chile', group: selected.id };
+  return ALL_CHANNELS;
 }

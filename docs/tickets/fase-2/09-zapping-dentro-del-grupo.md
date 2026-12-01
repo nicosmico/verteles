@@ -1,6 +1,6 @@
 # 09 — Zapping dentro del Grupo elegido
 
-**Tipo:** AFK · **Depende de:** 03, 05 · **Issue:** [#43](https://github.com/nicosmico/verteles/issues/43) · **Estado:** en curso (parte 1 hecha)
+**Tipo:** AFK · **Depende de:** 03, 05 · **Issue:** [#43](https://github.com/nicosmico/verteles/issues/43) · **Estado:** hecho
 
 Cambia una decisión de la spec de la fase 2 ("los Grupos no filtran el Zapping"), a pedido del dueño del TV (29-11-2026).
 
@@ -20,7 +20,7 @@ Cambia una decisión de la spec de la fase 2 ("los Grupos no filtran el Zapping"
   - Tipo `ZapScope = { list: 'chile'; group: string | null } | { list: 'favorites' }`, más `ALL_CHANNELS`.
   - `scopeChannels(scope, channels, favoriteKeys)` da los Canales a recorrer. Un Grupo conserva los Números de la Lista; Favoritos numera desde 1.
   - `readZapScope(stored)` lee lo guardado y acepta los strings `'chile'` y `'favorites'` de versiones anteriores.
-- **Parte 2, pendiente:**
+- **Parte 2, hecha:**
   - `selectorModel` recibe `scope` en vez de `activeList`. Abre en el Grupo del scope (o en *Todos* si ese Grupo ya no está en la Lista). Su acción pasa a ser `{ tune, scope }`, donde `scope` es el Grupo desde el que se eligió.
   - Tests que agregar en `selectorModel.test.ts`:
     - elegir desde un Grupo devuelve `scope: { list: 'chile', group: 'news' }`;
@@ -34,10 +34,10 @@ Cambia una decisión de la spec de la fase 2 ("los Grupos no filtran el Zapping"
 ## Criterios de aceptación
 
 - [x] Unit (TDD): `zapScope`.
-- [ ] Unit (TDD): `selectorModel` con scope.
-- [ ] E2E:
+- [x] Unit (TDD): `selectorModel` con scope.
+- [x] E2E (`e2e/zap-scope.spec.ts`):
   - elegir desde un Grupo hace que Siguiente se quede en ese Grupo;
   - desde *Todos* recorre toda la Lista;
   - se recuerda al reabrir;
   - un número vuelve a *Todos*.
-- [ ] Teléfono, puntero y control remoto se comportan igual.
+- [x] Teléfono (`e2e/phone-list.spec.ts`), puntero y control remoto se comportan igual.

@@ -85,7 +85,7 @@ test('tuning from Favoritos makes Zapping walk the Favoritos, and the app rememb
   await page.keyboard.press('PageUp');
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(page.getByTestId('banner-number')).toHaveText('01');
-  await expect.poll(() => storedValue(page, 'activeList')).toBe('favorites');
+  await expect.poll(() => storedValue(page, 'activeList')).toEqual({ list: 'favorites' });
   await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: '24 horas [cl]' });
 
   await page.reload();
