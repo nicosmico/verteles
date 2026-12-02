@@ -334,11 +334,12 @@ test('on a TV, Listas opens Mis Listas and the URL field is a real input with fo
   const mine = page.getByRole('navigation', { name: 'Mis Listas' });
   await expect(mine).toBeVisible();
   await expect(mine).toContainText('Volver');
-  await pressKeyCode(page, DOWN);
+  await pressKeyCode(page, DOWN); // Explorar listas
+  await pressKeyCode(page, DOWN); // Agregar por URL
   await pressKeyCode(page, OK);
 
   // The URL field is a real <input> and holds the focus: the TV opens its own keyboard on OK there.
-  const form = page.getByRole('navigation', { name: 'Agregar lista' });
+  const form = page.getByRole('navigation', { name: 'Agregar por URL' });
   const url = form.getByLabel('URL', { exact: true });
   await expect(url).toBeFocused();
   await expect(form).toContainText('el televisor abre su propio teclado');

@@ -105,22 +105,16 @@ describe('Agregar lista: the form', () => {
     });
   });
 
-  describe('Listas sugeridas por país', () => {
-    it('is one step above the URL: Up reaches it, Down goes back to the URL, OK opens the catalog', () => {
-      const form = open({ enterAdvances: false });
-
-      form.press('Up');
-      expect(form.view().focus).toBe('catalog');
-      form.press('Up');
-      expect(form.view().focus).toBe('catalog');
-      expect(form.press('Ok')).toBe('catalog');
-      form.press('Down');
-      expect(form.view().focus).toBe('url');
-    });
-
+  describe('without a catalog button', () => {
     it('Up from Nombre still goes to the URL', () => {
       const form = open();
       form.press('Down');
+      form.press('Up');
+      expect(form.view().focus).toBe('url');
+    });
+
+    it('Up on the URL stays on the URL: the catalog lives in Mis Listas now', () => {
+      const form = open();
       form.press('Up');
       expect(form.view().focus).toBe('url');
     });

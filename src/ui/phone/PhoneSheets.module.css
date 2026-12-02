@@ -310,31 +310,59 @@
   color: var(--color-text-muted);
 }
 
-.add {
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+/* Explorar listas and Agregar por URL, after the Listas (docs/design/fase-3/explorar). */
+.entry {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
-  min-height: 104px;
-  margin-top: var(--space-1);
+  min-height: 128px;
+  padding: 0 24px;
   border: 2px dashed var(--color-line-strong);
   border-radius: 20px;
   background: transparent;
   color: var(--color-text);
-  font-family: var(--font-mono);
-  font-size: 26px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
+  text-align: left;
+  font-family: var(--font-family);
   touch-action: manipulation;
 }
 
-.add svg {
-  width: 36px;
-  height: 36px;
+.entry svg {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  color: var(--color-accent);
 }
 
-.add:disabled {
+.entry:disabled {
   opacity: 0.45;
+}
+
+.entryText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.entryTitle {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.entrySub {
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--color-text-muted);
 }
 
 .settings {
@@ -674,21 +702,4 @@
 
 .hiddenRow[data-added='true'] .show {
   color: var(--color-text-muted);
-}
-
-.catalogLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 96px;
-  padding: 0 var(--space-3);
-  border: 2px dashed var(--color-line-strong);
-  border-radius: 20px;
-  background: transparent;
-  color: var(--color-text);
-  font-family: var(--font-family);
-  font-size: 28px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  touch-action: manipulation;
 }

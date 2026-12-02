@@ -12,7 +12,7 @@ https://streams.test/d2.m3u8
 
 const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
 const mine = (page: Page) => page.getByRole('navigation', { name: 'Mis Listas' });
-const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar lista' });
+const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar por URL' });
 const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
 const number = (page: Page) => page.getByTestId('banner-number');
 
@@ -39,7 +39,8 @@ async function openMyLists(page: Page) {
 
 async function openForm(page: Page) {
   await openMyLists(page);
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown'); // Explorar listas
+  await page.keyboard.press('ArrowDown'); // Agregar por URL
   await page.keyboard.press('Enter');
   await expect(form(page)).toBeVisible();
 }
@@ -64,13 +65,23 @@ test('the Selector shows ★ Favoritos, the Lista activa apart with its Grupos, 
   await expect(selector(page)).toContainText('Lista de Chile');
 });
 
-test('Listas opens Mis Listas: the saved Listas with ACTIVA and their Channels, and + Agregar lista', async ({ page }) => {
+test('Listas opens Mis Listas: the saved Listas with ACTIVA and their Channels, and the two entries to add more', async ({ page }) => {
   await openMyLists(page);
   await expect(mine(page)).toContainText('1 de 10');
   const chile = mine(page).getByRole('option', { name: /Chile/ });
   await expect(chile).toContainText('Activa');
   await expect(chile).toContainText('106 canales');
-  await expect(mine(page).getByRole('option', { name: /Agregar lista/ })).toBeVisible();
+  const explore = mine(page).getByRole('option', { name: /Explorar listas/ });
+  await expect(explore).toContainText('Elige un país y mira sus canales');
+  await expect(explore).toHaveAttribute('aria-selected', 'false');
+  const byUrl = mine(page).getByRole('option', { name: /Agregar por URL/ });
+  await expect(byUrl).toContainText('Si tienes el enlace de una lista');
+  await page.keyboard.press('ArrowDown');
+  await expect(explore).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(byUrl).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
   await expect(mine(page)).toContainText('Volver');
 });
 
@@ -161,7 +172,7 @@ test('Back in Mis Listas closes everything and leaves the video; ◀ goes back t
   await expect(tuned(page)).toHaveText('24 horas');
 });
 
-test('Back in Agregar lista cancels and returns to Listas, without losing the Selector behind', async ({ page }) => {
+test('Back in Agregar por URL cancels and returns to Listas, without losing the Selector behind', async ({ page }) => {
   await openForm(page);
   await page.keyboard.type(SPORTS_URL);
   await expect(form(page)).toContainText('Cancelar');

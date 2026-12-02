@@ -72,6 +72,15 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 - **Puntero y teléfono horizontal**: el botón **Canales** de la barra abre el mismo panel. Con el mouse, pasar por una fila la llena de ámbar (hover = foco) y muestra su ★; hay un ✕ para cerrar. Con el dedo, las filas son más altas (≥ 44 px CSS) y la ★ siempre se ve.
 - La alternativa *Menú de video* (estilo videograbadora, VT323 sobre azul) quedó en el lienzo como idea. Podría volver en algún detalle, pero se descartó como base porque se aleja de la paleta y la fuente pixelada se lee peor desde lejos.
 
+## Mis Listas: Explorar listas y Agregar por URL (fase 3)
+
+Maquetas aprobadas: [`fase-3/explorar/`](fase-3/explorar/) (`a`–`c` televisor, `d`–`f` teléfono).
+
+- Tras las Listas y una línea divisoria, **dos entradas** de borde punteado de 2 px, con un ícono de trazo ámbar a la izquierda, el título en monoespaciada mayúscula (`EXPLORAR LISTAS`, `AGREGAR POR URL`) y un subtítulo en la tipografía de texto: *Elige un país y mira sus canales* (globo) y *Si tienes el enlace de una lista* (enlace). Explorar va primero.
+- En el televisor y con el puntero la entrada con foco se llena de ámbar (como una fila); el subtítulo y el ícono pasan a `--color-bg`. En el teléfono son botones de al menos 128 px de alto en el lienzo.
+- Reemplazan a la fila única *+ Agregar lista*. Con 10 Listas no se ofrecen y aparece "Llegaste al máximo de 10 listas.".
+- El catálogo se titula `EXPLORAR LISTAS` (con `250 PAÍSES` a la derecha en el teléfono); el formulario, `AGREGAR POR URL`, sin botón de catálogo.
+
 ## Tres formas de uso
 
 Una sola interfaz; la app detecta la última forma de uso y se adapta (detalle en ADR-0012).

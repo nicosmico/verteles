@@ -18,7 +18,7 @@ const groups = (page: Page) => selector(page).getByRole('listbox', { name: 'Grup
 const row = (page: Page, name: string) => channels(page).getByRole('option').filter({ hasText: name });
 const mine = (page: Page) => page.getByRole('navigation', { name: 'Mis Listas' });
 const settings = (page: Page) => page.getByRole('navigation', { name: 'Ajustes' });
-const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar lista' });
+const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar por URL' });
 const menu = (page: Page) => page.getByRole('menu');
 const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
 
@@ -94,7 +94,7 @@ test('Esc closes everything from any view', async ({ page }) => {
 
 test('Agregar lista with the mouse, then choosing and deleting a Lista with its ⋯', async ({ page }) => {
   await openMyLists(page);
-  await mine(page).getByRole('option', { name: /Agregar lista/ }).click();
+  await mine(page).getByRole('option', { name: /Agregar por URL/ }).click();
   await expect(form(page)).toBeVisible();
   await form(page).getByLabel('URL', { exact: true }).fill(SPORTS_URL);
   await form(page).getByRole('button', { name: 'Agregar', exact: true }).click();

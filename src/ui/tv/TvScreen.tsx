@@ -133,7 +133,7 @@ interface Props {
   onActivateList(id: string): Promise<ActivateOutcome>;
   /** Everything closed while a Lista was opening: it must not switch afterwards. */
   onCancelActivate(): void;
-  /** Agregar lista: downloads and saves a Lista, which becomes the active one. */
+  /** Agregar por URL / Explorar listas: downloads and saves a Lista, which becomes the active one. */
   onAddList(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
   /** Mis Listas, Actualizar: downloads a saved Lista again. */
   onRefreshList(id: string): Promise<RefreshReport>;
@@ -589,7 +589,8 @@ export function TvScreen(props: Props) {
   const doListsAction = (action: ListsAction | undefined) => {
     if (action === "close") return closeSelector();
     if (action === "back") return setPanel(null);
-    if (action === "add") return openAdd();
+    if (action === "explore") return void openCatalog();
+    if (action === "url") return openAdd();
     if (typeof action === "object") {
       if ("activate" in action) return activateList(action.activate);
       if ("refresh" in action) refreshList(action.refresh);
@@ -676,7 +677,7 @@ export function TvScreen(props: Props) {
     const loaded = await loadCatalog();
     catalogModule = loaded;
     // Closed (or left) while the module was loading.
-    if (panel() !== "add") return;
+    if (panel() !== "lists") return;
     const entries = loaded.buildCatalog({
       addedUrls: props.library.playlists.map((p) => p.url),
       existingNames: props.library.playlists.map((p) => p.name),
@@ -689,13 +690,13 @@ export function TvScreen(props: Props) {
     setCatalogAdding(null);
     setPanel("catalog");
   };
-  // ◀ in the catalog: one step back to Agregar lista (a download in progress is cancelled).
+  // ◀ in the catalog: one step back to Mis Listas (a download in progress is cancelled).
   const leaveCatalog = () => {
     adding?.abort();
     adding = null;
     catalog = null;
     setCatalogAdding(null);
-    setPanel("add");
+    setPanel("lists");
   };
   const addCountry = async (entry: CatalogEntry) => {
     if (adding) return;
@@ -725,7 +726,6 @@ export function TvScreen(props: Props) {
   };
   const pressInAdd = (key: RemoteKey) => {
     const action = form?.press(key);
-    if (action === "catalog") void openCatalog();
     if (action === "cancel") return cancelAdd();
     if (action === "submit") void submitAdd();
     refreshForm();
@@ -1152,7 +1152,6 @@ export function TvScreen(props: Props) {
               if (!form?.view().busy) void submitAdd();
             }}
             onCancel={cancelAdd}
-            onCatalog={() => void openCatalog()}
           />
         )}
       </Show>

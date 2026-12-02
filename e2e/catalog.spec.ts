@@ -21,8 +21,7 @@ test.use({ locale: 'es-AR' });
 
 const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
 const mine = (page: Page) => page.getByRole('navigation', { name: 'Mis Listas' });
-const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar lista' });
-const catalog = (page: Page) => page.getByRole('navigation', { name: 'Listas sugeridas por país' });
+const catalog = (page: Page) => page.getByRole('navigation', { name: 'Explorar listas' });
 
 test.beforeEach(async ({ page }) => {
   await serveLista(page);
@@ -44,10 +43,7 @@ test.describe('on the TV', () => {
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Enter');
     await expect(mine(page)).toBeVisible();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
-    await expect(form(page)).toBeVisible();
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown'); // Explorar listas comes first
     await page.keyboard.press('Enter');
     await expect(catalog(page)).toBeVisible();
   }
@@ -84,9 +80,7 @@ test.describe('on the TV', () => {
     await page.keyboard.press('Enter');
     await expect(tuned(page)).toHaveText('Canal Uno');
 
-    await openMyListsAdd(page);
-    await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('Enter');
+    await openMyListsExplore(page);
     const first = catalog(page).getByRole('option').first();
     await expect(first).toContainText('Agregada');
     await page.keyboard.press('Enter');
@@ -105,12 +99,13 @@ test.describe('on the TV', () => {
     expect(await storedValue(page, 'playlists')).toHaveLength(1);
 
     await page.keyboard.press('ArrowLeft');
-    await expect(form(page)).toBeVisible();
-    await page.keyboard.press('Enter');
+    await expect(catalog(page)).toHaveCount(0);
+    await expect(mine(page)).toBeVisible();
+    await page.keyboard.press('Enter'); // Back on Explorar listas
     await expect(catalog(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(catalog(page)).toHaveCount(0);
-    await expect(form(page)).toHaveCount(0);
+    await expect(mine(page)).toHaveCount(0);
     await expect(tuned(page)).toHaveText('24 horas');
   });
 
@@ -122,16 +117,16 @@ test.describe('on the TV', () => {
     await expect(catalog(page).locator('[aria-selected="true"]')).toHaveCount(1);
   });
 
-  async function openMyListsAdd(page: Page) {
+  async function openMyListsExplore(page: Page) {
     // The Selector is already open after adding.
     await page.keyboard.press('ArrowLeft');
     for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Enter');
     await expect(mine(page)).toBeVisible();
-    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown'); // from the active Lista (Argentina) to Explorar listas
     await page.keyboard.press('Enter');
-    await expect(form(page)).toBeVisible();
+    await expect(catalog(page)).toBeVisible();
   }
 });
 
@@ -145,8 +140,7 @@ test.describe('on a phone', () => {
     const sheet = page.getByRole('dialog');
 
     await page.getByRole('button', { name: /^Lista:/i }).tap();
-    await sheet.getByRole('button', { name: 'Agregar lista' }).tap();
-    await sheet.getByRole('button', { name: /Listas sugeridas por país/ }).tap();
+    await sheet.getByRole('button', { name: 'Explorar listas' }).tap();
     const rows = sheet.getByRole('listbox', { name: 'Países' }).getByRole('option');
     await expect(rows.first()).toContainText('Argentina');
     expect(await rows.count()).toBeLessThan(25);
@@ -154,8 +148,8 @@ test.describe('on a phone', () => {
     await rows.nth(1).tap(); // Afganistán: 404
     await expect(sheet.getByRole('alert')).toHaveText('Este país no tiene canales en el catálogo');
     await sheet.getByRole('button', { name: 'Volver' }).tap();
-    await expect(sheet.getByRole('button', { name: 'Agregar', exact: true })).toBeVisible();
-    await sheet.getByRole('button', { name: /Listas sugeridas por país/ }).tap();
+    await expect(sheet.getByRole('button', { name: 'Explorar listas' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Explorar listas' }).tap();
 
     await rows.first().tap();
     await expect(sheet).toHaveCount(0);

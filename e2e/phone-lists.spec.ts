@@ -49,7 +49,7 @@ async function hold(page: Page, target: Locator, ms = 800) {
 
 async function addSports(page: Page) {
   await listButton(page).tap();
-  await sheet(page).getByRole('button', { name: 'Agregar lista' }).tap();
+  await sheet(page).getByRole('button', { name: 'Agregar por URL' }).tap();
   await page.getByLabel('URL', { exact: true }).fill(SPORTS_URL);
   await sheet(page).getByRole('button', { name: 'Agregar', exact: true }).tap();
   await expect(sheet(page)).toHaveCount(0);
@@ -98,9 +98,9 @@ test('LISTA ▾ opens a sheet with the Listas, + Agregar lista and Ajustes; a ta
   await expect(sheet(page)).toContainText('Mis listas');
   await expect(sheet(page)).toContainText('1 de 10');
   await expect(sheet(page)).toContainText('Chile');
-  await expect(sheet(page).getByRole('button', { name: 'Agregar lista' })).toBeVisible();
+  await expect(sheet(page).getByRole('button', { name: 'Agregar por URL' })).toBeVisible();
   await expect(sheet(page).getByRole('button', { name: 'Ajustes' })).toBeVisible();
-  await expectFinger(sheet(page).getByRole('button', { name: 'Agregar lista' }));
+  await expectFinger(sheet(page).getByRole('button', { name: 'Agregar por URL' }));
   await expectFinger(sheet(page).getByRole('button', { name: 'Opciones de Chile' }));
 
   // A tap on the video behind it.
@@ -131,7 +131,7 @@ test('LISTA ▾ opens a sheet with the Listas, + Agregar lista and Ajustes; a ta
 
 test('+ Agregar lista takes a URL with the system keyboard; the new Lista plays its Channel 1 under the video', async ({ page }) => {
   await listButton(page).tap();
-  await sheet(page).getByRole('button', { name: 'Agregar lista' }).tap();
+  await sheet(page).getByRole('button', { name: 'Agregar por URL' }).tap();
 
   // Real inputs, text big enough that no browser zooms in, the URL focused already.
   const url = page.getByLabel('URL', { exact: true });
@@ -153,7 +153,7 @@ test('+ Agregar lista takes a URL with the system keyboard; the new Lista plays 
 test('an invalid or unreachable URL says why and saves nothing', async ({ page }) => {
   await page.route('https://broken.test/**', (route) => route.fulfill({ body: 'no es una lista', headers }));
   await listButton(page).tap();
-  await sheet(page).getByRole('button', { name: 'Agregar lista' }).tap();
+  await sheet(page).getByRole('button', { name: 'Agregar por URL' }).tap();
 
   await page.getByLabel('URL', { exact: true }).fill('ftp://lists.test/x.m3u');
   await sheet(page).getByRole('button', { name: 'Agregar', exact: true }).tap();

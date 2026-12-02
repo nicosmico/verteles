@@ -2,7 +2,7 @@ import type { SavedPlaylist } from '../../domain/playlist/library';
 import type { RemoteKey } from '../../domain/remote/remoteKey';
 import { createFocusMap } from '../focus/focusMap';
 
-export type ListsAction = 'none' | 'back' | 'close' | 'add' | { activate: string } | { refresh: string } | { remove: string };
+export type ListsAction = 'none' | 'back' | 'close' | 'explore' | 'url' | { activate: string } | { refresh: string } | { remove: string };
 
 /** The options of a Lista (▶ on its row): Actualizar, and Eliminar unless it is the last Lista. */
 export interface OptionsView {
@@ -19,7 +19,7 @@ export interface ConfirmView {
 }
 
 export interface ListsView {
-  /** Rows: the saved Listas, then + Agregar lista when there is room. */
+  /** Rows: the saved Listas, then Explorar listas and Agregar por URL when there is room. */
   rows: number;
   focused: number;
   options: OptionsView | null;
@@ -32,7 +32,7 @@ export interface ListsView {
  */
 export function createListsModel(options: { playlists: readonly SavedPlaylist[]; activeId: string; canAdd: boolean; focusId?: string }) {
   const { playlists, canAdd } = options;
-  const rows = playlists.length + (canAdd ? 1 : 0);
+  const rows = playlists.length + (canAdd ? 2 : 0);
   const focus = createFocusMap<'rows'>({ start: 'rows', zones: { rows: { count: rows } } });
   const start = playlists.findIndex((p) => p.id === (options.focusId ?? options.activeId));
   focus.remember('rows', Math.max(start, 0));
@@ -40,6 +40,12 @@ export function createListsModel(options: { playlists: readonly SavedPlaylist[];
   let menu: OptionsView | null = null;
   let confirm: ConfirmView | null = null;
   const canDelete = playlists.length > 1;
+  /** The entries after the Listas: Explorar listas first, then Agregar por URL. */
+  const entryAt = (index: number): ListsAction => {
+    if (!canAdd) return 'none';
+    if (index === playlists.length) return 'explore';
+    return index === playlists.length + 1 ? 'url' : 'none';
+  };
 
   const pressInConfirm = (key: RemoteKey, current: ConfirmView): ListsAction => {
     if (key === 'Back') return 'close';
@@ -93,10 +99,10 @@ export function createListsModel(options: { playlists: readonly SavedPlaylist[];
         return 'none';
       }
       if (key !== 'Ok') return 'none';
-      return chosen ? { activate: chosen.id } : 'add';
+      return chosen ? { activate: chosen.id } : entryAt(focus.indexIn('rows'));
     },
 
-    /** Pointer: opens the options of the Lista at `index` (+ Agregar lista has none). */
+    /** Pointer: opens the options of the Lista at `index` (the two entries have none). */
     openOptions(index: number) {
       const chosen = playlists[index];
       if (!chosen) return;
@@ -137,7 +143,7 @@ export function createListsModel(options: { playlists: readonly SavedPlaylist[];
       confirm = null;
       const chosen = playlists[index];
       if (chosen) return { activate: chosen.id };
-      return canAdd && index === playlists.length ? 'add' : 'none';
+      return entryAt(index);
     },
   };
 }
