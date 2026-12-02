@@ -19,7 +19,7 @@ import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playbac
 import type { Channel } from "../../domain/playlist/channel";
 import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
 import { createAddFormModel, type FormView } from "../lists/addFormModel";
-import { failureMessage, type AddOutcome } from "../lists/failureMessages";
+import { failureMessage, type ActivateOutcome, type AddOutcome } from "../lists/failureMessages";
 import { createListsModel, type ListsAction, type ListsView } from "../lists/listsModel";
 import type { RemoteKey } from "../../domain/remote/remoteKey";
 import type { Storage, VideoPresentation } from "../../platform/types";
@@ -105,7 +105,9 @@ interface Props {
   /** The Lista whose Channels `channels` are: when it changes, Channel 1 of the new one is tuned. */
   listId: string;
   /** Mis Listas: makes a Lista the active one; resolves false when it could not be opened. */
-  onActivateList(id: string): Promise<boolean>;
+  onActivateList(id: string): Promise<ActivateOutcome>;
+  /** Everything closed while a Lista was opening: it must not switch afterwards. */
+  onCancelActivate(): void;
   /** Agregar lista: downloads and saves a Lista, which becomes the active one. */
   onAddList(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
   /** The last Channel watched: undefined while Storage is being read, null when there is none. */
@@ -380,6 +382,7 @@ export function TvScreen(props: Props) {
     setSelectorView(null);
     adding?.abort();
     adding = null;
+    if (opening()) props.onCancelActivate();
     form = null;
     listsModel = null;
     setPanel(null);
@@ -425,10 +428,11 @@ export function TvScreen(props: Props) {
     if (id === props.library.activeId) return setPanel(null);
     setOpening(id);
     setListsProblem(null);
-    void props.onActivateList(id).then((ok) => {
-      if (!selector) return;
+    void props.onActivateList(id).then((outcome) => {
+      // Closed or replaced meanwhile: nothing to show.
+      if (!selector || opening() !== id || outcome === "superseded") return;
       setOpening(null);
-      if (ok) reopenSelector();
+      if (outcome === "opened") reopenSelector();
       else setListsProblem("No se pudo abrir la lista");
     });
   };

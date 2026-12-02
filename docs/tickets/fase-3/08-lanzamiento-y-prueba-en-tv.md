@@ -15,6 +15,7 @@ Publicar `v0.4.0` con el workflow Release, instalarla en el televisor con `npm r
   - el campo de URL abre el teclado en pantalla del televisor y se puede escribir una dirección;
   - elegir una Lista sintoniza su Canal 1; eliminar y actualizar funcionan con el control;
   - ▶ abre las Opciones del canal, ◀ cierra el menú, Back cierra todo y deja el video; en Agregar lista, Back cierra el teclado y luego cancela;
+  - Back con el teclado en pantalla de Tizen abierto: cierra el teclado sin cancelar el formulario ni perder la URL;
   - Ocultar y Ajustes → Canales ocultos devuelve;
   - Favoritos global muestra su Lista y sigue al cambiar de Lista;
   - la apertura de la app no es más lenta que en la fase 2.
