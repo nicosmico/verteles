@@ -654,3 +654,39 @@
   line-height: 1.4;
   color: var(--color-text-soft);
 }
+
+/* ---- Listas sugeridas por país ---- */
+.catalogName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 34px;
+}
+
+.hiddenRow[data-added='true'] .hiddenNumber,
+.hiddenRow[data-added='true'] .catalogName {
+  opacity: 0.45;
+}
+
+.hiddenRow[data-added='true'] .show {
+  color: var(--color-text-muted);
+}
+
+.catalogLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 96px;
+  padding: 0 var(--space-3);
+  border: 2px dashed var(--color-line-strong);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 28px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}

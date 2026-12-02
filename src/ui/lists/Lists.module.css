@@ -750,3 +750,68 @@
   overflow-y: auto;
   touch-action: pan-y;
 }
+
+/* ---- Listas sugeridas por país ---- */
+/* A button above the URL of Agregar lista that opens the catalog. */
+.catalogLink {
+  height: 72px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+  padding: 0 24px;
+  border: 2px dashed var(--color-line-strong);
+  border-radius: 14px;
+  background: transparent;
+  font-family: var(--font-family);
+  font-size: 24px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.catalogLink[data-focused='true'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.catalogRow {
+  composes: hiddenRow;
+}
+
+.catalogCode {
+  composes: hiddenNumber;
+  font-family: var(--font-mono);
+}
+
+.catalogName {
+  composes: hiddenName;
+  font-size: 40px;
+}
+
+.catalogTag {
+  flex-shrink: 0;
+  font-size: 22px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.catalogRow[data-added='true'] .catalogName,
+.catalogRow[data-added='true'] .catalogCode {
+  opacity: 0.45;
+}
+
+.hiddenList [role='option'][aria-selected='true'] .catalogTag {
+  color: var(--color-bg);
+}
+
+.catalogMessage {
+  margin: 0;
+  min-height: 34px;
+  font-size: 26px;
+  color: var(--color-danger);
+}

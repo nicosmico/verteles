@@ -259,6 +259,8 @@ interface AddProps {
   onFocusField(field: FormFocus): void;
   onSubmit(): void;
   onCancel(): void;
+  /** Listas sugeridas por país. */
+  onCatalog(): void;
 }
 
 /**
@@ -266,12 +268,13 @@ interface AddProps {
  * opens. DOM focus follows the model's focus; no layout is read.
  */
 export function AddPlaylist(props: AddProps) {
+  let catalog!: HTMLButtonElement;
   let url!: HTMLInputElement;
   let name!: HTMLInputElement;
   let add!: HTMLButtonElement;
   let cancel!: HTMLButtonElement;
   createEffect(() => {
-    const target = { url, name, add, cancel }[props.view.focus];
+    const target = { catalog, url, name, add, cancel }[props.view.focus];
     if (document.activeElement !== target) target.focus({ preventScroll: true });
   });
   const inField = () => props.view.focus === 'url' || props.view.focus === 'name';
@@ -286,6 +289,17 @@ export function AddPlaylist(props: AddProps) {
       <div class={styles.body}>
         <h2 class={styles.title}>Agregar lista</h2>
         <div class={styles.form}>
+          <button
+            ref={catalog}
+            type="button"
+            class={styles.catalogLink}
+            data-focused={props.view.focus === 'catalog'}
+            onFocus={() => props.onFocusField('catalog')}
+            onClick={() => props.onCatalog()}
+          >
+            Listas sugeridas por país
+            <span aria-hidden="true">▸</span>
+          </button>
           <label class={styles.label} for="playlist-url">
             URL
           </label>

@@ -1,4 +1,5 @@
 import type { Channel } from './channel';
+import { cleanChannelName, qualityOf, translateCategory } from './iptvOrg';
 
 export interface ImportOptions {
   /**
@@ -6,6 +7,11 @@ export interface ImportOptions {
    * Listas from other sources rarely carry the [CC] tag in the name.
    */
   country?: string;
+  /**
+   * The Lista comes from iptv-org: names lose their quality and flag suffixes, Grupos are shown in Spanish and the
+   * same Channel in several qualities is one Channel whose Sources go best first (geo-blocked ones last).
+   */
+  iptvOrg?: boolean;
 }
 
 export interface ChunkedImportOptions extends ImportOptions {
@@ -69,28 +75,51 @@ function abortError(): Error {
 function createImporter(options: ImportOptions) {
   const onlyCountry = options.country?.toUpperCase();
   const channels = new Map<string, Channel>();
+  // iptv-org only: how good each Source of a Channel is, to order them once the Lista is read.
+  const ranks = new Map<Channel, { height: number; geoBlocked: boolean }[]>();
   return {
     add(entry: Entry) {
-      const { name, country } = splitTitle(entry.title);
+      const { name, country } = options.iptvOrg ? { name: cleanChannelName(entry.title), country: null } : splitTitle(entry.title);
       if (onlyCountry && country !== onlyCountry) return;
-      const key = entry.attributes['tvg-id'] || channelKey(name, country);
+      const id = entry.attributes['tvg-id'];
+      const key = options.iptvOrg && id ? id.replace(QUALITY_ID, '') : id || channelKey(name, country);
       const existing = channels.get(key);
       if (existing) {
         existing.sources.push(entry.url);
+        ranks.get(existing)?.push(qualityOf(entry.title));
         return;
       }
-      channels.set(key, {
+      const group = entry.attributes['group-title'] ?? null;
+      const channel: Channel = {
         key,
         number: channels.size + 1,
         name,
         logo: entry.attributes['tvg-logo'] ?? null,
-        group: entry.attributes['group-title'] ?? null,
+        group: options.iptvOrg && group ? translateCategory(group) : group,
         country,
         sources: [entry.url],
-      });
+      };
+      channels.set(key, channel);
+      if (options.iptvOrg) ranks.set(channel, [qualityOf(entry.title)]);
     },
-    channels: () => [...channels.values()],
+    channels: () => {
+      for (const [channel, ranked] of ranks) {
+        if (channel.sources.length > 1) channel.sources = orderSources(channel.sources, ranked);
+      }
+      return [...channels.values()];
+    },
   };
+}
+
+/** The "@SD" or "@HD" that iptv-org puts after a channel's id says the quality, not the channel. */
+const QUALITY_ID = /@(SD|HD|FHD|UHD|4K)$/i;
+
+/** Sources that work before geo-blocked ones, then the best quality first; ties keep the Lista's order. */
+function orderSources(sources: string[], ranked: { height: number; geoBlocked: boolean }[]): string[] {
+  return sources
+    .map((url, at) => ({ url, at, ...(ranked[at] as { height: number; geoBlocked: boolean }) }))
+    .sort((a, b) => Number(a.geoBlocked) - Number(b.geoBlocked) || b.height - a.height || a.at - b.at)
+    .map((s) => s.url);
 }
 
 /** "Televisión Ñuble" + "CL" → "television nuble [cl]". */

@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onCleanup, onMount, Show, type JSX, type ParentProps } from 'solid-js';
+import { createEffect, createSignal, For, lazy, onCleanup, onMount, Show, type JSX, type ParentProps } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { MAX_PLAYLISTS, type Library, type SavedPlaylist } from '../../domain/playlist/library';
 import { ABOUT_LINE, shownVersion } from '../lists/aboutText';
@@ -12,6 +12,9 @@ import { VirtualList } from '../list/VirtualList';
 import type { ChannelOption } from '../selector/selectorModel';
 import { HideIcon, LeftArrow, MoreIcon, Star } from '../tv/icons';
 import styles from './PhoneSheets.module.css';
+
+// Listas sugeridas por país (its country codes) load when the viewer opens it.
+const PhoneCatalog = lazy(() => import('./PhoneCatalog').then((m) => ({ default: m.PhoneCatalog })));
 
 /** What opened a sheet: the Listas (and Ajustes behind them), or the Opciones del canal of a long-pressed row. */
 export type SheetRequest = { kind: 'lists' } | { kind: 'channel'; channel: Channel; options: ChannelOption[] };
@@ -344,7 +347,7 @@ function Lists(props: Props) {
       </Show>
 
       <Show when={step() === 'add'}>
-        <AddList onBack={back} onAdd={props.onAdd} onDone={props.onClose} />
+        <AddList onBack={back} onAdd={props.onAdd} onDone={props.onClose} addedUrls={props.library.playlists.map((p) => p.url)} />
       </Show>
 
       <Show when={step() === 'settings' || step() === 'hidden' || step() === 'about'}>
@@ -518,7 +521,27 @@ function HiddenChannels(props: { channels: Channel[]; onShow(channel: Channel): 
   );
 }
 
-function AddList(props: { onBack(): void; onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>; onDone(): void }) {
+function AddList(props: {
+  onBack(): void;
+  onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
+  onDone(): void;
+  addedUrls: readonly string[];
+}) {
+  // Listas sugeridas por país is a step on top of the form: ‹ comes back to it, with what was typed.
+  const [catalog, setCatalog] = createSignal(false);
+  return (
+    <>
+      <div style={{ display: catalog() ? 'none' : 'contents' }}>
+        <AddForm onBack={props.onBack} onAdd={props.onAdd} onDone={props.onDone} onCatalog={() => setCatalog(true)} />
+      </div>
+      <Show when={catalog()}>
+        <PhoneCatalog addedUrls={props.addedUrls} onAdd={props.onAdd} onDone={props.onDone} onBack={() => setCatalog(false)} />
+      </Show>
+    </>
+  );
+}
+
+function AddForm(props: { onBack(): void; onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>; onDone(): void; onCatalog(): void }) {
   // OK in a field goes on to the next one: a phone's keyboard has its own Ir.
   const form = createAddFormModel({ enterAdvances: true });
   const [view, setView] = createSignal<FormView>(form.view());
@@ -580,6 +603,10 @@ function AddList(props: { onBack(): void; onAdd(url: string, name: string, signa
         <span>Agregar lista</span>
       </header>
       <div class={styles.form}>
+        <button type="button" class={styles.catalogLink} onClick={props.onCatalog}>
+          Listas sugeridas por país
+          <span aria-hidden="true">▸</span>
+        </button>
         <label class={styles.label} for="sheet-url">
           URL
         </label>

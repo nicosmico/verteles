@@ -145,3 +145,47 @@ describe('importPlaylist', () => {
     expect(chile.at(-1)?.number).toBe(106);
   });
 });
+
+describe('importPlaylist of an iptv-org Lista', () => {
+  const entry = (id: string, title: string, url: string, group = 'News') =>
+    `#EXTINF:-1 tvg-id="${id}" tvg-logo="https://logo.example/x.png" group-title="${group}",${title}\n${url}`;
+
+  it('shows the Channel without quality and flags, in a Grupo in Spanish', () => {
+    const [channel] = importPlaylist(m3u(entry('13C.cl@SD', '13C (1080p) [Not 24/7]', 'https://s/13c.m3u8', 'Culture')), { iptvOrg: true });
+
+    expect(channel).toMatchObject({ key: '13C.cl', name: '13C', group: 'Cultura', country: null, sources: ['https://s/13c.m3u8'] });
+  });
+
+  it('is one Channel with several Sources when a name comes in several qualities, the best first', () => {
+    const channels = importPlaylist(
+      m3u(
+        entry('TVN.cl@SD', 'TVN (480p)', 'https://s/480.m3u8'),
+        entry('TVN.cl@HD', 'TVN (1080p)', 'https://s/1080.m3u8'),
+        entry('TVN.cl', 'TVN (720p)', 'https://s/720.m3u8'),
+        entry('Otro.cl', 'Otro', 'https://s/otro.m3u8'),
+      ),
+      { iptvOrg: true },
+    );
+
+    expect(channels.map((c) => c.name)).toEqual(['TVN', 'Otro']);
+    expect(channels[0]?.sources).toEqual(['https://s/1080.m3u8', 'https://s/720.m3u8', 'https://s/480.m3u8']);
+    expect(channels[1]?.number).toBe(2);
+  });
+
+  it('leaves a geo-blocked Source after the ones that work, and groups by name when there is no tvg-id', () => {
+    const [channel] = importPlaylist(
+      m3u(
+        '#EXTINF:-1,Canal 9 (1080p) [Geo-blocked]\nhttps://s/blocked.m3u8',
+        '#EXTINF:-1,Canal 9 (360p)\nhttps://s/open.m3u8',
+      ),
+      { iptvOrg: true },
+    );
+
+    expect(channel?.sources).toEqual(['https://s/open.m3u8', 'https://s/blocked.m3u8']);
+  });
+
+  it('is not applied to other Listas', () => {
+    const [channel] = importPlaylist(m3u(entry('TVN.cl@SD', 'TVN (480p)', 'https://s/480.m3u8')));
+    expect(channel).toMatchObject({ key: 'TVN.cl@SD', name: 'TVN (480p)', group: 'News' });
+  });
+});

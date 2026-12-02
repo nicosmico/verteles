@@ -4,7 +4,9 @@ import type { FetchTextOptions, Storage } from '../../platform/types';
 import { loadPlaylist } from './loadPlaylist';
 
 export type DownloadFailure = 'download' | 'not-m3u' | 'too-large' | 'cancelled';
-export type DownloadResult = { ok: true; channels: Channel[] } | { ok: false; reason: DownloadFailure };
+/** A new Lista can also be missing: the server answered 404 (a country of the catalog with no Lista). */
+export type NewDownloadFailure = DownloadFailure | 'not-found';
+export type DownloadResult = { ok: true; channels: Channel[] } | { ok: false; reason: NewDownloadFailure };
 
 /**
  * Downloads a Lista the viewer is adding, with at least one Channel. Its copy
@@ -39,6 +41,7 @@ export async function downloadNewPlaylist(options: {
     }
     if (error instanceof InvalidPlaylistError) return { ok: false, reason: 'not-m3u' };
     if (error instanceof PlaylistTooLargeError) return { ok: false, reason: 'too-large' };
+    if ((error as { status?: unknown } | null)?.status === 404) return { ok: false, reason: 'not-found' };
     return { ok: false, reason: 'download' };
   }
 }

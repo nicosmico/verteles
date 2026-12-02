@@ -104,4 +104,14 @@ describe('loadPlaylist', () => {
     expect(await loaded.refreshed).toBeNull();
     expect(storage.data[key]).toBeUndefined();
   });
+
+  it('tidies a Lista of iptv-org, and only those', async () => {
+    const text = '#EXTM3U\n#EXTINF:-1 tvg-id="13C.cl@SD" group-title="News",13C (1080p) [Geo-blocked]\nhttps://s/13c.m3u8';
+
+    const catalog = await loadPlaylist({ playlist: { url: 'https://iptv-org.github.io/iptv/countries/cl.m3u' }, storage: null, fetchText: async () => text });
+    const other = await loadPlaylist({ playlist: { url: 'https://lists.example/cl.m3u' }, storage: null, fetchText: async () => text });
+
+    expect(catalog.channels[0]).toMatchObject({ name: '13C', group: 'Noticias' });
+    expect(other.channels[0]).toMatchObject({ name: '13C (1080p) [Geo-blocked]', group: 'News' });
+  });
 });

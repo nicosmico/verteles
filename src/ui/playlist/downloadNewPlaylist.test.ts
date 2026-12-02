@@ -31,6 +31,11 @@ describe('downloading a new Lista', () => {
     expect(storage.data).toEqual({});
   });
 
+  it('a URL the server says does not exist is told apart from one that cannot be reached', async () => {
+    const result = await downloadNewPlaylist({ url: URL, storage: null, fetchText: async () => Promise.reject(Object.assign(new Error('HTTP 404'), { status: 404 })) });
+    expect(result).toEqual({ ok: false, reason: 'not-found' });
+  });
+
   it('a page that is not an M3U (no entries, or entries without a stream) saves nothing', async () => {
     for (const text of ['<html>404</html>', '#EXTM3U\n#EXTINF:-1, Sin url']) {
       const storage = memoryStorage();

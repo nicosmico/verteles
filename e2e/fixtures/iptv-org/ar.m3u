@@ -1,0 +1,9 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="CanalUno.ar@SD" tvg-logo="https://i.imgur.com/uno.png" group-title="News",Canal Uno (480p)
+https://streams.test/uno-480.m3u8
+#EXTINF:-1 tvg-id="CanalUno.ar@HD" tvg-logo="https://i.imgur.com/uno.png" group-title="News",Canal Uno (1080p)
+https://streams.test/uno-1080.m3u8
+#EXTINF:-1 tvg-id="Futbol.ar@SD" tvg-logo="https://i.imgur.com/futbol.png" group-title="Sports",Futbol Libre (720p) [Not 24/7;Geo-blocked]
+https://streams.test/futbol.m3u8
+#EXTINF:-1 tvg-id="Radio.ar" group-title="Undefined",Radio Pampa [Not 24/7]
+https://streams.test/radio.m3u8
