@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { playStreams, serveLista, serveLogos, storedValue } from './support';
+import { playStreams, serveLista, serveLogos, storedLastChannel, storedValue } from './support';
 
 // Eliminar y actualizar Listas con el teclado (docs/tickets/fase-3/04-eliminar-y-actualizar-listas.md).
 const SPORTS_URL = 'https://lists.test/deportes.m3u';
@@ -253,6 +253,7 @@ test('only the Lista activa is downloaded again when the app opens', async ({ pa
   page.on('request', (request) => {
     if (request.url().startsWith('https://lists.test/')) requested.push(request.url());
   });
+  await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: '24 horas [cl]' });
   await page.reload();
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(page.getByRole('region', { name: 'Canal actual' })).toContainText('En vivo', { timeout: 15_000 });
