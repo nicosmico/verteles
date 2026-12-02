@@ -24,6 +24,13 @@ test('Diagnóstico shows how long the app took to become interactive', async ({ 
   await expect(page.getByRole('row', { name: /Arranque/ })).toContainText(/\d+ ms/);
 });
 
+test('Diagnóstico shows how long the Lista took to parse and the worst frame while it loaded', async ({ page }) => {
+  await failStreams(page);
+  await openDiagnostics(page);
+
+  await expect(page.getByRole('row', { name: /Carga de la Lista/ })).toContainText(/parseo \d+ ms · peor cuadro (\d+ ms|…)/);
+});
+
 test('Diagnóstico shows the app version, "dev" outside a release', async ({ page }) => {
   await failStreams(page);
   await openDiagnostics(page);

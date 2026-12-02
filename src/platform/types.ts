@@ -90,6 +90,15 @@ export interface PlatformAdapter {
   createPlayer(container: HTMLElement): Player;
   /** Opens the app's Storage. Rejects when the platform cannot persist (e.g. IndexedDB disabled). */
   openStorage(): Promise<Storage>;
-  /** Downloads a text resource such as an M3U Lista. Rejects with HttpError on a non-2xx response. */
-  fetchText(url: string): Promise<string>;
+  /**
+   * Downloads a text resource such as an M3U Lista. Rejects with HttpError on a
+   * non-2xx response, with an AbortError when `signal` aborts, and with
+   * PlaylistTooLargeError as soon as the body passes `maxBytes`.
+   */
+  fetchText(url: string, options?: FetchTextOptions): Promise<string>;
+}
+
+export interface FetchTextOptions {
+  signal?: AbortSignal;
+  maxBytes?: number;
 }

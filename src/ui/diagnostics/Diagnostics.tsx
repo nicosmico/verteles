@@ -15,6 +15,10 @@ export interface OpeningTimes {
 export interface ListaSummary {
   channels: Channel[];
   origin: 'saved' | 'network' | 'refreshed';
+  /** How long parsing the Lista took, in ms. */
+  parseMs: number | null;
+  /** The longest frame while the Lista loaded and parsed, in ms; null until the load settles. */
+  worstFrameMs: number | null;
 }
 
 interface Props {
@@ -54,6 +58,7 @@ export function Diagnostics(props: Props) {
         value: `${info.viewport.width}×${info.viewport.height} @${info.viewport.pixelRatio}x`,
       },
       { label: 'Lista de Chile', value: describeLista(props.lista) },
+      { label: 'Carga de la Lista', value: describeLoad(props.lista) },
       { label: 'Arranque', value: props.startupMs === null ? '…' : `${props.startupMs} ms` },
       { label: 'Apertura → video', value: describeOpening(props.opening) },
       { label: 'Zapping', value: describeZapping(props.zapSamples) },
@@ -106,6 +111,14 @@ function describeLista(lista: ListaSummary | null): string {
   const { channels, origin } = lista;
   const sources = channels.reduce((total, channel) => total + channel.sources.length, 0);
   return `${channels.length} Canales · ${sources} Fuentes · ${ORIGINS[origin]}`;
+}
+
+/** What loading cost the TV: parsing time, and the worst frame (over 100 ms is a visible freeze). */
+function describeLoad(lista: ListaSummary | null): string {
+  if (!lista) return 'Cargando…';
+  const parse = lista.parseMs === null ? 'parseo …' : `parseo ${Math.round(lista.parseMs)} ms`;
+  const worst = lista.worstFrameMs === null ? 'peor cuadro …' : `peor cuadro ${lista.worstFrameMs} ms`;
+  return `${parse} · ${worst}`;
 }
 
 /** Splits the opening: the app's own work until it tunes, then the Player's until the first frame. */
