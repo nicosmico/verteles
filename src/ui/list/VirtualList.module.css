@@ -18,6 +18,18 @@
   will-change: transform;
 }
 
+/*
+ * As tall as the container. A percentage height does not resolve inside a flex item whose own height
+ * is not set (Safari): the list grew to all its rows, never scrolled, and only the first rows were drawn.
+ * In a flex column it starts at its full height and shrinks (`min-height: 0`) to what the container
+ * leaves; where the parent has a real height, 100% does the same.
+ */
+.fill {
+  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* A native list's rows sit in a box as tall as all of them, so the scroll bar is true. */
 .native .rows {
   position: relative;
