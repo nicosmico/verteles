@@ -38,6 +38,7 @@ El agente principal **orquesta**: escribe specs y tickets, toma las decisiones d
 ## Convenciones
 
 - **Habla con el usuario siempre en español**: mensajes, resúmenes, preguntas y descripciones de PR. Sin excepciones, aunque el contexto técnico esté en inglés.
+- **Experiencia de usuario primero**: todo cambio y toda revisión se juzgan también como producto: que no sea extraño ni complejo para el espectador, que no pida pasos de más y que tenga sentido en las tres formas de uso. Las revisiones (`code-review`) lo incluyen como criterio.
 - **Avisa antes de cambiar**: antes de cualquier cambio (código, docs, issues, PRs, merges, releases), explica en simple qué vas a hacer y espera el visto bueno del usuario. Un plan ya aprobado se sigue sin preguntar paso a paso; lo nuevo o distinto se vuelve a consultar.
 - Docs en español. Código, identificadores y commits en inglés.
 - Commits con Conventional Commits: `<tipo>(<ámbito>): <descripción>`.
