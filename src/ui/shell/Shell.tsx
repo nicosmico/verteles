@@ -1,5 +1,5 @@
 import { platform } from '@platform';
-import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch, untrack } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
 import { proposeName } from '../../domain/playlist/name';
@@ -11,6 +11,8 @@ import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
 import { watchFrames } from '../diagnostics/watchFrames';
 import { loadPlaylist } from '../playlist/loadPlaylist';
+import { yieldThread } from '../playlist/yieldThread';
+import { importPlaylistInChunks } from '../../domain/playlist/importPlaylist';
 import { InvalidPlaylistError, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import { type LoadFailure, LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
 import { readFavorites, toggleFavorite as toggleFavoriteIn, updateCopies, type Favorite } from '../../domain/favorites/favorites';
@@ -66,8 +68,13 @@ export function Shell() {
       setStorage(opened);
       // Phase 2 saved only keys, all of the Lista de Chile: they become Favoritos of Chile (readFavorites).
       void opened.get<unknown>(FAVORITES).then(
-        (stored) => {
-          setFavorites(readFavorites(stored, CHILE.url));
+        async (stored) => {
+          // Phase 2 Favoritos have no copy yet: with the Lista's saved copy on the device they get theirs now,
+          // so they show at once; without it they wait for the Lista to load (the effect below).
+          const migrated = readFavorites(stored, CHILE.url);
+          const read = migrated.some((favorite) => !favorite.copy) ? await fillFromSaved(opened, migrated) : migrated;
+          setFavorites(read);
+          if (read !== migrated) void opened.set(FAVORITES, read).catch(noop);
           setFavoritesRead(true);
         },
         noop,
@@ -81,6 +88,23 @@ export function Shell() {
       setLaunches(null);
     },
   );
+  /** Completes the Favoritos with no copy from the saved copy of their Lista, when the device has it. */
+  const fillFromSaved = async (opened: Storage, read: Favorite[]): Promise<Favorite[]> => {
+    let filled = read;
+    const pending = new Set(read.filter((favorite) => !favorite.copy).map((favorite) => favorite.listId));
+    for (const listId of pending) {
+      try {
+        const saved = await opened.get<{ text?: unknown }>(`playlist:${listId}`);
+        if (typeof saved?.text !== 'string') continue;
+        const country = library().playlists.find((p) => p.id === listId)?.country ?? (listId === CHILE.url ? CHILE.country : undefined);
+        const channels = await importPlaylistInChunks(saved.text, { country, yieldThread });
+        filled = updateCopies(filled, listId, channels);
+      } catch {
+        // A saved copy that cannot be read: those Favoritos wait for the Lista to load.
+      }
+    }
+    return filled;
+  };
   const saveFavorites = (next: Favorite[]) => {
     setFavorites(next);
     void storage()?.set(FAVORITES, next).catch(noop);
@@ -210,8 +234,10 @@ export function Shell() {
   createEffect(() => {
     const current = lista();
     if (!favoritesRead() || typeof current !== 'object') return;
-    const next = updateCopies(favorites(), current.id, current.channels);
-    if (next !== favorites()) saveFavorites(next);
+    // Only the loaded Lista re-runs this: marking a star must not.
+    const saved = untrack(favorites);
+    const next = updateCopies(saved, current.id, current.channels);
+    if (next !== saved) saveFavorites(next);
   });
   // Storage first (undefined while opening): the saved copy decides how fast the app can start.
   let started = false;

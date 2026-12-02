@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { playStreams, serveLista, serveLogos, storedValue } from './support';
+import { listaOffline, playStreams, serveLista, serveLogos, storedValue } from './support';
 
 // Favoritos globales (docs/tickets/fase-3/03-favoritos-globales.md): one for every Lista, each with its Lista.
 const SPORTS_URL = 'https://lists.test/deportes.m3u';
@@ -164,6 +164,28 @@ test('Favoritos saved by phase 2 (only keys) become Favoritos of Chile without l
   await expect(channels(page).getByTestId('row-list')).toHaveText(['Chile', 'Chile']);
   await expect(channels(page)).toContainText('Radio ADN');
   // The copy was completed when the Channels showed up in the Lista.
+  await expect.poll(() => storedValue(page, 'favorites')).toMatchObject([{ copy: { name: '24 horas' } }, { copy: { name: 'Radio ADN' } }]);
+});
+
+test('Favoritos of phase 2 get their copy from the Lista saved on the device, without waiting for the network', async ({ page }) => {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('verteles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(['24 horas [cl]', 'radio adn [cl]'], 'favorites');
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+        };
+      }),
+  );
+  await listaOffline(page);
+  await page.reload();
+  await expect(tuned(page)).toHaveText('24 horas');
   await expect.poll(() => storedValue(page, 'favorites')).toMatchObject([{ copy: { name: '24 horas' } }, { copy: { name: 'Radio ADN' } }]);
 });
 
