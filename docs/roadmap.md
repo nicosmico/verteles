@@ -11,7 +11,7 @@ Cada fase se trabaja así: **spec → tickets → TDD** (ver `AGENTS.md`).
 | 0 | `v0.1.x` | Prueba de concepto ✅ | Stack validado en el televisor real. [Spec](specs/fase-0-prueba-de-concepto.md) · [Resultados](specs/fase-0-resultados.md) |
 | 1 | `v0.2.x` | Ver TV ✅ | [Spec](specs/fase-1-ver-tv.md) · [Tickets](tickets/fase-1/README.md) · [Resultados](specs/fase-1-resultados.md). Lista de Chile guardada, abre en el último Canal, Banner de canal con el diseño nuevo, tres formas de uso. |
 | 2 | `v0.3.0` | Navegar | [Spec](specs/fase-2-navegar.md) (borrador). Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control; dirección visual *Archivo ámbar*. |
-| 3 | `v0.4.0` | Mis Listas | Catálogo de Listas sugeridas por país (iptv-org); agregar por URL; eliminar; cambiar la Lista activa; ocultar Canales; Ajustes. |
+| 3 | `v0.4.0` | Mis Listas | [Spec](specs/fase-3-mis-listas.md) · [Tickets](tickets/fase-3/README.md) (borrador). Catálogo de Listas sugeridas por país (iptv-org); agregar por URL; eliminar; cambiar la Lista activa; ocultar Canales; Ajustes. |
 | 4 | `v0.5.0` | App instalable (PWA) | La web es también una Progressive Web App: se instala en el teléfono y el computador, abre a pantalla completa con su ícono y arranca sin red con la Lista guardada. |
 | 5 | `v0.6.0` | Publicación del TV | El pipeline firma el `.wgt` (certificado de Samsung como secreto de GitHub) y lo adjunta a cada Release; un comando instala en el televisor la versión de un Release, sin compilar en el computador. |
 | 6 | `v0.7.0` | LG | Plataforma webOS. |
