@@ -71,6 +71,17 @@ test('without hidden Channels, the view says so', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(settings(page)).toContainText('No tienes canales ocultos');
   await expect(hiddenRows(page)).toHaveCount(0);
+  // Nothing to browse or show: the footer keeps only ◀ and Back.
+  await expect(settings(page).locator('footer')).not.toContainText('Mostrar');
+  await expect(settings(page).locator('footer')).not.toContainText('Recorrer');
+});
+
+test('the notice pill of hiding a Channel is gone when Ajustes opens', async ({ page }) => {
+  await page.keyboard.press('Enter');
+  await hideFocused(page);
+  await expect(page.getByTestId('favorite-pill')).toContainText('Canal oculto');
+  await openSettings(page);
+  await expect(page.getByTestId('favorite-pill')).toHaveText('');
 });
 
 test('◀ steps back one level at a time and Back closes everything, leaving the video', async ({ page }) => {

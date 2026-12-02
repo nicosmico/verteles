@@ -265,8 +265,19 @@ export function Shell() {
   };
   // Actualizar in flight, by Lista: deleting that Lista cancels it, so its copy is never saved again.
   const refreshing = new Map<string, AbortController>();
+  const inFlight = new Map<string, Promise<RefreshReport>>();
   /** Mis Listas, Actualizar: downloads a saved Lista again; the Lista activa is replaced without moving the Channel on screen. */
-  const refreshList = async (id: string): Promise<RefreshReport> => {
+  const refreshList = (id: string): Promise<RefreshReport> => {
+    // One download per Lista at a time: asking again joins the one running, so deleting the Lista cancels all of it.
+    const running = inFlight.get(id);
+    if (running) return running;
+    const job = runRefresh(id).finally(() => {
+      if (inFlight.get(id) === job) inFlight.delete(id);
+    });
+    inFlight.set(id, job);
+    return job;
+  };
+  const runRefresh = async (id: string): Promise<RefreshReport> => {
     const playlist = library().playlists.find((p) => p.id === id);
     if (!playlist) return { status: 'failed', reason: 'cancelled' };
     const controller = new AbortController();
@@ -297,6 +308,7 @@ export function Shell() {
     }
     refreshing.get(id)?.abort();
     refreshing.delete(id);
+    inFlight.delete(id);
     // Read again: opening the next Lista made it the active one.
     const removed = removePlaylist(library(), id);
     if (!removed.ok) return { ok: false, reason: removed.reason };
