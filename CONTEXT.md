@@ -17,15 +17,19 @@ Una Lista que se obtiene de un archivo M3U en una URL y que se puede volver a de
 _Avoid_: M3U (para referirse a la lista ya agregada)
 
 **Favoritos** (`Favorites`):
-La Lista que arma el usuario marcando Canales de cualquier Lista importada, en el orden en que los marcó.
+La Lista que arma el usuario marcando Canales de cualquier Lista importada, en el orden en que los marcó. Es **una sola para todas las Listas** y no forma parte de la Lista activa. Cada Favorito recuerda su Lista (el mismo Canal en dos Listas son dos Favoritos) y se reproduce sin cambiar la Lista activa; eliminar una Lista elimina sus Favoritos.
 _Avoid_: favoritos como filtro
 
 **Lista activa** (`activePlaylist`):
-La Lista que se está viendo (hoy, la Lista de Chile). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
+La Lista que se está viendo (al inicio, la Lista de Chile; el usuario puede agregar otras y cambiarla). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
 
 **Lista sugerida** (`SuggestedPlaylist`):
-Una Lista importada que la app ofrece lista para agregar, normalmente una por país. Chile viene agregada y activa por defecto.
+Una Lista importada que la app ofrece lista para agregar. Hoy solo Chile, que viene agregada y activa; un catálogo por país (iptv-org) es opcional en la fase 3.
 _Avoid_: lista por defecto, preset
+
+**Mis Listas** (`MyPlaylists`):
+La vista de panel completo, abierta desde *Listas* en el Selector, con las Listas guardadas (máximo 10), la fila **+ Agregar lista** y las opciones de cada una (Actualizar, Eliminar). Elegir una Lista la activa y sintoniza su Canal 1. Cualquiera se puede eliminar, menos la última.
+_Avoid_: biblioteca, gestor de listas
 
 ### Canales
 
@@ -48,6 +52,14 @@ _Avoid_: LCN, dial
 **Grupo** (`Group`):
 Una categoría de Canales tal como la declara la Lista (por ejemplo `news`), mostrada con su nombre en español cuando se conoce.
 _Avoid_: categoría, género
+
+**Canal oculto** (`hiddenChannel`):
+Un Canal que el usuario sacó de la vista de una Lista: no aparece en el Selector ni en el Zapping ni se salta a él con los números, pero **conserva su Número de canal** (quedan huecos). Se devuelve desde Ajustes → Canales ocultos.
+_Avoid_: borrado, bloqueado
+
+**Opciones del canal** (`ChannelOptions`):
+El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos y Ocultar canal. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra; la pulsación larga de OK es un atajo oculto para Favorito); en el teléfono, con pulsación larga, en una hoja inferior. No hay tecla de color.
+_Avoid_: menú contextual, tecla amarilla
 
 **País** (`country`):
 El código de país de un Canal, tomado de la etiqueta final de su nombre en el M3U (por ejemplo `[CL]`).
@@ -95,7 +107,7 @@ El video en una ventanita sobre otras apps. El botón aparece solo donde el nave
 _Avoid_: PiP (en la UI), miniatura
 
 **Selector de canales** (`ChannelPicker`):
-El panel superpuesto que se abre con OK para elegir Canal, con una columna de Grupos y otra de Canales.
+El panel superpuesto que se abre con OK para elegir Canal, con una columna de Grupos y otra de Canales. La columna de Grupos muestra ★ Favoritos, un divisor, el nombre de la Lista activa con sus Grupos, y al fondo *Listas* y *Ajustes*. *Listas*, *Agregar lista*, la confirmación de eliminar y *Ajustes* ocupan cada una todo el panel. En el televisor, Back cierra todo y deja el video; ◀ es el paso atrás (excepción: en Agregar lista, Back cierra el teclado y luego cancela).
 _Avoid_: sidebar, lista de canales, guía
 
 **Canal no disponible** (`unavailable`):
