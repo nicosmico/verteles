@@ -18,8 +18,14 @@ Demo (televisor o teclado en la web): OK → Listas → + Agregar lista → pega
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): `library` (agregar, activar, tope de 10, migración desde el estado sin registro); nombre propuesto; validación de URL (esquema, vacía, repetida, sin Canales); Alcance de Zapping al cambiar de Lista.
-- [ ] E2E (Listas de ejemplo servidas localmente): agregar por URL, queda activa y sintoniza su Canal 1, se recuerda al reabrir; URL caída y archivo que no es M3U muestran su error y no guardan nada.
-- [ ] Back en Mis Listas cierra todo y deja el video; ◀ vuelve al Selector; en Agregar lista, Back cierra el teclado y luego cancela y vuelve a Listas sin perder nada por accidente; los pies dicen "Back Cerrar todo" / "Back Cancelar".
-- [ ] E2E Tizen: *Listas* abre Mis Listas y el campo de URL abre el teclado del televisor.
-- [ ] Mis Listas y Agregar lista no entran al JS inicial.
+- [x] Unit (TDD): `library` (agregar, activar, tope de 10, migración desde el estado sin registro); nombre propuesto; validación de URL (esquema, vacía, repetida, sin Canales); Alcance de Zapping al cambiar de Lista.
+- [x] E2E (Listas de ejemplo servidas localmente): agregar por URL, queda activa y sintoniza su Canal 1, se recuerda al reabrir; URL caída y archivo que no es M3U muestran su error y no guardan nada.
+- [x] Back en Mis Listas cierra todo y deja el video; ◀ vuelve al Selector; en Agregar lista, Back cierra el teclado y luego cancela y vuelve a Listas sin perder nada por accidente; los pies dicen "Back Cerrar todo" / "Back Cancelar".
+- [x] E2E Tizen: *Listas* abre Mis Listas y el campo de URL abre el teclado del televisor.
+- [x] Mis Listas y Agregar lista no entran al JS inicial.
+
+## Notas de implementación
+
+- **Tizen:** el build de Tizen es un solo script `iife` (`inlineDynamicImports`), así que ahí las vistas de Listas van dentro del bundle (38,7 KiB gzip en total, bajo el presupuesto de 60). En la web son un trozo aparte (`ListsViews`) y el JS inicial queda en 31 KiB.
+- **Teclado del televisor:** el E2E Tizen comprueba que el `<input>` recibe foco, que lo escrito llega a la app y que los dígitos no cambian de Canal. Que el televisor real **abra su teclado en pantalla** al pulsar OK sobre el campo solo se puede ver en el equipo (ticket 08, HITL); la app no intercepta OK en un campo para dejárselo al sistema.
+- **OK sobre la Lista ya activa** vuelve al Selector sin volver a sintonizar (no hace perder el Canal que se está viendo por un OK sin querer).

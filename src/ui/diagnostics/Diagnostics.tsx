@@ -13,6 +13,9 @@ export interface OpeningTimes {
 
 /** The Lista in use and where it came from: the saved copy, the network, or the saved copy refreshed. */
 export interface ListaSummary {
+  /** The Lista activa, as its name and URL (its `id`). */
+  id: string;
+  name: string;
   channels: Channel[];
   origin: 'saved' | 'network' | 'refreshed';
   /** How long parsing the Lista took, in ms. */
@@ -57,7 +60,7 @@ export function Diagnostics(props: Props) {
         label: 'Resolución',
         value: `${info.viewport.width}×${info.viewport.height} @${info.viewport.pixelRatio}x`,
       },
-      { label: 'Lista de Chile', value: describeLista(props.lista) },
+      { label: `Lista de ${props.lista?.name ?? 'Chile'}`, value: describeLista(props.lista) },
       { label: 'Carga de la Lista', value: describeLoad(props.lista) },
       { label: 'Arranque', value: props.startupMs === null ? '…' : `${props.startupMs} ms` },
       { label: 'Apertura → video', value: describeOpening(props.opening) },

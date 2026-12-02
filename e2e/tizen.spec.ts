@@ -299,3 +299,47 @@ test('on a TV, AVPlay buffering shows Cargando… and live again once it complet
   await fire('onerror');
   await expect(status).toContainText('Sin señal');
 });
+
+test('on a TV, Listas opens Mis Listas and the URL field is a real input with focus, which the TV keyboard fills; typing never zaps', async ({ page }) => {
+  const sports = '#EXTM3U\n#EXTINF:-1 tvg-id="d1",Deportes Uno\nhttps://streams.test/d1.m3u8\n';
+  await page.route('https://lists.test/**', (route) => route.fulfill({ body: sports, headers: { 'access-control-allow-origin': '*' } }));
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('24 horas');
+
+  const OK = 13;
+  const DOWN = 40;
+  const LEFT = 37;
+  await pressKeyCode(page, OK);
+  await pressKeyCode(page, LEFT);
+  for (let i = 0; i < 12; i++) await pressKeyCode(page, DOWN);
+  await pressKeyCode(page, OK);
+  const mine = page.getByRole('navigation', { name: 'Mis Listas' });
+  await expect(mine).toBeVisible();
+  await expect(mine).toContainText('Cerrar todo');
+  await pressKeyCode(page, DOWN);
+  await pressKeyCode(page, OK);
+
+  // The URL field is a real <input> and holds the focus: the TV opens its own keyboard on OK there.
+  const form = page.getByRole('navigation', { name: 'Agregar lista' });
+  const url = form.getByLabel('URL', { exact: true });
+  await expect(url).toBeFocused();
+  await expect(form).toContainText('el televisor abre su propio teclado');
+  // Typed (on the TV, by its keyboard): digits go to the field and never jump Channels.
+  await page.keyboard.type('https://lists.test/deportes.m3u1');
+  await expect(url).toHaveValue('https://lists.test/deportes.m3u1');
+  await page.keyboard.press('Backspace');
+  await expect(url).toHaveValue('https://lists.test/deportes.m3u');
+  await expect(form.getByLabel(/Nombre/)).toHaveValue('Deportes');
+  await expect(channel(page)).toHaveText('24 horas');
+
+  // Back (10009) cancels the form; then the form again and Agregar with the remote.
+  await pressKeyCode(page, 10009);
+  await expect(mine).toBeVisible();
+  await pressKeyCode(page, OK);
+  await page.keyboard.type('https://lists.test/deportes.m3u');
+  await pressKeyCode(page, DOWN);
+  await pressKeyCode(page, DOWN);
+  await pressKeyCode(page, OK);
+  await expect(channel(page)).toHaveText('Deportes Uno');
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' }).getByTestId('list-title')).toHaveText('Deportes');
+});

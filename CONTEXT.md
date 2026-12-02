@@ -23,6 +23,10 @@ _Avoid_: favoritos como filtro
 **Lista activa** (`activePlaylist`):
 La Lista que se está viendo (al inicio, la Lista de Chile; el usuario puede agregar otras y cambiarla). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
 
+**Agregar lista** (`AddPlaylist`):
+El formulario de panel completo, abierto desde *+ Agregar lista* en Mis Listas: campo de URL y nombre (propuesto desde la URL, editable). Si la Lista se descarga y trae al menos un Canal, se guarda y pasa a ser la Lista activa; si no, dice "No se pudo descargar la lista" o "El archivo no es una lista M3U" y no guarda nada. En el televisor Back lo cancela y vuelve a Mis Listas.
+_Avoid_: importar, nueva lista
+
 **Lista sugerida** (`SuggestedPlaylist`):
 Una Lista importada que la app ofrece lista para agregar. Hoy solo Chile, que viene agregada y activa; un catálogo por país (iptv-org) es opcional en la fase 3.
 _Avoid_: lista por defecto, preset

@@ -4,12 +4,12 @@ import { KeyCap } from '../keycap/KeyCap';
 import { createFrameMeter } from '../list/frameMeter';
 import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
-import { CloseIcon, LeftRightArrows, UpDownArrows } from '../tv/icons';
+import { CloseIcon, LeftRightArrows, Star, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './ChannelSelector.module.css';
 import type { InputMode } from '../input/inputMode';
-import type { SelectorView } from './selectorModel';
+import { GROUP_ROW_HEIGHT, type SelectorView } from './selectorModel';
 
 /** Rows of the Channels column: the TV's, and a finger's (44 CSS px on a phone on its side is about 130 canvas px). */
 export const TV_ROWS = { rowHeight: 88, visibleRows: 9 };
@@ -58,8 +58,8 @@ export function ChannelSelector(props: Props) {
   return (
     <nav aria-label="Selector de canales" class={styles.panel} classList={{ [styles.interactive as string]: !!props.pointer }}>
       <header class={styles.header}>
-        <span>{props.listName}</span>
-        <span class={styles.count}>{props.view.channels.length} canales</span>
+        <span>Lista de {props.listName}</span>
+        <span class={styles.count}>{props.view.channels.length} {props.view.channels.length === 1 ? "canal" : "canales"}</span>
         <Show when={props.pointer}>
           {(pointer) => (
             <button type="button" tabIndex={-1} class={styles.close} aria-label="Cerrar" title="Cerrar" onClick={pointer().onClose}>
@@ -70,28 +70,39 @@ export function ChannelSelector(props: Props) {
       </header>
 
       <div class={styles.columns}>
-        <ul role="listbox" aria-label="Grupos" class={styles.groups}>
-          <For each={props.view.groups}>
-            {(group, index) => (
-              <li
-                role="option"
-                aria-selected={props.view.column === 'groups' && index() === props.view.group}
-                class={styles.group}
-                classList={{ [styles.active as string]: index() === props.view.group }}
-                onClick={() => props.pointer?.onPickGroup(index())}
-              >
-                {group.label}
-              </li>
-            )}
-          </For>
-          {/* Listas and Ajustes arrive in phase 3. */}
-          <li class={styles.disabled} aria-disabled="true">
+        <div role="listbox" aria-label="Grupos" class={styles.groups}>
+          {/* Favoritos is the viewer's, shared by every Lista: a divider and the Lista activa's name set the rest apart. */}
+          <GroupRow view={props.view} index={0} pointer={props.pointer} />
+          <div role="presentation" class={styles.divider} />
+          <div role="presentation" class={styles.listTitle} data-testid="list-title">
+            {props.listName}
+          </div>
+          {/* Todos and the Grupos: a window of fixed rows, so a Lista with many Grupos never pushes Listas out. */}
+          <div role="presentation" class={styles.window}>
+            <div
+              role="presentation"
+              class={styles.windowRows}
+              style={props.input === 'touch' ? undefined : { transform: `translateY(${-props.view.groupsFirst * GROUP_ROW_HEIGHT}px)` }}
+            >
+              <For each={props.view.groups.slice(1)}>
+                {(_, at) => <GroupRow view={props.view} index={at() + 1} pointer={props.pointer} />}
+              </For>
+            </div>
+          </div>
+          <div role="presentation" class={styles.bottomDivider} />
+          <div
+            role="option"
+            aria-selected={props.view.column === 'groups' && props.view.listsFocused}
+            class={styles.group}
+            onClick={() => props.pointer?.onPickGroup(props.view.groups.length)}
+          >
             Listas
-          </li>
-          <li class={styles.disabled} aria-disabled="true">
+          </div>
+          {/* Ajustes arrives with ticket 06. */}
+          <div class={`${styles.group} ${styles.disabled}`} aria-disabled="true">
             Ajustes
-          </li>
-        </ul>
+          </div>
+        </div>
 
         <div class={styles.channels}>
           <Show when={props.view.channels.length === 0 && props.view.groups[props.view.group]?.kind === 'favorites'}>
@@ -135,7 +146,7 @@ export function ChannelSelector(props: Props) {
         </span>
         <span class={styles.hint}>
           <KeyCap>Back</KeyCap>
-          Cerrar
+          Cerrar todo
         </span>
         {/* Holding OK marks a Favorito: only the remote does that (pointer and touch have the ★). */}
         <Show when={props.input === 'remote'}>
@@ -146,6 +157,27 @@ export function ChannelSelector(props: Props) {
         </Show>
       </footer>
     </nav>
+  );
+}
+
+/** One entry of the Grupos column: Favoritos (index 0), Todos, or a Grupo. */
+function GroupRow(props: { view: SelectorView; index: number; pointer?: PointerActions }) {
+  const group = () => props.view.groups[props.index];
+  return (
+    <div
+      role="option"
+      aria-selected={props.view.column === 'groups' && !props.view.listsFocused && props.index === props.view.group}
+      class={styles.group}
+      classList={{ [styles.active as string]: props.index === props.view.group, [styles.favorites as string]: props.index === 0 }}
+      onClick={() => props.pointer?.onPickGroup(props.index)}
+    >
+      <Show when={props.index === 0}>
+        <span class={styles.star2}>
+          <Star filled />
+        </span>
+      </Show>
+      {group()?.label}
+    </div>
   );
 }
 
