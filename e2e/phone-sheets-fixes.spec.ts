@@ -21,7 +21,7 @@ async function start(page: Page) {
   await expect(tuned(page)).toHaveText('24 horas');
 }
 
-test.describe('a narrow desktop window with a mouse', () => {
+test.describe('a narrow desktop window with a mouse', { tag: '@chromium-only' }, () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test('a right click on a Channel row opens its Opciones del canal', async ({ page }) => {
@@ -88,7 +88,7 @@ test.describe('a phone held upright', () => {
   });
 });
 
-test.describe('a short screen', () => {
+test.describe('a short screen', { tag: '@chromium-only' }, () => {
   test.use({ viewport: { width: 320, height: 568 } });
 
   test('Ajustes → Canales ocultos fits inside the sheet', async ({ page }) => {

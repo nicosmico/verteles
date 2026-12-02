@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { importPlaylist } from '../src/domain/playlist/importPlaylist';
 
 /** The Lista de Chile as downloaded on 26-11-2026: 106 Channels, 188 Sources. */
 export const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
@@ -92,3 +93,160 @@ export const watchListaLoads = (page: Page) =>
 
 export const listaLoaded = (page: Page) =>
   page.waitForFunction(() => ((window as unknown as { __listaLoads?: { count: number } }).__listaLoads?.count ?? 0) > 0);
+
+export interface ListFillOptions {
+  /**
+   * How the list is scrolled:
+   * - `native`: the browser scrolls it (phone, and the Selector with a mouse): `scrollTop`, which fires the
+   *   same scroll events a finger or the wheel does, in every engine.
+   * - `keys`: the TV: ▼ presses (the list must already hold the focus, on its first row).
+   * - `wheel`: a pointer over a list the app scrolls itself (the catalog and Canales ocultos with a mouse).
+   */
+  mode: 'native' | 'keys' | 'wheel';
+  /** Items in the list: `keys` and `wheel` need it to know how far "the end" is. */
+  count?: number;
+  /** The row height in CSS px; measured from the first rendered row when omitted. */
+  rowHeight?: number;
+  /** What the last row must show once the end is reached (the last item is reachable). */
+  lastItem?: string | RegExp;
+}
+
+/** What is on screen of a list, as a message: empty when its rows fill the visible box without a gap. */
+function fillProblem(list: HTMLElement, rowHeight: number | undefined): string {
+  const box = list.getBoundingClientRect();
+  const top = Math.max(box.top, 0);
+  const bottom = Math.min(box.bottom, window.innerHeight);
+  const TOLERANCE = 2; // sub-pixel layout and a scaled stage
+  const rows = [...list.querySelectorAll(':scope > div > [role="option"]')]
+    .map((row) => row.getBoundingClientRect())
+    .filter((rect) => rect.bottom > top + TOLERANCE && rect.top < bottom - TOLERANCE)
+    .sort((a, b) => a.top - b.top);
+  if (bottom - top < 1) return 'the list has no visible box';
+  if (rows.length === 0) return `no rows are drawn in the visible box (${Math.round(top)}..${Math.round(bottom)})`;
+  const height = rowHeight ?? rows[0]!.height;
+  const problems: string[] = [];
+  const first = rows[0]!;
+  const last = rows[rows.length - 1]!;
+  if (first.top > top + TOLERANCE) problems.push(`empty band of ${Math.round(first.top - top)} px at the top (${((first.top - top) / height).toFixed(1)} rows)`);
+  if (last.bottom < bottom - TOLERANCE) problems.push(`empty band of ${Math.round(bottom - last.bottom)} px at the bottom (${((bottom - last.bottom) / height).toFixed(1)} rows)`);
+  for (let i = 1; i < rows.length; i++) {
+    const gap = rows[i]!.top - rows[i - 1]!.bottom;
+    if (gap > TOLERANCE) problems.push(`empty band of ${Math.round(gap)} px between two rows`);
+  }
+  return problems.length ? `${problems.join('; ')} [${rows.length} rows visible, box ${Math.round(top)}..${Math.round(bottom)}]` : '';
+}
+
+/**
+ * Scrolls a virtualized list to its start, middle and end (and, when the browser scrolls it, a sweep
+ * between them) and, at every stop, asserts that the rows drawn cover the whole visible box: no empty band,
+ * the first and last visible rows touch the edges. At the end the last item must be there. A list that
+ * only draws one or two rows after a scroll, as on Safari, fails here.
+ */
+export async function expectListFills(page: Page, list: Locator, options: ListFillOptions) {
+  const filled = async (label: string) => {
+    await expect
+      .poll(() => list.evaluate(fillProblem, options.rowHeight), { message: `${label}: the rows must fill the list`, timeout: 5000 })
+      .toBe('');
+  };
+  const lastRow = list.locator(':scope > div > [role="option"]').last();
+  const firstRow = list.locator(':scope > div > [role="option"]').first();
+  const startText = (await firstRow.textContent())?.replace(/\s+/g, ' ').trim();
+  const reachedEnd = async () => {
+    // A list that ignores the scroll (no wheel handler, say) would still look full: it must have moved.
+    await expect(firstRow, 'the list moved when it was scrolled').not.toHaveText(startText ?? '');
+    if (options.lastItem !== undefined) await expect(lastRow, 'the last item is reachable').toContainText(options.lastItem);
+  };
+
+  await expect(list.locator(':scope > div > [role="option"]').first()).toBeVisible();
+  await filled('at the start');
+
+  if (options.mode === 'native') {
+    const { scrollHeight, clientHeight } = await list.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+    const max = scrollHeight - clientHeight;
+    // A native list must be bounded to the screen, so it scrolls itself; one as tall as all its rows never scrolls
+    // and only draws the first few of them.
+    expect(clientHeight, `the list is ${clientHeight} px tall (${scrollHeight} px of rows): it must be bounded to the screen so that it scrolls`).toBeLessThanOrEqual(
+      page.viewportSize()?.height ?? Infinity,
+    );
+    expect(max, 'the fixture needs more rows than fit the list').toBeGreaterThan(clientHeight);
+    const stride = Math.max(clientHeight * 0.9, max / 12);
+    const stops: [string, number][] = [];
+    for (let at = stride; at < max; at += stride) stops.push([`scrolled to ${Math.round(at)} of ${Math.round(max)} px`, at]);
+    const middle = Math.round(max / 2);
+    stops.push([`in the middle (${middle} px)`, middle], ['at the end', max]);
+    stops.sort((a, b) => a[1] - b[1]);
+    for (const [label, top] of stops) {
+      await list.evaluate((el, value) => (el.scrollTop = value), top);
+      await filled(label);
+    }
+    // A jump back from the end to the start, as the scroll bar or a tap on the status bar does.
+    await reachedEnd();
+    await list.evaluate((el) => (el.scrollTop = 0));
+    await filled('back at the start');
+    await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    await filled('jumped to the end');
+    await reachedEnd();
+    return;
+  }
+
+  const count = options.count;
+  if (!count) throw new Error('expectListFills: `count` is needed for keys and wheel');
+  const scrollRows = async (rows: number) => {
+    if (options.mode === 'keys') for (let i = 0; i < rows; i++) await page.keyboard.press('ArrowDown');
+    else await page.mouse.wheel(0, rows * 50); // A wheel pixel is 1/50 of a row.
+  };
+  if (options.mode === 'wheel') {
+    const box = (await list.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  }
+  const middle = Math.floor((count - 1) / 2);
+  await scrollRows(middle);
+  await filled('in the middle');
+  // The wheel goes past the last item on purpose: the end must hold still, not run out of rows.
+  await scrollRows(count - 1 - middle + (options.mode === 'wheel' ? 3 : 0));
+  await filled('at the end');
+  await reachedEnd();
+}
+
+/** The Lista de Chile's Channels as the app imports them, in order. */
+export const chileChannels = () => importPlaylist(fixture, { country: 'CL' });
+export const CHILE = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
+
+/** Writes a value straight into IndexedDB, as the app would have saved it; reload to make the app read it. */
+export function seedValue(page: Page, key: string, value: unknown) {
+  return page.evaluate(
+    ([storageKey, stored]) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('verteles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(stored, storageKey as string);
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    [key, value] as const,
+  );
+}
+
+/**
+ * Hides every Channel of the Lista de Chile but the first few (a long Canales ocultos list), then reloads.
+ * Returns the hidden ones, in order.
+ */
+export async function hideMostChileChannels(page: Page, keep = 3) {
+  const hidden = chileChannels().slice(keep);
+  await seedValue(
+    page,
+    `hidden:${CHILE}`,
+    hidden.map((channel) => channel.key),
+  );
+  await page.reload();
+  return hidden;
+}
+
+/** A pattern for a name, ignoring case (rows may show it in capitals). */
+export const named = (name: string) => new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');

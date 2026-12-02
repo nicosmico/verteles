@@ -91,7 +91,7 @@ test('the ★ Favoritos chip is set apart from the Lista’s own Grupos by a div
   await expect(page.getByRole('group', { name: 'Grupos de canales' }).locator('[role=presentation]')).toHaveCount(1);
 });
 
-test('LISTA ▾ opens a sheet with the Listas, + Agregar lista and Ajustes; a tap outside, a swipe down and Back close it', async ({ page }) => {
+test('LISTA ▾ opens a sheet with the Listas, + Agregar lista and Ajustes; a tap outside, a swipe down and Back close it', { tag: '@chromium-only' }, async ({ page }) => {
   await listButton(page).tap();
 
   await expect(sheet(page)).toBeVisible();
@@ -222,7 +222,7 @@ test('Actualizar says it is up to date', async ({ page }) => {
   await expect(sheet(page).getByRole('status')).toContainText('Ya está al día');
 });
 
-test('holding a Channel row opens its options in a sheet; Ocultar takes it off the list and Ajustes gives it back', async ({ page }) => {
+test('holding a Channel row opens its options in a sheet; Ocultar takes it off the list and Ajustes gives it back', { tag: '@chromium-only' }, async ({ page }) => {
   await hold(page, row(page, 'Radio ADN'));
 
   await expect(sheet(page)).toBeVisible();
@@ -251,7 +251,7 @@ test('holding a Channel row opens its options in a sheet; Ocultar takes it off t
   await expect(row(page, 'Radio ADN')).toBeVisible();
 });
 
-test('holding a Channel row marks a Favorito from the sheet, and the ★ stays on the row', async ({ page }) => {
+test('holding a Channel row marks a Favorito from the sheet, and the ★ stays on the row', { tag: '@chromium-only' }, async ({ page }) => {
   await hold(page, row(page, 'Radio ADN'));
   await sheet(page).getByRole('button', { name: 'Agregar a Favoritos' }).tap();
   await expect(sheet(page)).toHaveCount(0);
@@ -263,7 +263,7 @@ test('holding a Channel row marks a Favorito from the sheet, and the ★ stays o
   await expect(sheet(page)).toHaveCount(0);
 });
 
-test('in Favoritos a row shows its Lista small, and its options only offer Quitar', async ({ page }) => {
+test('in Favoritos a row shows its Lista small, and its options only offer Quitar', { tag: '@chromium-only' }, async ({ page }) => {
   await addSports(page);
   await row(page, 'Deportes Dos').getByRole('button', { name: 'Agregar a Favoritos' }).tap();
   await chip(page, 'Favoritos').tap();
@@ -273,7 +273,7 @@ test('in Favoritos a row shows its Lista small, and its options only offer Quita
   await expect(sheet(page).getByRole('button')).toHaveText(['Quitar de Favoritos']);
 });
 
-test('a plain tap on a row still tunes it, and a scroll does not open options', async ({ page }) => {
+test('a plain tap on a row still tunes it, and a scroll does not open options', { tag: '@chromium-only' }, async ({ page }) => {
   await row(page, 'Agricultura TV').tap();
   await expect(tuned(page)).toHaveText(/agricultura tv/i);
   await swipe(page, { x: 195, y: 700 }, -200);
