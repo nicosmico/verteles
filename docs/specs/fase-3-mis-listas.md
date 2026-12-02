@@ -83,7 +83,7 @@ Diseño: [`docs/design/guia-visual.md`](../design/guia-visual.md) (*Archivo ámb
 - **Opciones del canal**: un menú pequeño dentro del panel, con foco explícito (ADR-0008); ▶ lo abre, ◀ lo cierra. La pulsación larga de OK reutiliza la detección de tecla sostenida; sin tecla amarilla. Back cierra todo y deja el video; ◀ es el paso atrás (excepción: en Agregar lista, Back cierra el teclado y luego cancela el formulario).
 - **Teclado en pantalla del televisor**: el campo de URL es un `<input>` real; en Tizen, enfocarlo y pulsar OK abre el teclado del televisor (o acepta un teclado conectado). El ticket 02 valida en el equipo que el `input` recibe foco con el control remoto y que el valor llega a la app; si el teclado no aparece, se deja constancia y se decide con el dueño.
 - **Alcance del Zapping y último Canal**: al cambiar de Lista el Alcance vuelve a *Todos*; `lastChannel` sigue guardando el Canal entero.
-- **UI**: *Mis Listas*, *Agregar lista*, la confirmación y *Ajustes* son vistas de panel completo con `focusMap` y `VirtualList` donde corresponda (ADR-0008). Teléfono: hojas inferiores. JS inicial sin cambio (60 KiB gzip): las vistas nuevas se cargan al abrirlas.
+- **UI**: *Mis Listas*, *Agregar lista*, la confirmación y *Ajustes* son vistas de panel completo con `focusMap` y `VirtualList` donde corresponda (ADR-0008). Teléfono: hojas inferiores. JS inicial sin cambio (60 KiB gzip): las vistas nuevas se cargan al abrirlas. Vale para la web; en Tizen el build es un único IIFE, así que el catálogo de iptv-org va dentro del JS inicial (medido +3,5 KiB gzip: 49,8 de 60).
 
 ## Decisiones de testing
 
@@ -128,7 +128,7 @@ Listas sugeridas por país (ticket 09). Lo que se confirmó contra los archivos 
 Tratamiento al importar (solo Listas con host `iptv-org.github.io`; la Lista de Chile queda igual):
 
 - El nombre del Canal se muestra sin los sufijos de calidad ni las banderas.
-- Identidad de canal: el `tvg-id` sin el `@SD`/`@HD`/`@FHD`/`@UHD`/`@4K` final (o el nombre limpio si no hay `tvg-id`). Así el mismo Canal en varias calidades es **un** Canal con varias Fuentes (ADR-0009), ordenadas de mejor calidad a peor y con las `[Geo-blocked]` al final.
+- Identidad de canal: el `tvg-id` sin el `@SD`/`@HD`/`@FHD`/`@UHD`/`@4K` final (o el nombre limpio si no hay `tvg-id`). Así el mismo Canal en varias calidades es **un** Canal con varias Fuentes (ADR-0009), ordenadas de mejor calidad a peor y con las `[Geo-blocked]` al final. Cambio de identidad (v0.4.1): una Lista de iptv-org agregada a mano antes de esa versión perdería sus Favoritos y Ocultos, porque el sufijo `@SD` ya no forma parte de la Identidad; es aceptable (aún no hay usuarios reales).
 - Los Grupos se traducen (News → Noticias, Sports → Deportes, Movies → Películas, Music → Música, Kids → Infantil, Entertainment → Entretenimiento, Documentary → Documentales, Religious → Religión, Undefined → Otros…); lo desconocido queda como viene.
 - No se filtra contenido para adultos (decisión del dueño).
 

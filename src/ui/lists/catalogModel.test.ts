@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '../../domain/playlist/countryCatalog';
 import { catalogProblem, createCatalogModel } from './catalogModel';
 
-const entry = (code: string, added = false): CatalogEntry => ({ code, name: code, url: `https://x/${code}.m3u`, added, suggested: false });
+const entry = (code: string, added = false): CatalogEntry => ({ code, name: code, url: `https://x/${code}.m3u`, added, suggested: false, saveName: code });
 const entries = Array.from({ length: 40 }, (_, i) => entry(`C${i}`, i === 1));
 
 describe('Listas sugeridas por país without the DOM', () => {

@@ -16,5 +16,10 @@ El dueño lo pidió tras el lanzamiento de `v0.4.0`: va en `v0.4.1`.
 
 - [x] Unit (TDD): URL por país; nombre en español; país ya agregado.
 - [x] E2E (Listas de ejemplo locales): agregar un país desde el catálogo, queda activa.
-- [x] Catálogo virtualizado y fuera del JS inicial; se recorre con ▼ sin saltos en el TV.
+- [x] Catálogo virtualizado y fuera del JS inicial (en la web; en Tizen el build es un único IIFE: medido +3,5 KiB gzip, 49,8 de 60); se recorre con ▼ sin saltos en el TV.
 - [x] Spec actualizada con lo confirmado del formato de iptv-org.
+
+## Notas
+
+- Si ya existe una Lista con el nombre del país (la de Chile por defecto), el país no se sugiere primero y se guarda como "<País> (iptv-org)".
+- Cambio de identidad: para las Listas de iptv-org se quitó el sufijo de calidad (`@SD`) de la Identidad de canal. Una Lista de iptv-org agregada a mano antes de `v0.4.1` perdería sus Favoritos y Ocultos. Es aceptable (aún no hay usuarios reales) y queda documentado.

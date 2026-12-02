@@ -44,6 +44,15 @@ describe('Listas sugeridas por país', () => {
     expect(entries).toHaveLength(250);
   });
 
+  it('does not suggest a country whose name an existing Lista already has, and saves it apart', () => {
+    const entries = buildCatalog({ addedUrls: [], existingNames: ['Chile'], displayNames: names, language: 'es-CL' });
+
+    expect(entries.some((e) => e.suggested)).toBe(false);
+    expect(entries.find((e) => spanish[e.code])?.name).toBe('Albania');
+    expect(entries.find((e) => e.code === 'CL')?.saveName).toBe('Chile (iptv-org)');
+    expect(entries.find((e) => e.code === 'AR')?.saveName).toBe('Argentina');
+  });
+
   it('suggests nothing when the language has no region, or it has no Lista', () => {
     expect(suggestedCountry('es')).toBeNull();
     expect(suggestedCountry('es-419')).toBeNull();
