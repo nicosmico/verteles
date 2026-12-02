@@ -107,6 +107,13 @@ describe('copia de un Favorito', () => {
     expect(updateCopies(saved, 'mia', lista)).toBe(saved);
   });
 
+  it('ignores the query string and fragment of Sources, so rotating tokens do not rewrite the copy', () => {
+    const saved = updateCopies([{ listId: 'chile', key: 'a', copy: null }], 'chile', [channel(1, 'a', { sources: ['https://s/1.m3u8?token=old#x'] })]);
+
+    expect(updateCopies(saved, 'chile', [channel(1, 'a', { sources: ['https://s/1.m3u8?token=new'] })])).toBe(saved);
+    expect(updateCopies(saved, 'chile', [channel(1, 'a', { sources: ['https://other/1.m3u8?token=new'] })])).not.toBe(saved);
+  });
+
   it('keeps the copy of a Channel the Lista no longer brings', () => {
     const saved = mark([], 'chile', 'a');
 

@@ -94,6 +94,9 @@ export function updateCopies(favorites: readonly Favorite[], listId: string, cha
   return changed ? next : (favorites as Favorite[]);
 }
 
+/** Source URLs often carry rotating tokens in the query: they must not rewrite the copy on every load. */
+const withoutQuery = (url: string): string => url.split(/[?#]/, 1)[0] ?? url;
+
 function sameCopy(copy: FavoriteCopy | null, channel: Channel): boolean {
   return (
     !!copy &&
@@ -101,7 +104,7 @@ function sameCopy(copy: FavoriteCopy | null, channel: Channel): boolean {
     copy.logo === channel.logo &&
     copy.group === channel.group &&
     copy.sources.length === channel.sources.length &&
-    copy.sources.every((source, at) => source === channel.sources[at])
+    copy.sources.every((source, at) => withoutQuery(source) === withoutQuery(channel.sources[at] ?? ''))
   );
 }
 

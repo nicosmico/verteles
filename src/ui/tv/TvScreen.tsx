@@ -182,6 +182,8 @@ export function TvScreen(props: Props) {
   };
   // Position of the current Channel in the Lista activa, once both are known.
   let index = 0;
+  // True while the Channel on screen is not in the Zapping list: `index` is then where the next Channel would be.
+  let detached = false;
   let current: Channel | null = null;
   let tune: (channel: Channel) => void = () => {};
   // Set by the first Zapping, so a slow startup never overrides the viewer's choice.
@@ -198,6 +200,7 @@ export function TvScreen(props: Props) {
     const channel = zapList()?.[next];
     if (!channel) return;
     index = next;
+    detached = false;
     tuneChannel(channel);
   };
   const zap = (step: 1 | -1) => {
@@ -205,7 +208,9 @@ export function TvScreen(props: Props) {
     const list = zapList();
     if (!list || list.length === 0) return;
     tunedByViewer = true;
-    tuneAt(zapIndex({ count: list.length, from: index, step }));
+    if (!detached) return tuneAt(zapIndex({ count: list.length, from: index, step }));
+    // Off the list, Zapping goes to where the Channel was (removed Favorito) or starts from the beginning.
+    tuneAt(step === 1 ? (index >= list.length ? 0 : index) : (index - 1 + list.length) % list.length);
   };
 
   onMount(() => {
@@ -263,16 +268,19 @@ export function TvScreen(props: Props) {
   });
 
   // When the Lista arrives (or is refreshed), Zapping continues from the Channel on screen.
-  // If it is no longer in the Lista, it stays on screen and Zapping starts from its old Número.
+  // If it is no longer in the Zapping list, it stays on screen: a removed Favorito keeps its place (the next
+  // CH+ goes to the Channel that took it); a Channel from outside the scope starts from the beginning.
+  let locatedIn: ZapScope | null = null;
   const locate = () => {
     const channels = zapList();
     const on = current;
+    const scope = props.scope;
     if (!channels || !on) return;
     const found = channels.findIndex((channel) => refOf(channel) === refOf(on));
-    index =
-      found >= 0
-        ? found
-        : Math.min(Math.max(on.number - 1, 0), channels.length - 1);
+    const sameScope = locatedIn === scope && !detached;
+    locatedIn = scope;
+    detached = found < 0;
+    index = found >= 0 ? found : sameScope ? Math.min(index, channels.length) : 0;
   };
   createEffect(locate);
 
@@ -286,6 +294,7 @@ export function TvScreen(props: Props) {
     if (!first) return;
     tunedByViewer = true;
     index = 0;
+    detached = false;
     tuneChannel(first);
   });
 
