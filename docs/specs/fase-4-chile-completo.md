@@ -1,0 +1,221 @@
+# Spec — Fase 4: Chile completo
+
+**Versión:** `v0.5.0` · **Estado:** borrador para revisión (02-12-2026) · faltan las decisiones del dueño (ver *Preguntas abiertas*)
+
+## Problema
+
+Chile es el foco de Verteles, pero la Lista de Chile de hoy es la de Alplox filtrada por `[CL]`: **106 Canales** con **183 Fuentes** distintas, y solo 50 Canales tienen más de una Fuente. Cuando la única Fuente cae, el espectador ve *Canal no disponible*. Hay muchos más Canales chilenos y más Fuentes en otras Listas públicas (iptv-org tiene 220 entradas chilenas; ver la tabla), pero hoy el espectador tendría que agregarlas a mano, y cada una sería una Lista aparte con Canales duplicados.
+
+Otros dos problemas:
+
+- **Un mismo Canal con distintos nombres** (`CHV`, `Chilevisión`, `Chilevisión HD`; `Canal 13`, `13`, `T13`…) aparece duplicado o no se une a sus Fuentes (ADR-0009 lo aceptaba).
+- **Los Canales principales no están a mano.** La Lista de Alplox viene ordenada por nombre: Chilevisión es el 21, Mega el 49, TVN el 88 y Canal 13 el 106 (como «Señal de Pruebas»).
+
+## Solución
+
+**Una sola Lista «Chile»**, la que ya viene agregada y activa, con la mayor cantidad de Canales y de Fuentes posible:
+
+- Une la Lista de Alplox, la de iptv-org y otras Listas públicas con Canales chilenos.
+- Reconoce el mismo Canal bajo distintos nombres con una **tabla de equivalencias** editable.
+- Numera primero los Canales principales; los nuevos se agregan al final y los números **no cambian nunca más**.
+- **Prueba las Fuentes** y pone primero las que responden, para que haya menos *Canal no disponible*.
+
+La fusión y la prueba **no las hace el televisor**: las hace un job programado de GitHub Actions que publica un `chile.m3u` ya listo en GitHub Pages. La app solo descarga ese archivo, como cualquier otra Lista. Además, la app aprende en el propio dispositivo qué Fuente funcionó la última vez y la prueba primero.
+
+Para el espectador no cambia nada que aprender: abre la app y la Lista de Chile tiene más Canales y menos «no disponible».
+
+## Fuentes candidatas (verificado 02-12-2026)
+
+Medido con los archivos reales descargados de `raw.githubusercontent.com`. La API de GitHub no estaba disponible en esta sesión, así que la fecha del último commit no se pudo leer; se indica lo que declara el propio archivo.
+
+| Fuente | URL | Entradas chilenas | Formato | Actualización | Licencia |
+|---|---|---|---|---|---|
+| **Alplox** (la de hoy) | `raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u` | 188 de 247 (los demás son de otros países) → **106 Canales**, 183 Fuentes | M3U, nombres con `(n)` y `[CL]`, sin `tvg-id` | Manual (JSON) y M3U generado por Actions; `channels.json` generado el 23-11-2026 | Unlicense (dominio público) |
+| Alplox, archivo solo de Chile | `…/Alplox/json-teles/main/m3u-playlists/cl.m3u` | 188 (mismo contenido; el repo hoy lo publica aparte) | M3U | igual | igual |
+| **iptv-org** | `iptv-org.github.io/iptv/countries/cl.m3u` (espejo: `…/iptv-org/iptv/gh-pages/countries/cl.m3u`) | **220** (220 Canales de 1 Fuente; ≈ 27 son señales de pago de Latinoamérica: Disney, ESPN, TNT…) | M3U con `tvg-id`, `(720p)`, `[Not 24/7]`; 36 URLs son `http://` | Automática (Actions) | Unlicense (dominio público) |
+| iptv-org, `index.m3u` | `…/iptv-org/iptv/gh-pages/index.m3u` (2,6 MB) | 201 con id `.cl`; **6 que `cl.m3u` no trae** (EnerGeek, Suyai TV, TNT Sports Premium…) | igual | igual | igual |
+| **Free-TV/IPTV** | `…/Free-TV/IPTV/master/playlist.m3u8` (todo el mundo, 585 KB; grupo `Chile`) | **26** (25 Canales; 10 no están en ninguna de las otras) | M3U con `tvg-id`, `tvg-chno`, `tvg-country`; marcas `Ⓖ`/`Ⓢ` en el nombre | No visible desde los archivos | **No se encontró archivo de licencia** (probados `LICENSE`, `.md`, `.txt`, `COPYING`); a confirmar |
+
+No se encontraron otras Listas chilenas mantenidas y verificables por esta vía (los intentos con otros repositorios dieron 404). Si el dueño conoce alguna, entra como una línea más en `fuentes.json`.
+
+### Cuánto da la fusión (script desechable, no va al repo)
+
+Normalización: minúsculas, sin tildes, sin `(n)`, calidad ni banderas, sin `[CL]`, `HD`, `Canal`, puntuación.
+
+| | Canales únicos | Con 2+ Fuentes |
+|---|---|---|
+| Hoy (Alplox solo) | 106 | 50 |
+| Alplox + iptv-org + Free-TV, solo con normalización | 299 | 78 |
+| Lo mismo con 33 grupos de equivalencias de ejemplo (66 alias) | **270** | **87** (65 si se cuentan solo URLs distintas) |
+
+- Alplox e iptv-org comparten 52 URLs idénticas: se deduplican, así que el total real es **358 Fuentes distintas** (hoy 183) y 36 son `http://` (funcionan en el televisor, no en la web `https`).
+- Sin la tabla, los Principales no se unen: `T13 - Teletrece`/`T13 En Vivo`, `Canal 13 (Chile)`/`Canal 13 (Señal de Pruebas)`, `U de Chile TV`/`UChile TV`, `Cooperativa`/`Radio Cooperativa`, `El Pingüino TV`/`Pingüino TV`…
+- Principales ya con 3 Fuentes distintas: TVN, Mega, Canal 13, UCV TV. Con una sola: La Red, Telecanal, NTV, CNN Chile (cada una está en una sola Lista).
+- Con la tabla completa (revisada por el dueño) se espera ≈ 260–270 Canales. No hay forma de saber desde aquí cuántas Fuentes responden: el entorno de trabajo no llega a los servidores de los streams.
+
+## Historias
+
+1. Como espectador, quiero que Chile tenga todos los Canales chilenos que se puedan ver, sin agregar nada.
+2. Como espectador, quiero que un Canal que se cae pase solo a otra Fuente, y que ojalá la primera ya funcione.
+3. Como espectador, quiero encontrar TVN, Canal 13, Mega y Chilevisión en los primeros números, y que no cambien de número.
+4. Como espectador que ya usa la app, quiero conservar mis Favoritos, mis Canales ocultos y el último Canal al actualizar.
+5. Como espectador, quiero que el televisor no se vuelva más lento por tener más Canales.
+6. Como dueño, quiero corregir un nombre o agregar una equivalencia editando un archivo del repo, sin tocar código.
+
+## Comportamiento
+
+| Situación | Comportamiento |
+|---|---|
+| Primera apertura (instalación nueva) | La Lista activa es *Chile* y baja `chile.m3u`; si no puede, usa la Lista de Alplox filtrada por `[CL]` como hasta hoy |
+| Actualización de la app (instala `v0.5.0`) | *Chile* sigue siendo la misma Lista: sus Favoritos, Canales ocultos y el último Canal se conservan. Se descarga el archivo nuevo; mientras tanto se ve lo ya guardado |
+| Canal con varias Fuentes | Se prueban en orden: primero la que ya funcionó en este dispositivo, luego el orden del archivo (las que respondieron al job primero) |
+| Todas fallan | *Canal no disponible*, como hoy |
+| Número de canal | El Canal conserva su número entre actualizaciones; un Canal nuevo recibe el siguiente libre; uno que desaparece deja su número reservado (hueco, como un Canal oculto) |
+| Chile pasa a tener ≈ 270 Canales | Selector, Zapping y Grupos funcionan igual (virtualizado, ya probado con Listas de miles de Canales en la fase 3) |
+| Se cae GitHub Pages o el job falla | Se sigue sirviendo el último archivo bueno; la app mantiene además su copia guardada; sin red a la Lista, usa la de Alplox |
+| Grupos | En español (`Noticias`, `Deportes`, `Música`, `Infantil`…), con la misma tabla que ya usa el importador de iptv-org |
+
+## Decisiones de implementación
+
+### Fusionar al compilar (en la nube) y no al ejecutar (en la app)
+
+| | En el televisor (runtime) | **Job programado (build) — recomendado** |
+|---|---|---|
+| Trabajo en el televisor | Bajar 3 Listas (≈ 650 KB, una de 585 KB), parsear, fusionar, probar cientos de URLs | Bajar **un** archivo de ≈ 70 KB, ya del tamaño de la Lista de hoy |
+| Rendimiento (criterio de desempate del proyecto) | Peor: red, CPU y memoria en un televisor de bajos recursos | Igual a hoy |
+| Probar Fuentes | No es viable en el televisor (cientos de conexiones) | Sí, con concurrencia, una vez al día para todos |
+| Numeración estable | Cada dispositivo calcularía la suya | Una sola, en un archivo versionado |
+| Corregir una equivalencia | Hay que lanzar una versión | Se edita el JSON; sale en la próxima corrida |
+| CORS (web, ADR-0004) | Cada Lista de origen tiene sus cabeceras; `raw.githubusercontent.com` no siempre las envía bien | Un solo origen, GitHub Pages: es el mismo origen de la web oficial y envía `Access-Control-Allow-Origin: *` (confirmado en la fase 3 para `iptv-org.github.io`; se verifica en el ticket 05) |
+| Costo | Cero | Cero (Actions y Pages gratis); sin servidor propio |
+| Riesgo | — | Depende de que el job corra; mitigado con el último archivo bueno y el respaldo de Alplox |
+
+**Recomendación: job programado, y la app solo descarga y aprende.** Se propone un **ADR-0013** («La Lista de Chile se arma en la nube, no en el televisor»): es difícil de revertir porque la URL del archivo queda grabada en cada televisor con la app instalada (un `.wgt` no se actualiza solo), así que esa URL es un compromiso permanente. El ADR lo deja escrito, junto con que ADR-0009 sigue valiendo para las demás Listas.
+
+### El job (`.github/workflows/chile.yml`)
+
+- **Cuándo:** una vez al día (p. ej. `17 7 * * *` UTC, de madrugada en Chile) y a mano (`workflow_dispatch`). Nota: GitHub pausa los workflows programados de un repositorio sin actividad por 60 días; el repositorio se mueve seguido, y si el job se pausa, el último archivo sigue sirviéndose.
+- **Qué hace:** descarga las Fuentes (`data/chile/fuentes.json`) → normaliza y une con la tabla de equivalencias → asigna números → prueba cada Fuente → ordena → escribe `chile.m3u` y `chile.json` (informe) → publica.
+- **Código:** `domain/playlist/chileMerge.ts` (TypeScript puro, con tests; reutiliza la limpieza de nombres de `iptvOrg.ts`) y un script fino `scripts/chile.mjs` que solo hace la red y los archivos (mismo patrón que `scripts/large-playlist.mjs`). El job reutiliza el toolchain del repo (Node del `.nvmrc`).
+- **Falla:** si una Lista de origen no baja, se usa la última copia buena de esa Lista (guardada con el informe). Si el resultado no pasa la revisión de cordura (menos del 80 % de los Canales de la corrida anterior, o un Canal de la tabla sin Fuentes), el job **falla sin publicar** y GitHub Pages sigue con el archivo anterior. GitHub avisa por correo al dueño de que el workflow falló.
+
+### Dónde se publica
+
+`https://nicosmico.github.io/verteles/chile/chile.m3u` y `…/chile/chile.json`, en la rama `gh-pages` (subcarpeta `chile/`).
+
+Cuidado conocido: `deploy-web.yml` publica `main` en la raíz de `gh-pages` con `clean-exclude: pr-preview/`; hay que agregar `chile/` o cada despliegue de la web borraría el archivo. El job de Chile publica con `target-folder: chile` y `clean: false`, dentro del mismo `concurrency: gh-pages`.
+
+### Tabla de equivalencias y formato de los datos (en el repo, JSON simple)
+
+Tres archivos en `data/chile/`, editables a mano:
+
+- **`canales.json`**: un objeto por Canal conocido.
+  ```json
+  { "clave": "chilevision [cl]", "nombre": "Chilevisión", "grupo": "General",
+    "alias": ["CHV", "Chilevision", "Chilevisión HD"] }
+  ```
+  Una entrada de cualquier Lista cuyo nombre normalizado coincida con el nombre o un alias va a ese Canal. Lo que no coincide con nada **no se pierde**: crea un Canal nuevo (al final) con clave `<nombre normalizado> [cl]`. Tiene también `excluir` (nombres que no se quieren) y `grupos` (traducción a español de los Grupos de origen).
+- **`numeracion.json`**: `{ "siguiente": 271, "numeros": { "<clave>": 7, … } }`. Es la fuente de verdad de los números.
+- **`fuentes.json`**: las Listas de origen: `{ "id", "url", "prioridad", "activa", "licencia" }`. Apagar una (p. ej. Free-TV) es poner `activa: false`.
+
+El informe `chile.json` lista además los **posibles duplicados** (nombres parecidos que no se unieron) para que el dueño agregue el alias.
+
+### Identidad de canal: compatible con la de hoy
+
+Hoy la clave de un Canal de Alplox es el nombre sin `(n)` ni `[CL]`, sin tildes y en minúsculas, más ` [cl]` (p. ej. `chilevision [cl]`). La tabla guarda **esa misma clave** para cada uno de los 106 Canales actuales, y el archivo la emite como `tvg-id`. Así, Favoritos, Canales ocultos y el último Canal (todos por clave) siguen funcionando. Un Canal nuevo recibe una clave con la misma receta; una vez asignada, la clave no cambia aunque el nombre sí.
+
+### Formato de `chile.m3u`
+
+El mismo que ya entiende el importador, para no tocar el parseo ni cargar el televisor: una entrada por Fuente, con el mismo `tvg-id` para todas las de un Canal, en el orden en que se prueban. Nombre con `[CL]` (así la Lista de Chile conserva su filtro por País y el respaldo de Alplox usa el mismo camino), `group-title` en español, `tvg-logo` y `tvg-chno` (el número). Las Fuentes `http://` van detrás de las `https://` (la web no reproduce `http`). Un cambio chico en el importador: **respetar `tvg-chno`** si viene (hueco permitido; ordena por número), y usar la posición si no.
+
+### Numeración estable
+
+- Los números salen de `numeracion.json`, no de la posición en el archivo.
+- **Un número asignado no cambia ni se reutiliza.** Si un Canal desaparece, su número queda reservado; si vuelve, recupera el suyo.
+- **Los Canales nuevos van al final** (`siguiente`, sin saltarse ninguno).
+- Quién pone los primeros números (Principales y orden de Alplox): ver pregunta 1.
+- Hoy el orden de Alplox ya no es estable: viene ordenado por nombre, así que cuando agregan un Canal, los números de los siguientes se corren. La numeración propia arregla eso.
+
+### Probar las Fuentes
+
+Para cada Fuente, `GET` del `.m3u8` con límite de tiempo (8 s), 20 a la vez: cuenta como viva si responde 200 y el cuerpo empieza con `#EXTM3U`. Si es una lista maestra, se pide una vez su primera variante. Sin `HEAD` (muchos servidores no lo soportan).
+
+**Los runners de GitHub no están en Chile**: algunos servidores solo responden desde Chile. Por eso **solo se reordena, nunca se elimina una Fuente**, y la prueba se pondera:
+
+| Resultado desde GitHub | Qué significa | Qué se hace |
+|---|---|---|
+| Responde bien | Funciona | Va primero |
+| 403 / 451 (o redirección a una página de bloqueo) | Probable bloqueo por país | Se trata como desconocida: no se castiga |
+| Timeout, 404, 410, DNS, cuerpo que no es M3U | Probablemente caída | Cuenta una falla; **con 3 corridas seguidas fallando** pasa al final |
+
+Orden final de las Fuentes de un Canal: respondieron › desconocidas › fallando (3+ veces); dentro de cada grupo `https` antes que `http`, luego la prioridad de la Lista de origen (Alplox, curada y solo `https`, primero), luego la mejor calidad, y al final las marcadas `[Geo-blocked]`. Las fallas seguidas se guardan en `chile.json` (la corrida siguiente lo lee) para que el orden no salte de un día a otro. Un Canal sin ninguna Fuente viva se queda igual en la Lista.
+
+### La app aprende de su propio dispositivo
+
+Cuando un Canal llega a su primer cuadro con una Fuente, la app la recuerda (clave del Canal → URL, con tope de ≈ 200 y los más recientes) y la próxima vez la prueba primero; si falla, sigue con el resto en el orden de siempre y olvida la recordada. Es barato (un registro chico en `Storage`, sin red extra) y es la única señal que sabe qué funciona **desde Chile**. Vive en `domain/playback` (puro) y lo usa el sintonizador al ordenar las Fuentes de un Canal; los Favoritos también lo aprovechan, porque se sintonizan igual.
+
+### Migración (la Lista de Chile cambia de URL)
+
+- El `id` de una Lista guardada es hoy su URL, y de él cuelgan los Favoritos (`listId`), los Canales ocultos (`hidden:<id>`) y la Lista activa. Por eso la Lista de Chile **conserva su `id` antiguo** (la URL de Alplox) y solo cambia su `url`, a `chile.m3u`, con la de Alplox como `respaldo`. Al leer el registro guardado, una Lista con ese `id` y esa `url` se migra sola. Quien eliminó Chile no la recupera.
+- La copia guardada (`playlist:<url>`) se indexa por `url`: la primera apertura no tendrá copia nueva. El último Canal se guarda entero (Fuentes incluidas), así que se sintoniza igual mientras llega el archivo; sin red, se usa la copia antigua de Alplox. La copia antigua se borra cuando la nueva está lista.
+- Instalaciones nuevas: `initialLibrary()` ya usa la URL nueva.
+- Fallo al descargar `chile.m3u` (sin copia): se descarga la Lista de Alplox con el filtro `CL`, como hoy.
+- Con la numeración de la pregunta 1 (opción B) cambian los números una sola vez; las claves no, así que Favoritos, ocultos y último Canal siguen.
+
+### Rendimiento y arquitectura
+
+- El televisor descarga ≈ 70 KB (hoy 59 KB) y parsea unas 370 entradas (hoy 247), por tandas como ya hace. Sin trabajo nuevo en el arranque. El JS inicial no cambia (la app no trae el fusionador: vive en el job).
+- `domain/playlist/chileMerge.ts` es TypeScript puro y corre en Node; la app **no lo importa** (cada build incluye solo lo que usa).
+- Todo corre en ES2020 donde corre en el televisor (solo el cambio de `tvg-chno` y las Fuentes recordadas).
+
+## Decisiones de testing
+
+Seams (TDD):
+
+- **Unit** (`chileMerge`, con Listas de ejemplo reales de Alplox, iptv-org y Free-TV guardadas como *fixtures*):
+  - normalización de nombres y coincidencia por alias; nombres sin alias crean Canal nuevo; `excluir`;
+  - unión de Fuentes sin duplicar URLs; orden (`https` primero, prioridad, calidad, `[Geo-blocked]` al final);
+  - numeración: se respetan los números existentes, los nuevos van al final, un Canal que desaparece reserva su número y al volver lo recupera;
+  - **compatibilidad de claves**: cada uno de los 106 Canales de la fixture de Alplox sale con la misma clave que le da hoy el importador;
+  - ponderación de la prueba (falla seguida, 403/451 no castiga, nunca elimina) con un probador falso;
+  - revisión de cordura (caída del 80 %, Canal de la tabla sin Fuentes).
+- **Unit** (app): el importador respeta `tvg-chno`; migración del registro (mismo `id`, nueva `url`, con `respaldo`); Fuente recordada (se prueba primero, se olvida si falla, tope).
+- **E2E web** (Listas de ejemplo servidas localmente, sin red): Chile baja `chile.m3u`; con ese archivo caído usa el respaldo; un usuario con el estado de `v0.4.x` conserva Favorito, Canal oculto y último Canal tras la migración; una Fuente caída pasa a la siguiente y en la segunda sintonización se prueba primero la que funcionó.
+- **Job**: corrida de prueba con `workflow_dispatch` y revisión de `chile.m3u` y `chile.json`; comprobar que un despliegue de la web no borra `chile/`.
+- **En el televisor (HITL)**: abrir la app con la Lista nueva, comparar apertura → video con `v0.4.0`, recorrer ≈ 270 Canales con ▼ mantenido, sintonizar los Principales y contar cuántos dan *Canal no disponible* frente a antes.
+
+## Fuera de alcance
+
+- Un proxy o servidor propio (ADR-0004); probar Fuentes **desde el dispositivo** de forma masiva.
+- EPG, ordenar Listas, un catálogo de otros países armado igual (se puede copiar el método después).
+- Verificar que cada Canal sea legal o filtrar contenido (decisión de la fase 3); la licencia de las Listas de origen sí se revisa (pregunta 2).
+- Cambiar Listas ya agregadas a mano por el espectador, incluidas las de iptv-org de la fase 3.
+
+## Criterios de salida (televisor real)
+
+| | Umbral |
+|---|---|
+| Abrir la app con la Lista de Chile guardada | Sin cambio frente a `v0.4.0` (apertura → video) |
+| Recorrer el Selector de Chile manteniendo ▼ | ≥ 50 FPS de promedio; ningún cuadro > 100 ms |
+| Canales con 2+ Fuentes | Más que los 50 de hoy |
+| Principales (TVN, Canal 13, Mega, Chilevisión…) | Con número bajo y estable; se sintonizan |
+| Favoritos, Canales ocultos y último Canal tras actualizar desde `v0.4.x` | Se conservan |
+| JS inicial | < 60 KiB gzip |
+
+## Tickets
+
+Ver [`docs/tickets/fase-4/`](../tickets/fase-4/README.md). Issue de la fase: pendiente.
+
+## Preguntas abiertas para el dueño
+
+1. **Numeración inicial: ¿se respetan los números de Alplox o se reasignan una vez con los Principales primero?**
+   Hay un choque entre dos cosas pedidas: hoy TVN es el 88, Mega el 49 y Chilevisión el 21, así que poner los Principales primero obliga a mover números.
+   - *Opción A*: los 106 números de hoy quedan fijos, los nuevos al final; los Principales se quedan donde están.
+   - *Opción B*: una sola reasignación en `v0.5.0` (Principales primero, el resto en su orden actual, nuevos al final), y desde ahí no cambia nunca más.
+   **Recomiendo B.** El número no se guarda en ningún lado (Favoritos, ocultos y último Canal van por clave), todavía no hay usuarios reales, y los números de Alplox ya se corren solos cuando agregan un Canal. Si prefieres A, el ticket 02 siembra la tabla con los números de hoy.
+   Para el orden de los Principales, propongo usar el dial de Santiago (TVN en el 7, Mega en el 9, Chilevisión en el 11, Canal 13 en el 13…); lo debes confirmar tú, no lo verifiqué.
+2. **¿Se incluye Free-TV?** Aporta 10 Canales que nadie más tiene (NTV, 13 Prime…), pero no encontré archivo de licencia. **Recomiendo incluirlo apagable** (`activa` en `fuentes.json`) y que confirmes la licencia en el repositorio antes de publicar `v0.5.0`; si no es clara, se apaga y se pierden esos 10.
+3. **¿Qué se hace con las ≈ 27 señales de pago de Latinoamérica del archivo de iptv-org** (Disney, ESPN, TNT, Nickelodeon…)? **Recomiendo dejarlas al final**, con su Grupo, sin filtrarlas (coherente con la decisión de la fase 3); si molestan, se agregan a `excluir`.
+4. **¿Dónde vive la numeración?** **Recomiendo** `data/chile/numeracion.json` versionado en `main`: el job lo actualiza solo cuando aparece un Canal nuevo (commit del bot, sin disparar otros workflows). Si `main` exige PR, el job deja el archivo en `gh-pages/chile/` y tú lo copias de vez en cuando.
+5. **¿Aceptas que `https://nicosmico.github.io/verteles/chile/chile.m3u` sea una dirección para siempre?** Queda grabada en los televisores instalados; si algún día la web se muda a Firebase, esa ruta de GitHub Pages debe seguir viva (o la app cae en el respaldo de Alplox). **Recomiendo que sí**, y escribirlo en el ADR-0013.
+6. **¿Cuántas fallas seguidas mandan una Fuente al final?** **Recomiendo 3** (3 días): suficiente para no saltar por un mal día del servidor, y como solo se reordena, el costo de equivocarse es bajo.
