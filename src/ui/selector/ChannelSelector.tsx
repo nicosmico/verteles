@@ -1,5 +1,6 @@
 import { For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
+import { channelRef } from '../../domain/favorites/favorites';
 import { KeyCap } from '../keycap/KeyCap';
 import { createFrameMeter } from '../list/frameMeter';
 import { createChannelLogo } from '../list/channelLogo';
@@ -23,13 +24,13 @@ export interface FrameStats {
 
 /** What the pointer and touch can do; absent on a TV, which has only its remote. */
 export interface PointerActions {
-  /** Favoritos, as Identidades de canal, to draw each ★. */
-  favoriteKeys: string[];
+  /** Whether a row's Channel is a Favorito, to draw its ★. */
+  isFavorite(channel: Channel): boolean;
   onPickGroup(index: number): void;
   onPickRow(index: number): void;
   onHoverRow(index: number): void;
   onScrollRows(rows: number): void;
-  onToggleFavorite(key: string): void;
+  onToggleFavorite(channel: Channel): void;
   onClose(): void;
 }
 
@@ -41,8 +42,10 @@ interface Props {
   /** How the Selector is being used now: the hint for an empty Favoritos follows it. */
   input?: InputMode;
   listName: string;
-  /** Identidad de canal of the Channel on screen, marked "Viendo". */
-  currentKey: string | null;
+  /** The id of the Lista activa: a Channel of it carries none of its own, a Favorito does. */
+  listId: string;
+  /** `channelRef` of the Channel on screen, marked "Viendo". */
+  current: string | null;
   /** Frame rate while the Selector is open, for Diagnóstico. */
   onFrameStats?(stats: FrameStats): void;
 }
@@ -58,7 +61,9 @@ export function ChannelSelector(props: Props) {
   return (
     <nav aria-label="Selector de canales" class={styles.panel} classList={{ [styles.interactive as string]: !!props.pointer }}>
       <header class={styles.header}>
-        <span>Lista de {props.listName}</span>
+        <Show when={props.view.groups[props.view.group]?.kind === 'favorites'} fallback={<span>Lista de {props.listName}</span>}>
+          <span>Favoritos · todas las Listas</span>
+        </Show>
         <span class={styles.count}>{props.view.channels.length} {props.view.channels.length === 1 ? "canal" : "canales"}</span>
         <Show when={props.pointer}>
           {(pointer) => (
@@ -121,7 +126,7 @@ export function ChannelSelector(props: Props) {
             // With a pointer (the web) the browser scrolls the list; the TV moves it by focus.
             native={!!props.pointer}
             renderRow={(channel) => (
-              <Row channel={channel} watching={channel.key === props.currentKey} pointer={props.pointer} />
+              <Row channel={channel} watching={channelRef(channel.listId ?? props.listId, channel.key) === props.current} pointer={props.pointer} />
             )}
           />
         </div>
@@ -197,7 +202,15 @@ function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActi
           {(src) => <img src={src()} width={48} height={48} decoding="async" alt="" onError={logo.onError} />}
         </Show>
       </span>
-      <span class={styles.name}>{props.channel.name}</span>
+      <span class={styles.text}>
+        <span class={styles.name}>{props.channel.name}</span>
+        {/* Only a Favorito knows its Lista: Favoritos mixes Listas, so each row says whose it is. */}
+        <Show when={props.channel.listName}>
+          <span class={styles.list} data-testid="row-list">
+            {props.channel.listName}
+          </span>
+        </Show>
+      </span>
       <Show when={props.watching}>
         <span class={styles.watching}>Viendo</span>
       </Show>
@@ -205,8 +218,8 @@ function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActi
         {(pointer) => (
           <FavoriteButton
             class={styles.star}
-            favorite={pointer().favoriteKeys.includes(props.channel.key)}
-            onToggle={() => pointer().onToggleFavorite(props.channel.key)}
+            favorite={pointer().isFavorite(props.channel)}
+            onToggle={() => pointer().onToggleFavorite(props.channel)}
           />
         )}
       </Show>

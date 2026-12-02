@@ -1,4 +1,3 @@
-import { resolveFavorites } from '../favorites/favorites';
 import type { Channel } from '../playlist/channel';
 
 /**
@@ -12,10 +11,11 @@ export const ALL_CHANNELS: ZapScope = { list: 'chile', group: null };
 
 /**
  * The Channels to walk. A Grupo keeps its Channels' Números de canal (the
- * Lista's); the Favoritos are numbered by their place among them.
+ * Lista's). The Favoritos (already resolved, numbered by their place among them) come from every Lista,
+ * so they are walked without the Lista being loaded.
  */
-export function scopeChannels(scope: ZapScope, channels: readonly Channel[], favoriteKeys: readonly string[]): Channel[] {
-  if (scope.list === 'favorites') return resolveFavorites(favoriteKeys, channels);
+export function scopeChannels(scope: ZapScope, channels: readonly Channel[], favorites: readonly Channel[]): Channel[] {
+  if (scope.list === 'favorites') return [...favorites];
   if (scope.group === null) return [...channels];
   return channels.filter((channel) => channel.group === scope.group);
 }

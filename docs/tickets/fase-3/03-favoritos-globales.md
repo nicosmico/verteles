@@ -16,6 +16,6 @@ Demo: marcar un Canal en Chile, activar otra Lista, abrir ★ Favoritos y ver (y
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): clave (Lista, Canal); mismo Canal en dos Listas = dos Favoritos; Favorito de otra Lista se resuelve con su copia; la copia se actualiza; migración de la fase 2; sin copia no se muestra ni se borra; borrar los de una Lista devuelve cuántos eran.
-- [ ] E2E: marcar en una Lista, cambiar de Lista, el Favorito sigue, muestra su Lista y se reproduce sin cambiar la Lista activa.
-- [ ] El tamaño guardado por Favorito es pequeño (sin copiar la Lista entera).
+- [x] Unit (TDD): clave (Lista, Canal); mismo Canal en dos Listas = dos Favoritos; Favorito de otra Lista se resuelve con su copia; la copia se actualiza; migración de la fase 2; sin copia no se muestra ni se borra; borrar los de una Lista devuelve cuántos eran.
+- [x] E2E: marcar en una Lista, cambiar de Lista, el Favorito sigue, muestra su Lista y se reproduce sin cambiar la Lista activa.
+- [x] El tamaño guardado por Favorito es pequeño (sin copiar la Lista entera).

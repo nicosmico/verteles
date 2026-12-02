@@ -25,11 +25,18 @@ describe('alcance del Zapping', () => {
     ]);
   });
 
-  it('Favoritos walks the Favoritos in marking order, numbered from 1', () => {
-    expect(scopeChannels({ list: 'favorites' }, lista, ['c', 'a']).map((c) => [c.number, c.key])).toEqual([
+  it('Favoritos walks the Favoritos in marking order, whatever Lista they come from', () => {
+    const favorites = [
+      { ...channel(1, 'c', null), listId: 'chile', listName: 'Chile' },
+      { ...channel(2, 'z', null), listId: 'mia', listName: 'Mi lista' },
+    ];
+
+    expect(scopeChannels({ list: 'favorites' }, lista, favorites).map((c) => [c.number, c.key])).toEqual([
       [1, 'c'],
-      [2, 'a'],
+      [2, 'z'],
     ]);
+    // Without the Lista loaded there is still somewhere to zap.
+    expect(scopeChannels({ list: 'favorites' }, [], favorites)).toHaveLength(2);
   });
 
   it('a Grupo no longer in the Lista walks nothing', () => {

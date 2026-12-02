@@ -17,7 +17,7 @@ Una Lista que se obtiene de un archivo M3U en una URL y que se puede volver a de
 _Avoid_: M3U (para referirse a la lista ya agregada)
 
 **Favoritos** (`Favorites`):
-La Lista que arma el usuario marcando Canales de cualquier Lista importada, en el orden en que los marcó. Es **una sola para todas las Listas** y no forma parte de la Lista activa. Cada Favorito recuerda su Lista (el mismo Canal en dos Listas son dos Favoritos) y se reproduce sin cambiar la Lista activa; eliminar una Lista elimina sus Favoritos.
+La Lista que arma el usuario marcando Canales de cualquier Lista importada, en el orden en que los marcó. Es **una sola para todas las Listas** y no forma parte de la Lista activa. Cada Favorito recuerda su Lista (el mismo Canal en dos Listas son dos Favoritos) y se reproduce sin cambiar la Lista activa; eliminar una Lista elimina sus Favoritos. Guarda una **copia mínima** de cada Canal (nombre, logo, Grupo, Fuentes), así que se reproduce sin cargar su Lista; la copia se actualiza cuando el Canal aparece en la Lista activa. Las filas de Favoritos muestran el nombre de su Lista, pequeño, bajo el nombre del Canal.
 _Avoid_: favoritos como filtro
 
 **Lista activa** (`activePlaylist`):
@@ -75,7 +75,7 @@ Pasar al Canal anterior o siguiente dentro del Alcance del Zapping, dando la vue
 _Avoid_: cambiar de canal (cuando se refiere específicamente a ↑/↓ o CH+/CH−)
 
 **Alcance del Zapping** (`ZapScope`):
-Los Canales que recorre el Zapping: el Grupo desde el que el espectador eligió el Canal (*Noticias*, *Música*…), *Todos* (la Lista entera) o *Favoritos*. Se recuerda al reabrir. Dentro de un Grupo el Número de canal sigue siendo el de la Lista; en Favoritos es la posición entre ellos (★ 1…). Las teclas de número saltan al Número de la Lista completa y devuelven el alcance a *Todos*.
+Los Canales que recorre el Zapping: el Grupo desde el que el espectador eligió el Canal (*Noticias*, *Música*…), *Todos* (la Lista entera) o *Favoritos*. Se recuerda al reabrir. Dentro de un Grupo el Número de canal sigue siendo el de la Lista; en Favoritos es la posición entre ellos (★ 1…). En Favoritos el Zapping recorre todos los Favoritos en su orden, de cualquier Lista, y cada uno se reproduce desde sus propias Fuentes sin cambiar la Lista activa. Las teclas de número saltan al Número de la Lista completa y devuelven el alcance a *Todos*.
 _Avoid_: filtro, lista actual
 
 **Ver TV** (`TvScreen`):

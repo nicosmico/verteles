@@ -43,6 +43,10 @@ interface Options {
   /** Alcance del Zapping: where the Selector opens. */
   scope: ZapScope;
   currentKey: string | null;
+  /** The id of the Lista activa: a Channel of it carries no `listId` of its own (a Favorito does). */
+  listId?: string;
+  /** The Lista the Channel on screen comes from (a Favorito may be of another one); the Lista activa by default. */
+  currentList?: string;
   visibleRows: number;
 }
 
@@ -54,6 +58,10 @@ interface Options {
  */
 export function createSelectorModel(options: Options) {
   const { channels, currentKey } = options;
+  const activeListId = options.listId ?? '';
+  const currentList = options.currentList ?? activeListId;
+  // The same Channel in two Listas is two Favoritos: the Lista is part of which row is "the current one".
+  const isCurrent = (channel: Channel, key: string | null, list: string) => channel.key === key && (channel.listId ?? activeListId) === list;
   let visibleRows = options.visibleRows;
   let favorites = options.favorites;
   const groups = groupsOf(channels);
@@ -73,7 +81,7 @@ export function createSelectorModel(options: Options) {
     if (selected.kind === 'favorites') return favorites;
     return channels.filter((channel) => channel.group === selected.id);
   };
-  const currentIn = (list: Channel[]) => Math.max(list.findIndex((channel) => channel.key === currentKey), 0);
+  const currentIn = (list: Channel[]) => Math.max(list.findIndex((channel) => isCurrent(channel, currentKey, currentList)), 0);
   const tuneRow = (index: number): SelectorAction => {
     const channel = listed[index];
     return channel ? { tune: channel, scope: scopeOf(groups[group]) } : 'none';
@@ -155,8 +163,8 @@ export function createSelectorModel(options: Options) {
     },
 
     /** Scrolls, if needed, to show a Channel of the listed Grupo (the one being watched changed). */
-    reveal(key: string) {
-      const at = listed.findIndex((channel) => channel.key === key);
+    reveal(key: string, list: string = currentList) {
+      const at = listed.findIndex((channel) => isCurrent(channel, key, list));
       if (at >= 0) first = scrollToShow({ focused: at, first, visibleRows });
     },
 

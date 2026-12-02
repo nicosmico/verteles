@@ -6,6 +6,7 @@ import { Star } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './PhoneChannelList.module.css';
+import { channelRef } from '../../domain/favorites/favorites';
 import type { ZapScope } from '../../domain/playback/zapScope';
 import { createSelectorModel, type SelectorAction } from './selectorModel';
 
@@ -19,12 +20,15 @@ interface Props {
   channels: Channel[];
   /** The Favoritos, resolved and numbered. */
   favorites: Channel[];
-  favoriteKeys: string[];
+  /** Whether a row's Channel is a Favorito, to draw its ★. */
+  isFavorite(channel: Channel): boolean;
   scope: ZapScope;
-  /** Identidad de canal of the Channel on screen, marked "Viendo". */
-  currentKey: string | null;
+  /** The id of the Lista activa: a Channel of it carries none of its own, a Favorito does. */
+  listId: string;
+  /** The Channel on screen and the Lista it comes from, marked "Viendo". */
+  current: { key: string; listId: string } | null;
   onTune(action: Exclude<SelectorAction, 'close' | 'none'>): void;
-  onToggleFavorite(key: string): void;
+  onToggleFavorite(channel: Channel): void;
 }
 
 /**
@@ -43,7 +47,9 @@ export function PhoneChannelList(props: Props) {
       channels: props.channels,
       favorites: untrack(() => props.favorites),
       scope: untrack(() => props.scope),
-      currentKey: untrack(() => props.currentKey),
+      currentKey: untrack(() => props.current?.key ?? null),
+      listId: untrack(() => props.listId),
+      currentList: untrack(() => props.current?.listId),
       visibleRows: untrack(rows) || FIRST_ROWS,
     }),
   );
@@ -58,7 +64,7 @@ export function PhoneChannelList(props: Props) {
   };
 
   createEffect(on(() => props.favorites, (next) => change((m) => m.setFavorites(next)), { defer: true }));
-  createEffect(on(() => props.currentKey, (key) => key && change((m) => m.reveal(key))));
+  createEffect(on(() => props.current, (now) => now && change((m) => m.reveal(now.key, now.listId))));
   createEffect(on(rows, (count) => count > 0 && change((m) => m.setVisibleRows(count)), { defer: true }));
 
   // Only on resize, never on a key: the list is as tall as the screen leaves it.
@@ -115,9 +121,9 @@ export function PhoneChannelList(props: Props) {
             renderRow={(channel) => (
               <Row
                 channel={channel}
-                watching={channel.key === props.currentKey}
-                favorite={props.favoriteKeys.includes(channel.key)}
-                onToggleFavorite={() => props.onToggleFavorite(channel.key)}
+                watching={!!props.current && channelRef(channel.listId ?? props.listId, channel.key) === channelRef(props.current.listId, props.current.key)}
+                favorite={props.isFavorite(channel)}
+                onToggleFavorite={() => props.onToggleFavorite(channel)}
               />
             )}
           />
@@ -137,7 +143,15 @@ function Row(props: { channel: Channel; watching: boolean; favorite: boolean; on
           {(src) => <img src={src()} width={52} height={52} decoding="async" alt="" onError={logo.onError} />}
         </Show>
       </span>
-      <span class={styles.name}>{props.channel.name}</span>
+      <span class={styles.text}>
+        <span class={styles.name}>{props.channel.name}</span>
+        {/* Only a Favorito knows its Lista: Favoritos mixes Listas, so each row says whose it is. */}
+        <Show when={props.channel.listName}>
+          <span class={styles.list} data-testid="row-list">
+            {props.channel.listName}
+          </span>
+        </Show>
+      </span>
       <Show when={props.watching}>
         <span class={styles.viewing}>Viendo</span>
       </Show>
