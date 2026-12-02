@@ -51,4 +51,33 @@ describe('downloading a new Lista', () => {
     const result = await downloadNewPlaylist({ url: URL, storage: null, fetchText: async () => m3u('A'), signal: controller.signal });
     expect(result).toEqual({ ok: false, reason: 'cancelled' });
   });
+
+  it('cancelled after the download finished, it deletes the copy it saved', async () => {
+    const storage = memoryStorage();
+    const controller = new AbortController();
+    const result = await downloadNewPlaylist({
+      url: URL,
+      storage,
+      signal: controller.signal,
+      fetchText: async () => {
+        queueMicrotask(() => controller.abort());
+        return m3u('A');
+      },
+    });
+    expect(result).toEqual({ ok: false, reason: 'cancelled' });
+    expect(storage.data).toEqual({});
+  });
+
+  it('never reuses a stale saved copy: a new Lista always downloads', async () => {
+    const storage = memoryStorage();
+    storage.data[`playlist:${URL}`] = { text: m3u('Viejo'), savedAt: 1 };
+    let downloads = 0;
+    const result = await downloadNewPlaylist({
+      url: URL,
+      storage,
+      fetchText: async () => (downloads++, m3u('Nuevo')),
+    });
+    expect(downloads).toBe(1);
+    expect(result.ok && result.channels.map((c) => c.name)).toEqual(['Nuevo']);
+  });
 });

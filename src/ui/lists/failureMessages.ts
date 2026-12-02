@@ -2,6 +2,8 @@ import type { DownloadFailure } from '../playlist/downloadNewPlaylist';
 import type { FormError } from './addFormModel';
 
 export type AddFailure = 'empty' | 'invalid' | 'duplicate' | 'full' | DownloadFailure;
+/** How opening a saved Lista ended: a superseded one was replaced or cancelled and shows nothing. */
+export type ActivateOutcome = 'opened' | 'failed' | 'superseded';
 export type AddOutcome = { ok: true } | { ok: false; reason: AddFailure };
 
 /** What Agregar lista says when it cannot add the Lista: never a word about CORS or networks (ADR-0004). */

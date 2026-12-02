@@ -17,7 +17,7 @@ import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favo
 import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
-import type { AddOutcome } from '../lists/failureMessages';
+import type { ActivateOutcome, AddOutcome } from '../lists/failureMessages';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
@@ -105,7 +105,7 @@ export function Shell() {
    * Loads a saved Lista. At startup (`initial`) it owns the screen (loading, or the error with Reintentar);
    * on a switch the Lista on screen stays until the new one is ready, and `false` says it failed.
    */
-  const load = (playlist: SavedPlaylist, initial: boolean): Promise<boolean> => {
+  const load = (playlist: SavedPlaylist, initial: boolean): Promise<ActivateOutcome> => {
     const seq = ++loadSeq;
     if (initial) setLista('loading');
     // Diagnóstico shows how long parsing took and the worst frame while the Lista loaded. The meter
@@ -142,7 +142,7 @@ export function Shell() {
     }).then(
       (loaded) => {
         if (loaded.source === 'network') stopMeter();
-        if (seq !== loadSeq) return false;
+        if (seq !== loadSeq) return 'superseded';
         batch(() => {
           // A switch: the Lista becomes the active one and Zapping goes back to Todos.
           if (library().activeId !== playlist.id) {
@@ -158,25 +158,28 @@ export function Shell() {
           if (fresh) saveLibrary(setChannelCount(library(), playlist.id, fresh.length));
           setLista(fresh ? summary(fresh, 'refreshed', parseMs) : summary(loaded.channels, loaded.source, loaded.parseMs));
         });
-        return true;
+        return 'opened';
       },
       (error: unknown) => {
         stopMeter();
-        if (seq !== loadSeq || !initial) return false;
+        if (seq !== loadSeq) return 'superseded';
+        if (!initial) return 'failed';
         setFailure(
           error instanceof PlaylistTooLargeError ? 'too-large' : error instanceof InvalidPlaylistError ? 'invalid' : 'offline',
         );
         setLista('failed');
-        return false;
+        return 'failed';
       },
     );
   };
   const retry = () => void load(activePlaylist(library()), true);
   /** Mis Listas: makes a saved Lista the active one. Resolves false when it could not be opened. */
-  const activateList = (id: string) => {
+  const activateList = (id: string): Promise<ActivateOutcome> => {
     const playlist = library().playlists.find((p) => p.id === id);
-    return playlist ? load(playlist, false) : Promise.resolve(false);
+    return playlist ? load(playlist, false) : Promise.resolve('failed');
   };
+  /** The viewer closed everything while a Lista was opening: that load must never touch the screen. */
+  const cancelActivate = () => void loadSeq++;
   /** Agregar lista: downloads the URL and, if it is a Lista with Channels, saves it and makes it active. */
   const addList = async (typedUrl: string, typedName: string, signal: AbortSignal): Promise<AddOutcome> => {
     const checked = parsePlaylistUrl(typedUrl, library().playlists.map((p) => p.id));
@@ -235,7 +238,7 @@ export function Shell() {
         <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
           favoriteKeys={favoriteKeys()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
           library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
-          onActivateList={activateList} onAddList={addList} />
+          onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} />
         <Show when={diagnostics()}>
           <Diagnostics
             info={systemInfo}

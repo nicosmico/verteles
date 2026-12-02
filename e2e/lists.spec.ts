@@ -69,7 +69,7 @@ test('Listas opens Mis Listas: the saved Listas with ACTIVA and their Channels, 
   await expect(chile).toContainText('Activa');
   await expect(chile).toContainText('106 canales');
   await expect(mine(page).getByRole('option', { name: /Agregar lista/ })).toBeVisible();
-  await expect(mine(page)).toContainText('Cerrar todo');
+  await expect(mine(page)).toContainText('Volver');
 });
 
 test('adding a Lista by URL makes it active, tunes its Channel 1, and it is remembered on reopening', async ({ page }) => {
@@ -198,4 +198,49 @@ test('choosing a Lista in Mis Listas makes it active and tunes its Channel 1; Za
   await page.keyboard.press('Escape');
   await page.keyboard.press('PageUp');
   await expect(number(page)).toHaveText('002');
+});
+
+test('Back while a Lista is opening cancels it: the active Lista and the Channel never change', async ({ page }) => {
+  await openForm(page);
+  await page.keyboard.type(SPORTS_URL);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(tuned(page)).toHaveText('Deportes Uno');
+  // Back to Chile, then forget Deportes' saved copy and make its download slow.
+  await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await expect(tuned(page)).toHaveText('24 horas');
+  await page.evaluate(
+    (key) =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open('verteles');
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').delete(key);
+          tx.oncomplete = () => (open.result.close(), resolve());
+        };
+      }),
+    `playlist:${SPORTS_URL}`,
+  );
+  await page.route('https://lists.test/deportes.m3u', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({ body: SPORTS, headers: { 'access-control-allow-origin': '*' } }).catch(() => {});
+  });
+
+  await page.keyboard.press('Escape');
+  await expect(selector(page)).toHaveCount(0);
+  await openMyLists(page);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(mine(page)).toContainText('Abriendo');
+  await page.keyboard.press('Escape');
+  await expect(mine(page)).toHaveCount(0);
+  await page.waitForTimeout(2500);
+  await expect(tuned(page)).toHaveText('24 horas');
+  await expect(selector(page)).toHaveCount(0);
+  expect(await storedValue(page, 'activePlaylist')).toContain('raw.githubusercontent.com');
 });

@@ -315,7 +315,7 @@ test('on a TV, Listas opens Mis Listas and the URL field is a real input with fo
   await pressKeyCode(page, OK);
   const mine = page.getByRole('navigation', { name: 'Mis Listas' });
   await expect(mine).toBeVisible();
-  await expect(mine).toContainText('Cerrar todo');
+  await expect(mine).toContainText('Volver');
   await pressKeyCode(page, DOWN);
   await pressKeyCode(page, OK);
 

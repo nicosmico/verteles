@@ -4,7 +4,7 @@ import { MAX_PLAYLISTS } from '../../domain/playlist/library';
 import { KeyCap } from '../keycap/KeyCap';
 import { UpDownArrows } from '../tv/icons';
 import type { FormFocus, FormView } from './addFormModel';
-import { CheckIcon, KeyboardIcon, LeftArrow, PlusIcon, WarningIcon } from './icons';
+import { CheckIcon, KeyboardIcon, PlusIcon, WarningIcon } from './icons';
 import type { ListsView } from './listsModel';
 import styles from './Lists.module.css';
 
@@ -96,14 +96,8 @@ export function MyPlaylists(props: ListsProps) {
           Usar
         </span>
         <span class={styles.hint}>
-          <KeyCap>
-            <LeftArrow />
-          </KeyCap>
-          Volver
-        </span>
-        <span class={styles.hint}>
           <KeyCap>Back</KeyCap>
-          Cerrar todo
+          Volver
         </span>
       </footer>
     </nav>
@@ -111,7 +105,7 @@ export function MyPlaylists(props: ListsProps) {
 }
 
 function Meta(props: { playlist: SavedPlaylist; active: boolean }) {
-  const count = () => (props.playlist.channels === undefined ? null : `${props.playlist.channels} canales`);
+  const count = () => (props.playlist.channels === undefined ? null : `${props.playlist.channels} ${props.playlist.channels === 1 ? 'canal' : 'canales'}`);
   return (
     <>
       <Show when={props.active}>
@@ -157,7 +151,6 @@ export function AddPlaylist(props: AddProps) {
     <nav aria-label="Agregar lista" class={styles.panel} classList={{ [styles.interactive as string]: true }}>
       <header class={styles.header}>
         <span>Agregar lista</span>
-        <span>Paso 1 de 1</span>
       </header>
 
       <div class={styles.body}>
