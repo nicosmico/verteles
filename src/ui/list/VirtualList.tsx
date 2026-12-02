@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, on, type JSX } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, type JSX } from 'solid-js';
 import styles from './VirtualList.module.css';
 import { createWheelScroller } from './wheel';
 import { renderedRange } from './window';
@@ -45,10 +45,20 @@ export function VirtualList<T>(props: Props<T>) {
   let viewport!: HTMLDivElement;
   const [scrolledFirst, setScrolledFirst] = createSignal(0);
   const first = () => (props.native ? scrolledFirst() : props.first);
+  // A native list that fills its container shows as many rows as fit, whatever `visibleRows` guessed
+  // (a taller phone, the keyboard closing): measure it, so no visible row is ever left empty.
+  const [measuredRows, setMeasuredRows] = createSignal(0);
+  onMount(() => {
+    if (!props.native || !props.fill || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setMeasuredRows(Math.ceil(viewport.clientHeight / props.rowHeight) + 1));
+    observer.observe(viewport);
+    onCleanup(() => observer.disconnect());
+  });
+  const shownRows = () => Math.max(props.visibleRows, measuredRows());
   const indices = createMemo(() => {
     const { from, to } = renderedRange({
       first: first(),
-      visibleRows: props.visibleRows,
+      visibleRows: shownRows(),
       overscan: OVERSCAN,
       count: props.items.length,
     });
@@ -107,8 +117,8 @@ export function VirtualList<T>(props: Props<T>) {
       role="listbox"
       aria-label={props.label}
       class={styles.viewport}
-      classList={{ [styles.native as string]: !!props.native }}
-      style={{ height: props.native && props.fill ? '100%' : `${props.rowHeight * props.visibleRows}px` }}
+      classList={{ [styles.native as string]: !!props.native, [styles.fill as string]: !!props.native && !!props.fill }}
+      style={props.native && props.fill ? undefined : { height: `${props.rowHeight * props.visibleRows}px` }}
       onPointerDown={props.native ? undefined : onPointerDown}
       onPointerMove={props.native ? undefined : onPointerMove}
       onPointerUp={props.native ? undefined : onPointerUp}
