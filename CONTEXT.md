@@ -24,11 +24,11 @@ _Avoid_: favoritos como filtro
 La Lista que se está viendo (al inicio, la Lista de Chile; el usuario puede agregar otras y cambiarla). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
 
 **Agregar lista** (`AddPlaylist`):
-El formulario de panel completo, abierto desde *+ Agregar lista* en Mis Listas: campo de URL y nombre (propuesto desde la URL, editable). Si la Lista se descarga y trae al menos un Canal, se guarda y pasa a ser la Lista activa; si no, dice "No se pudo descargar la lista" o "El archivo no es una lista M3U" y no guarda nada. En el televisor Back lo cancela y vuelve a Mis Listas.
+El formulario de panel completo, abierto desde *+ Agregar lista* en Mis Listas: campo de URL y nombre (propuesto desde la URL, editable). Arriba tiene *Listas sugeridas por país*. Si la Lista se descarga y trae al menos un Canal, se guarda y pasa a ser la Lista activa; si no, dice "No se pudo descargar la lista" o "El archivo no es una lista M3U" y no guarda nada. En el televisor Back lo cancela y vuelve a Mis Listas.
 _Avoid_: importar, nueva lista
 
 **Lista sugerida** (`SuggestedPlaylist`):
-Una Lista importada que la app ofrece lista para agregar. Hoy solo Chile, que viene agregada y activa; un catálogo por país (iptv-org) es opcional en la fase 3.
+Una Lista importada que la app ofrece lista para agregar: Chile, que viene agregada y activa, y las **Listas sugeridas por país** de iptv-org (una por país, ≈ 250), que se eligen desde *Agregar lista*, se descargan de `iptv-org.github.io` y quedan como cualquier Lista (nombre: el país en español). Los países ya agregados dicen `AGREGADA`; uno sin Lista dice "Este país no tiene canales en el catálogo". Al importarlas, el Canal pierde los sufijos de calidad y banderas (`(1080p)`, `[Geo-blocked]`), sus calidades son Fuentes de un solo Canal y los Grupos salen en español.
 _Avoid_: lista por defecto, preset
 
 **Mis Listas** (`MyPlaylists`):
