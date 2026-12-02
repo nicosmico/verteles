@@ -1,0 +1,639 @@
+/* Bottom sheets of a phone held upright (docs/design/fase-3/07b, 08). Sizes are canvas px: the stage is 720 wide, about 1.85 per CSS px. */
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  animation: fade var(--duration-normal) ease-out;
+}
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 80%;
+  display: flex;
+  flex-direction: column;
+  border-top: var(--panel-border);
+  border-radius: 36px 36px 0 0;
+  background: var(--color-bg);
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.5);
+  animation: rise var(--duration-normal) ease-out;
+  transition: transform var(--duration-normal) ease-out;
+}
+
+/* Following the finger: no easing. */
+.sheet.dragging {
+  transition: none;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* The strip a finger drags down to close: tall enough to catch. */
+.grip {
+  flex-shrink: 0;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.grip span {
+  width: 72px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-line-strong);
+}
+
+.header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 2px solid var(--color-line);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.headerName {
+  margin-left: auto;
+  min-width: 0;
+  max-width: 60%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.back {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  margin: -24px 0 -24px -24px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  touch-action: manipulation;
+}
+
+.back svg {
+  width: 20px;
+  height: 26px;
+}
+
+.body {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---- Opciones del canal ---- */
+.items {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-4) var(--space-4);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 104px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.item svg {
+  width: 40px;
+  height: 40px;
+  color: var(--color-accent);
+}
+
+.item:active {
+  background: var(--color-surface-raised);
+}
+
+/* ---- Mis Listas ---- */
+.lists {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.listItem {
+  border-radius: 20px;
+}
+
+.current {
+  background: var(--color-surface);
+  box-shadow: inset 6px 0 0 var(--color-accent);
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+}
+
+.listMain {
+  flex: 1;
+  min-width: 0;
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 0 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.check {
+  width: 36px;
+  flex-shrink: 0;
+  display: flex;
+  color: var(--color-accent);
+}
+
+.listText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.listName {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.listMeta {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.more {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text-soft);
+  touch-action: manipulation;
+}
+
+.more svg {
+  width: 40px;
+  height: 40px;
+}
+
+.more[aria-expanded='true'] {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.more:disabled {
+  opacity: 0.4;
+}
+
+/* The options of a Lista open under its row, so they are never cut by the edge of the sheet. */
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 var(--space-2) var(--space-2) 68px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 92px;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 26px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.option svg {
+  width: 32px;
+  height: 32px;
+}
+
+.option:disabled {
+  opacity: 0.45;
+}
+
+.dangerText {
+  color: var(--color-danger);
+}
+
+.reason {
+  margin: 0;
+  padding: 0 var(--space-1);
+  font-size: 22px;
+  color: var(--color-text-muted);
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 104px;
+  margin-top: var(--space-1);
+  border: 2px dashed var(--color-line-strong);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 26px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+
+.add svg {
+  width: 36px;
+  height: 36px;
+}
+
+.add:disabled {
+  opacity: 0.45;
+}
+
+.settings {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 104px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-top: 2px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text-soft);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+
+.note,
+.problem,
+.ok {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: 26px;
+  line-height: 1.35;
+  color: var(--color-text-muted);
+}
+
+.problem {
+  color: var(--color-danger);
+}
+
+.ok {
+  color: var(--color-accent);
+}
+
+/* ---- Eliminar ---- */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.confirmDetail {
+  margin: 0;
+  font-size: 28px;
+  color: var(--color-text-soft);
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.choice {
+  min-height: 104px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+
+.danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.choice[aria-disabled='true'] {
+  opacity: 0.6;
+}
+
+/* ---- Agregar lista: real inputs, 36 canvas px of text is at least 16 CSS px, so no browser zooms in ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  overflow-y: auto;
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.labelNote {
+  letter-spacing: 0;
+  text-transform: none;
+  font-family: var(--font-family);
+  font-size: 20px;
+}
+
+.input {
+  width: 100%;
+  height: 104px;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--color-line-strong);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: 36px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-halo);
+}
+
+.input.invalid {
+  border-color: var(--color-danger);
+}
+
+.error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--color-danger);
+}
+
+.error svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.errorTitle {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.errorDetail {
+  margin: 4px 0 0;
+  font-size: 24px;
+  color: var(--color-text-soft);
+}
+
+/* ---- Ajustes ---- */
+.setting {
+  width: 100%;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 20px;
+  background: transparent;
+  color: var(--color-text);
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.setting:active {
+  background: var(--color-surface-raised);
+}
+
+.settingTitle {
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.settingValue {
+  flex-shrink: 0;
+  display: flex;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  color: var(--color-text-muted);
+}
+
+.settingValue svg {
+  width: 36px;
+  height: 36px;
+}
+
+.results {
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-top: 2px solid var(--color-line);
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 24px;
+  color: var(--color-text-soft);
+}
+
+.result[data-tone='error'] {
+  color: var(--color-danger);
+}
+
+.resultName {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.hiddenList {
+  height: 672px;
+}
+
+.hiddenRow {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 16px;
+}
+
+.hiddenNumber {
+  width: 72px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  color: var(--color-text-muted);
+}
+
+.hiddenName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.show {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.empty {
+  padding: var(--space-3) var(--space-2);
+}
+
+.emptyTitle {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.emptyHelp {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.aboutTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.aboutMeta {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  letter-spacing: 3px;
+  color: var(--color-text-muted);
+}
+
+.aboutLine {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.4;
+  color: var(--color-text-soft);
+}

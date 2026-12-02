@@ -24,7 +24,7 @@ interface Props {
 /**
  * Controls over the video for the pointer and touch input modes (ADR-0012):
  * Canales, ▲▼, sound, Ventana flotante and full screen. The remote has no buttons. Held upright, a phone
- * has its Anterior/Siguiente buttons and its list of Channels under the video, so
+ * has its ▲▼ and its list of Channels under the video (PortraitListBar), so
  * here only sound, Ventana flotante and full screen stay. Each is drawn only where the browser can do it.
  */
 export function Controls(props: Props) {
@@ -73,18 +73,33 @@ export function Controls(props: Props) {
   );
 }
 
-/** A phone held upright: the big buttons under the Banner, always there. */
-export function PortraitZap(props: { onPrevious(): void; onNext(): void }) {
+/**
+ * A phone held upright, under the Banner: LISTA: <nombre> ▾ (opens the Listas) on the left and the compact ▲
+ * Anterior ▼ Siguiente on the right. Always there; the buttons are not big because the list of Channels is the way to choose.
+ */
+export function PortraitListBar(props: { listName: string; onLists(): void; onPrevious(): void; onNext(): void }) {
   return (
     <div class={styles.portraitZap}>
-      <button type="button" tabIndex={-1} aria-label="Canal anterior" onClick={props.onPrevious}>
-        <Arrow />
-        Anterior
+      <button type="button" tabIndex={-1} class={styles.listButton} aria-haspopup="dialog" onClick={props.onLists}>
+        <span class={styles.listLabel}>
+          Lista: <b>{props.listName}</b>
+        </span>
+        <Chevron />
       </button>
-      <button type="button" tabIndex={-1} aria-label="Canal siguiente" class={styles.primary} onClick={props.onNext}>
+      <button type="button" tabIndex={-1} class={styles.step} aria-label="Canal anterior" title="Canal anterior" onClick={props.onPrevious}>
+        <Arrow />
+      </button>
+      <button type="button" tabIndex={-1} class={`${styles.step} ${styles.primary}`} aria-label="Canal siguiente" title="Canal siguiente" onClick={props.onNext}>
         <Arrow down />
-        Siguiente
       </button>
     </div>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg width="20" height="12" viewBox="0 0 20 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 2l8 8 8-8" />
+    </svg>
   );
 }

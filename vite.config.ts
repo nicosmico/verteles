@@ -44,7 +44,11 @@ export default defineConfig(({ mode }) => {
     publicDir: isTizen ? 'src/platform/tizen/public' : 'public',
     plugins: [solid(), ...(isTizen ? [tizenHtml()] : [])],
     // The release workflow sets VERTELES_VERSION; any other build is "dev".
-    define: { __APP_VERSION__: JSON.stringify(process.env.VERTELES_VERSION ?? 'dev') },
+    define: {
+      __APP_VERSION__: JSON.stringify(process.env.VERTELES_VERSION ?? 'dev'),
+      // The phone's sheets are for fingers and mice: the Tizen build leaves them out altogether.
+      __POINTER_UI__: JSON.stringify(!isTizen),
+    },
     resolve: {
       alias: {
         '@platform': fileURLToPath(new URL(`./src/platform/${platform}/index.ts`, import.meta.url)),

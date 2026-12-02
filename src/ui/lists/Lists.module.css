@@ -11,6 +11,30 @@
   composes: footer from '../selector/ChannelSelector.module.css';
 }
 
+/* Title on the left, count on the right; ‹ and ✕ (pointer and touch) at the ends. */
+.header {
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.headerCount {
+  margin-left: auto;
+}
+
+.headerButton {
+  composes: close from '../selector/ChannelSelector.module.css';
+}
+
+.headerButton:first-child {
+  margin-left: 0;
+  margin-right: var(--space-3);
+}
+
+.headerButton svg {
+  width: 28px;
+  height: 28px;
+}
+
 .hint {
   composes: hint from '../selector/ChannelSelector.module.css';
 }
@@ -636,4 +660,93 @@
   letter-spacing: 4px;
   text-transform: uppercase;
   color: var(--color-text-muted);
+}
+
+/* ---- Pointer and touch (ADR-0012): ⋯ on a Lista, a backdrop for its options, answers that can be clicked ---- */
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  margin-right: -12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+  touch-action: manipulation;
+}
+
+.more svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* Like the ★ of the Selector: under the mouse (focus follows it) or always for a finger. */
+.row[aria-selected='true'] .more,
+[data-input='touch'] .more {
+  opacity: 1;
+}
+
+[data-input='remote'] .more,
+[data-input='remote'] .headerButton {
+  display: none;
+}
+
+/* Over the Listas and under the options: a click anywhere else closes them. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.menu {
+  z-index: 2;
+}
+
+.interactive .menuItem,
+.interactive .choice {
+  cursor: pointer;
+}
+
+[data-input='pointer'] .menuItem:hover:not([aria-disabled='true']),
+[data-input='pointer'] .choice:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+
+/* A finger needs 44 CSS px, and a phone on its side draws the 1920 px canvas at about a third. */
+[data-input='touch'] .row,
+[data-input='touch'] .add,
+[data-input='touch'] .menuItem,
+[data-input='touch'] .choice,
+[data-input='touch'] .button {
+  min-height: var(--touch-tap);
+}
+
+[data-input='touch'] .setting {
+  min-height: var(--touch-tap);
+}
+
+[data-input='touch'] .more,
+[data-input='touch'] .headerButton {
+  width: var(--touch-tap);
+  height: var(--touch-tap);
+  border-radius: 28px;
+}
+
+[data-input='touch'] .more svg,
+[data-input='touch'] .headerButton svg {
+  width: 56px;
+  height: 56px;
+}
+
+/* More Listas than a finger's rows leave room for: the column scrolls. */
+[data-input='touch'] .body {
+  overflow-y: auto;
+  touch-action: pan-y;
 }

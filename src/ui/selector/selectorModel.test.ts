@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../domain/playlist/channel';
 import { resolveFavorites as resolve, toggleFavorite, type Favorite } from '../../domain/favorites/favorites';
 import { ALL_CHANNELS, type ZapScope } from '../../domain/playback/zapScope';
-import { createSelectorModel, GROUP_ROWS } from './selectorModel';
+import { channelOptions, createSelectorModel, GROUP_ROWS } from './selectorModel';
 
 const channel = (number: number, name: string, group: string | null): Channel => ({
   key: `${name.toLowerCase()} [cl]`,
@@ -526,5 +526,53 @@ describe('Selector de canales', () => {
 
       expect(model.view().first).toBe(1);
     });
+  });
+});
+
+describe('Opciones del canal con puntero', () => {
+  it('opens the menu of the row it is asked for, with focus on it', () => {
+    const model = open();
+    model.openMenuAt(1);
+    const { menu, focused } = model.view();
+    expect(menu?.channel.name).toBe('Radio ADN');
+    expect(focused).toBe(1);
+    expect(menu?.items).toEqual(['favorite', 'hide']);
+  });
+
+  it('offers only the Favorito inside Favoritos', () => {
+    const model = open('tvn [cl]', ['tvn [cl]']);
+    model.selectGroup(0);
+    model.openMenuAt(0);
+    expect(model.view().menu?.items).toEqual(['favorite']);
+  });
+
+  it('ignores a row that is not there', () => {
+    const model = open();
+    model.openMenuAt(99);
+    expect(model.view().menu).toBeNull();
+  });
+
+  it('closes the menu, and chooses an option by its position', () => {
+    const model = open();
+    model.openMenuAt(2);
+    model.closeMenu();
+    expect(model.view().menu).toBeNull();
+    model.openMenuAt(2);
+    expect(model.pickOption(1)).toEqual({ option: 'hide', channel: lista[2] });
+    expect(model.view().menu).toBeNull();
+  });
+
+  it('picking an option that does not exist does nothing', () => {
+    const model = open();
+    model.openMenuAt(0);
+    expect(model.pickOption(5)).toBe('none');
+  });
+});
+
+describe('channelOptions', () => {
+  it('hiding is done from the Lista, never from Favoritos', () => {
+    expect(channelOptions('favorites')).toEqual(['favorite']);
+    expect(channelOptions('all')).toEqual(['favorite', 'hide']);
+    expect(channelOptions('group')).toEqual(['favorite', 'hide']);
   });
 });

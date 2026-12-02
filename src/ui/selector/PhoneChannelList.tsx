@@ -8,13 +8,13 @@ import { FavoriteButton } from './FavoriteButton';
 import styles from './PhoneChannelList.module.css';
 import { channelRef } from '../../domain/favorites/favorites';
 import type { ZapScope } from '../../domain/playback/zapScope';
-import { createSelectorModel, type SelectorAction } from './selectorModel';
+import { consumeHeld, createRowHold } from '../input/rowHold';
+import { channelOptions, createSelectorModel, type ChannelOption, type SelectorAction } from './selectorModel';
 
 /** Row height on the 720 px portrait canvas: 96 canvas px are 52 CSS px on a 390 px wide phone. */
 export const PHONE_ROW_HEIGHT = 96;
 /** Rows assumed until the list is measured. */
 const FIRST_ROWS = 7;
-
 interface Props {
   /** The Lista importada's Channels. */
   channels: Channel[];
@@ -29,6 +29,8 @@ interface Props {
   current: { key: string; listId: string } | null;
   onTune(action: Exclude<SelectorAction, 'close' | 'none'>): void;
   onToggleFavorite(channel: Channel): void;
+  /** A long press on a row: its Opciones del canal, with what this Grupo offers. */
+  onOptions(channel: Channel, options: ChannelOption[]): void;
 }
 
 /**
@@ -77,6 +79,8 @@ export function PhoneChannelList(props: Props) {
   });
 
   const tune = (index: number) => {
+    // The tap that ends a long press must not also tune the row.
+    if (consumeHeld()) return;
     const action = model().tuneRow(index);
     if (action !== 'none' && action !== 'close') props.onTune(action);
   };
@@ -86,18 +90,24 @@ export function PhoneChannelList(props: Props) {
       <div role="group" aria-label="Grupos de canales" class={styles.chips}>
         <For each={view().groups}>
           {(group, index) => (
-            <button
-              type="button"
-              tabIndex={-1}
-              class={styles.chip}
-              aria-pressed={index() === view().group}
-              onClick={() => change((m) => m.selectGroup(index()))}
-            >
-              <Show when={group.kind === 'favorites'}>
-                <Star filled />
+            <>
+              <button
+                type="button"
+                tabIndex={-1}
+                class={styles.chip}
+                aria-pressed={index() === view().group}
+                onClick={() => change((m) => m.selectGroup(index()))}
+              >
+                <Show when={group.kind === 'favorites'}>
+                  <Star filled />
+                </Show>
+                {group.label}
+              </button>
+              {/* Favoritos is the viewer's, shared by every Lista: a divider sets the Lista's own Grupos apart. */}
+              <Show when={index() === 0}>
+                <span role="presentation" class={styles.divider} />
               </Show>
-              {group.label}
-            </button>
+            </>
           )}
         </For>
       </div>
@@ -124,6 +134,7 @@ export function PhoneChannelList(props: Props) {
                 watching={!!props.current && channelRef(channel.listId ?? props.listId, channel.key) === channelRef(props.current.listId, props.current.key)}
                 favorite={props.isFavorite(channel)}
                 onToggleFavorite={() => props.onToggleFavorite(channel)}
+                onOptions={() => props.onOptions(channel, channelOptions(view().groups[view().group]?.kind))}
               />
             )}
           />
@@ -133,10 +144,21 @@ export function PhoneChannelList(props: Props) {
   );
 }
 
-function Row(props: { channel: Channel; watching: boolean; favorite: boolean; onToggleFavorite(): void }) {
+function Row(props: { channel: Channel; watching: boolean; favorite: boolean; onToggleFavorite(): void; onOptions(): void }) {
   const logo = createChannelLogo(() => props.channel.logo);
+  // Holding a finger on the row opens its options.
+  const hold = createRowHold(() => props.onOptions());
   return (
-    <div class={styles.row} classList={{ [styles.watching as string]: props.watching }}>
+    <div
+      class={styles.row}
+      classList={{ [styles.watching as string]: props.watching }}
+      onPointerDown={hold.onPointerDown}
+      onPointerMove={hold.onPointerMove}
+      onPointerUp={hold.onPointerUp}
+      onPointerCancel={hold.onPointerCancel}
+      // The system's own menu on a long press (Android) is ours: Opciones del canal.
+      onContextMenu={(event) => event.preventDefault()}
+    >
       <span class={styles.number}>{String(props.channel.number).padStart(3, '0')}</span>
       <span class={styles.logo} aria-hidden="true">
         <Show when={logo.src()} fallback={initial(props.channel.name)}>

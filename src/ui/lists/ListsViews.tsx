@@ -2,7 +2,8 @@ import { createEffect, For, Show } from 'solid-js';
 import type { SavedPlaylist } from '../../domain/playlist/library';
 import { MAX_PLAYLISTS } from '../../domain/playlist/library';
 import { KeyCap } from '../keycap/KeyCap';
-import { UpDownArrows } from '../tv/icons';
+import { MoreIcon, UpDownArrows } from '../tv/icons';
+import { BackButton, CloseButton } from './PanelButtons';
 import type { FormFocus, FormView } from './addFormModel';
 import { CheckIcon, KeyboardIcon, PlusIcon, RefreshIcon, TrashIcon, WarningIcon } from './icons';
 import { deleteQuestion, type Notice } from './listNotices';
@@ -26,6 +27,15 @@ interface ListsProps {
   /** Pointer and touch only. */
   onPick?(index: number): void;
   onHover?(index: number): void;
+  /** The ⋯ of a row opens the options of that Lista. */
+  onOptions?(index: number): void;
+  onCloseOptions?(): void;
+  /** 0 Actualizar, 1 Eliminar. */
+  onPickOption?(index: number): void;
+  onPickConfirm?(answer: 'remove' | 'cancel'): void;
+  /** ‹ one step back, ✕ closes everything. */
+  onBack?(): void;
+  onClose?(): void;
 }
 
 /** Mis Listas (docs/design/fase-3/02): the whole Selector panel, a column of Listas and + Agregar lista. */
@@ -63,11 +73,17 @@ export function MyPlaylists(props: ListsProps) {
   return (
     <nav aria-label="Mis Listas" class={styles.panel} classList={{ [styles.interactive as string]: !!props.onPick }}>
       <header class={styles.header} classList={{ [styles.dimmed as string]: !!props.view.confirm }}>
+        <Show when={props.onBack}>{(back) => <BackButton onBack={back()} />}</Show>
         <span>Mis listas</span>
-        <span>
+        <span class={styles.headerCount}>
           {props.playlists.length} de {MAX_PLAYLISTS}
         </span>
+        <Show when={props.onClose}>{(close) => <CloseButton onClose={close()} />}</Show>
       </header>
+      {/* A click outside the options closes them. */}
+      <Show when={options() && props.onCloseOptions}>
+        {(close) => <div class={styles.backdrop} data-testid="options-backdrop" onClick={() => close()()} />}
+      </Show>
 
       <div class={styles.body} classList={{ [styles.dimmed as string]: !!props.view.confirm, [styles.withOptions as string]: !!options() }}>
         <div class={styles.list}>
@@ -92,6 +108,24 @@ export function MyPlaylists(props: ListsProps) {
                       {(text) => text()}
                     </Show>
                   </span>
+                  <Show when={props.onOptions}>
+                    {(onOptions) => (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        class={styles.more}
+                        aria-label={`Opciones de ${playlist.name}`}
+                        title="Opciones"
+                        aria-haspopup="menu"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onOptions()(index());
+                        }}
+                      >
+                        <MoreIcon />
+                      </button>
+                    )}
+                  </Show>
                 </li>
               )}
             </For>
@@ -106,11 +140,17 @@ export function MyPlaylists(props: ListsProps) {
                 style={menuStyle()}
               >
                 <p class={styles.menuTitle}>{props.playlists[optionsAt()]?.name}</p>
-                <div role="menuitem" class={styles.menuItem} data-focused={menu().focused === 0}>
+                <div role="menuitem" class={styles.menuItem} data-focused={menu().focused === 0} onClick={() => props.onPickOption?.(0)}>
                   <RefreshIcon />
                   Actualizar
                 </div>
-                <div role="menuitem" class={styles.menuItem} data-focused={menu().focused === 1} aria-disabled={!menu().canDelete}>
+                <div
+                  role="menuitem"
+                  class={styles.menuItem}
+                  data-focused={menu().focused === 1}
+                  aria-disabled={!menu().canDelete}
+                  onClick={() => props.onPickOption?.(1)}
+                >
                   <TrashIcon />
                   Eliminar
                 </div>
@@ -165,10 +205,10 @@ export function MyPlaylists(props: ListsProps) {
                 <h2 class={styles.confirmTitle}>{question().title}</h2>
                 <Show when={question().detail}>{(detail) => <p class={styles.confirmDetail}>{detail()}</p>}</Show>
                 <div class={styles.buttons}>
-                  <div role="button" class={`${styles.choice} ${styles.danger}`} data-focused={props.view.confirm?.focused === 'remove'}>
+                  <div role="button" class={`${styles.choice} ${styles.danger}`} data-focused={props.view.confirm?.focused === 'remove'} onClick={() => props.onPickConfirm?.('remove')}>
                     Eliminar
                   </div>
-                  <div role="button" class={styles.choice} data-focused={props.view.confirm?.focused === 'cancel'}>
+                  <div role="button" class={styles.choice} data-focused={props.view.confirm?.focused === 'cancel'} onClick={() => props.onPickConfirm?.('cancel')}>
                     Cancelar
                   </div>
                 </div>

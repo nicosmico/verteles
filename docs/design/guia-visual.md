@@ -58,7 +58,7 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
 - **Canal no disponible**: Banner atenuado (sin ámbar) y un panel central con ícono, mensaje en Inter, "Prueba con otro canal" y el botón **Reintentar** (borde fino; con control remoto, siempre enfocado: lleno de ámbar con su `OK`; con puntero, hover lo llena).
 - **Leyendas de teclas** (key caps): todo nombre o ícono de tecla del control remoto en una leyenda (`OK`, `Back`, ▲▼, ◀▶, `Mantener OK`) va dentro de una **tecla dibujada**: borde fino de 2 px `--color-line-strong`, esquinas de 8 px, texto o ícono en crema; la acción va al lado, sin marco. Un solo componente (`KeyCap`) para la pastilla de abajo, el pie del Selector y "Back · Presiona otra vez para salir".
 - **Ayuda de teclas**: panel pequeño abajo al centro, en monoespaciada (`[▲▼] CAMBIAR CANAL · [OK] CANALES`), solo con control remoto o teclado. Aparece y se oculta junto al Banner. Las flechas se dibujan en SVG: las fuentes no traen ▲▼.
-- **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y dos botones (Anterior con borde y ▲ a la izquierda, **Siguiente en ámbar** y ▼ a la derecha: los íconos apuntan hacia donde se mueve la lista, que crece hacia abajo), y luego los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
+- **Teléfono vertical**: video 16:9 arriba; debajo, el Banner como panel y una fila con `LISTA: <NOMBRE> ▾` a la izquierda (abre la Hoja inferior de Listas) y, a la derecha, ▲ Anterior con borde y **▼ Siguiente en ámbar**, compactos (≥ 44 px CSS; los íconos apuntan hacia donde se mueve la lista, que crece hacia abajo), y luego los chips (★ Favoritos, un divisor vertical y los Grupos de la Lista) y los Canales que siguen. Teléfono horizontal: el lienzo del televisor.
 
 ## Selector de canales (fase 2)
 
@@ -68,7 +68,7 @@ Regla rápida: si es una etiqueta o un dato, va en monoespaciada; si es una fras
   - Pie: la ayuda de teclas con key caps (`[▲▼] RECORRER · [OK] VER · [◀▶] GRUPOS · [BACK] CERRAR · [MANTENER OK] FAVORITO`); la última solo con control remoto, en una sola línea.
   - Abre con el foco en el Canal actual. ◀ / ▶ cambia de columna, conservando la posición de cada una. OK sintoniza y cierra; Back cierra.
 - **Foco** (control remoto y teclado): la fila se **llena de ámbar** con el texto en `--color-bg`. Es inequívoco desde el sillón y no anima nada. **Seleccionado** (el Grupo activo, sin foco): borde de 2 px crema al 40 %.
-- **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, Anterior/Siguiente, chips de Grupos deslizables y filas tocables con Número, logo, nombre y ★; la fila del Canal actual dice `VIENDO`). No hace falta abrir nada.
+- **Teléfono vertical**: la lista vive siempre bajo el video (Canal actual, fila LISTA ▾ con ▲▼, chips de Grupos deslizables y filas tocables con Número, logo, nombre y ★; la fila del Canal actual dice `VIENDO`). Pulsación larga sobre una fila abre Opciones del canal en una hoja inferior. No hace falta abrir nada.
 - **Puntero y teléfono horizontal**: el botón **Canales** de la barra abre el mismo panel. Con el mouse, pasar por una fila la llena de ámbar (hover = foco) y muestra su ★; hay un ✕ para cerrar. Con el dedo, las filas son más altas (≥ 44 px CSS) y la ★ siempre se ve.
 - La alternativa *Menú de video* (estilo videograbadora, VT323 sobre azul) quedó en el lienzo como idea. Podría volver en algún detalle, pero se descartó como base porque se aleja de la paleta y la fuente pixelada se lee peor desde lejos.
 

@@ -16,7 +16,7 @@ Demo: en el teléfono, tocar `LISTA ▾`, agregar una URL y ver sus Canales bajo
 
 ## Criterios de aceptación
 
-- [ ] E2E teléfono táctil: la fila `LISTA ▾` y ▲ ▼; hoja de Listas (agregar por URL válida e inválida, cambiar de Lista, eliminar con confirmación); pulsación larga con Favoritos / Ocultar; chip ★ Favoritos separado.
-- [ ] E2E puntero: *Listas* y *Ajustes* desde el panel; hover llena la fila; ✕ cierra.
-- [ ] Filas y botones de ≥ 44 px CSS; sin desbordes de la página; sin zoom por tamaño de fuente en los campos.
-- [ ] Capturas del teléfono y del computador en el PR.
+- [x] E2E teléfono táctil: la fila `LISTA ▾` y ▲ ▼; hoja de Listas (agregar por URL válida e inválida, cambiar de Lista, eliminar con confirmación); pulsación larga con Favoritos / Ocultar; chip ★ Favoritos separado.
+- [x] E2E puntero: *Listas* y *Ajustes* desde el panel; hover llena la fila; ✕ cierra.
+- [x] Filas y botones de ≥ 44 px CSS; sin desbordes de la página; sin zoom por tamaño de fuente en los campos.
+- [ ] Capturas del teléfono y del computador en el PR (hechas en `scratchpad/f3-07/`; se adjuntan al abrir el PR).
