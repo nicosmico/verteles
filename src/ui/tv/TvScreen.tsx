@@ -662,13 +662,24 @@ export function TvScreen(props: Props) {
     current.fail(failureMessage(outcome.reason));
     refreshForm();
   };
+  let openingCatalog = false;
   const openCatalog = async () => {
+    if (openingCatalog) return;
+    openingCatalog = true;
+    try {
+      await openCatalogNow();
+    } finally {
+      openingCatalog = false;
+    }
+  };
+  const openCatalogNow = async () => {
     const loaded = await loadCatalog();
     catalogModule = loaded;
     // Closed (or left) while the module was loading.
     if (panel() !== "add") return;
     const entries = loaded.buildCatalog({
       addedUrls: props.library.playlists.map((p) => p.url),
+      existingNames: props.library.playlists.map((p) => p.name),
       language: typeof navigator === "undefined" ? undefined : navigator.language,
     });
     catalog = loaded.createCatalogModel({ entries, visibleRows: rowSize().visibleRows });
@@ -692,7 +703,7 @@ export function TvScreen(props: Props) {
     adding = controller;
     setCatalogMessage(null);
     setCatalogAdding(entry.code);
-    const outcome = await props.onAddList(entry.url, entry.name, controller.signal);
+    const outcome = await props.onAddList(entry.url, entry.saveName, controller.signal);
     // Cancelled, or everything closed, meanwhile.
     if (adding !== controller) return;
     adding = null;

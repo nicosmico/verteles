@@ -23,7 +23,7 @@ export interface RegionNames {
 /** The names of the countries in Spanish; null where the browser cannot (the codes are shown instead). */
 export function spanishRegionNames(): RegionNames | null {
   try {
-    return new Intl.DisplayNames(['es'], { type: 'region' });
+    return new Intl.DisplayNames(['es'], { type: 'region', fallback: 'code' });
   } catch {
     return null;
   }
@@ -34,7 +34,7 @@ export function countryName(code: string, names: RegionNames | null): string {
   try {
     // iptv-org says "UK"; ISO says "GB".
     const name = names?.of(code === 'UK' ? 'GB' : code);
-    return name && name !== 'Unknown Region' ? name : code;
+    return name || code;
   } catch {
     return code;
   }
@@ -57,15 +57,23 @@ export interface CatalogEntry {
   added: boolean;
   /** The viewer's likely country: listed first. */
   suggested: boolean;
+  /** The name its Lista is saved under: "<País> (iptv-org)" when a Lista already has the country's name. */
+  saveName: string;
 }
 
 /** The catalog, alphabetical by Spanish name; the viewer's likely country goes first. */
-export function buildCatalog(options: { addedUrls: readonly string[]; displayNames?: RegionNames | null; language?: string }): CatalogEntry[] {
+export function buildCatalog(options: { addedUrls: readonly string[]; existingNames?: readonly string[]; displayNames?: RegionNames | null; language?: string }): CatalogEntry[] {
   const names = options.displayNames === undefined ? spanishRegionNames() : options.displayNames;
   const likely = suggestedCountry(options.language);
+  const existing = new Set(options.existingNames ?? []);
   const entries = COUNTRY_CODES.map((code): CatalogEntry => {
     const url = countryPlaylistUrl(code);
-    return { code, name: countryName(code, names), url, added: options.addedUrls.includes(url), suggested: code === likely };
+    const name = countryName(code, names);
+    const added = options.addedUrls.includes(url);
+    // An added country is that very Lista, not a clash.
+    const taken = !added && existing.has(name);
+    // Suggesting the country is pointless when the Lista already named after it (the default Chile) exists.
+    return { code, name, url, added, suggested: code === likely && !taken, saveName: taken ? `${name} (iptv-org)` : name };
   });
   let collator: Intl.Collator | null = null;
   try {

@@ -13,6 +13,8 @@ const ROWS = 7;
 interface Props {
   /** The URLs of the Listas already saved. */
   addedUrls: readonly string[];
+  /** The names of the Listas already saved. */
+  addedNames: readonly string[];
   onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
   /** A country was added: its Lista is active. */
   onDone(): void;
@@ -22,7 +24,7 @@ interface Props {
 
 /** Listas sugeridas por país in the phone's sheet: the countries in a native, virtualized list. */
 export function PhoneCatalog(props: Props) {
-  const entries = createMemo(() => buildCatalog({ addedUrls: props.addedUrls, language: navigator.language }));
+  const entries = createMemo(() => buildCatalog({ addedUrls: props.addedUrls, existingNames: props.addedNames, language: navigator.language }));
   const [adding, setAdding] = createSignal<string | null>(null);
   const [problem, setProblem] = createSignal<string | null>(null);
   let controller: AbortController | null = null;
@@ -34,7 +36,7 @@ export function PhoneCatalog(props: Props) {
     controller = mine;
     setProblem(null);
     setAdding(entry.code);
-    const outcome = await props.onAdd(entry.url, entry.name, mine.signal);
+    const outcome = await props.onAdd(entry.url, entry.saveName, mine.signal);
     if (controller !== mine) return;
     controller = null;
     setAdding(null);

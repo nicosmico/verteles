@@ -347,7 +347,7 @@ function Lists(props: Props) {
       </Show>
 
       <Show when={step() === 'add'}>
-        <AddList onBack={back} onAdd={props.onAdd} onDone={props.onClose} addedUrls={props.library.playlists.map((p) => p.url)} />
+        <AddList onBack={back} onAdd={props.onAdd} onDone={props.onClose} addedUrls={props.library.playlists.map((p) => p.url)} addedNames={props.library.playlists.map((p) => p.name)} />
       </Show>
 
       <Show when={step() === 'settings' || step() === 'hidden' || step() === 'about'}>
@@ -526,6 +526,7 @@ function AddList(props: {
   onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
   onDone(): void;
   addedUrls: readonly string[];
+  addedNames: readonly string[];
 }) {
   // Listas sugeridas por país is a step on top of the form: ‹ comes back to it, with what was typed.
   const [catalog, setCatalog] = createSignal(false);
@@ -535,7 +536,7 @@ function AddList(props: {
         <AddForm onBack={props.onBack} onAdd={props.onAdd} onDone={props.onDone} onCatalog={() => setCatalog(true)} />
       </div>
       <Show when={catalog()}>
-        <PhoneCatalog addedUrls={props.addedUrls} onAdd={props.onAdd} onDone={props.onDone} onBack={() => setCatalog(false)} />
+        <PhoneCatalog addedUrls={props.addedUrls} addedNames={props.addedNames} onAdd={props.onAdd} onDone={props.onDone} onBack={() => setCatalog(false)} />
       </Show>
     </>
   );
