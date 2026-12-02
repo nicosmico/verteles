@@ -11,8 +11,8 @@ import type { ZapScope } from '../../domain/playback/zapScope';
 import { consumeHeld, createRowHold } from '../input/rowHold';
 import { channelOptions, createSelectorModel, type ChannelOption, type SelectorAction } from './selectorModel';
 
-/** Row height on the 720 px portrait canvas: 96 canvas px are 52 CSS px on a 390 px wide phone. */
-export const PHONE_ROW_HEIGHT = 96;
+/** Row height on the 720 px portrait canvas: 100 canvas px are 54 CSS px on a 390 px wide phone and still 44 on a 320 px one. */
+export const PHONE_ROW_HEIGHT = 100;
 /** Rows assumed until the list is measured. */
 const FIRST_ROWS = 7;
 interface Props {
@@ -148,16 +148,23 @@ function Row(props: { channel: Channel; watching: boolean; favorite: boolean; on
   const logo = createChannelLogo(() => props.channel.logo);
   // Holding a finger on the row opens its options.
   const hold = createRowHold(() => props.onOptions());
+  let pointer = '';
   return (
     <div
       class={styles.row}
       classList={{ [styles.watching as string]: props.watching }}
-      onPointerDown={hold.onPointerDown}
+      onPointerDown={(event) => {
+        pointer = event.pointerType;
+        hold.onPointerDown(event);
+      }}
       onPointerMove={hold.onPointerMove}
       onPointerUp={hold.onPointerUp}
       onPointerCancel={hold.onPointerCancel}
-      // The system's own menu on a long press (Android) is ours: Opciones del canal.
-      onContextMenu={(event) => event.preventDefault()}
+      // The system's own menu on a long press (Android) is ours (the hold opens Opciones del canal); a mouse's right click opens them too.
+      onContextMenu={(event) => {
+        event.preventDefault();
+        if (pointer === 'mouse') props.onOptions();
+      }}
     >
       <span class={styles.number}>{String(props.channel.number).padStart(3, '0')}</span>
       <span class={styles.logo} aria-hidden="true">
