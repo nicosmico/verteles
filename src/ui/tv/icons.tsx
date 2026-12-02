@@ -81,3 +81,31 @@ export function LeftRightArrows() {
     </svg>
   );
 }
+
+/** ▶: opens Opciones del canal. */
+export function RightArrow() {
+  return (
+    <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
+      <path d="M1 1v16l12-8z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** ◀: steps back (closes Opciones del canal, goes to the Grupos). */
+export function LeftArrow() {
+  return (
+    <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden="true">
+      <path d="M13 1v16L1 9z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A circle with a bar across: Ocultar canal. */
+export function HideIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M5.6 5.6l12.8 12.8" />
+    </svg>
+  );
+}

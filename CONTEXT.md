@@ -58,11 +58,11 @@ Una categoría de Canales tal como la declara la Lista (por ejemplo `news`), mos
 _Avoid_: categoría, género
 
 **Canal oculto** (`hiddenChannel`):
-Un Canal que el usuario sacó de la vista de una Lista: no aparece en el Selector ni en el Zapping ni se salta a él con los números, pero **conserva su Número de canal** (quedan huecos). Se devuelve desde Ajustes → Canales ocultos.
+Un Canal que el usuario sacó de la vista de una Lista: no aparece en el Selector ni en el Zapping ni se salta a él con los números, pero **conserva su Número de canal** (quedan huecos). Se oculta por Lista (`hidden:<id>`) y se devuelve desde Ajustes → Canales ocultos. Si el Canal oculto es un **Favorito**, el Favorito se queda en Favoritos; si es el que se está viendo, sigue reproduciéndose y el Zapping continúa desde su lugar. Teclear su número dice "No existe el canal N".
 _Avoid_: borrado, bloqueado
 
 **Opciones del canal** (`ChannelOptions`):
-El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos y Ocultar canal. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra; la pulsación larga de OK es un atajo oculto para Favorito); en el teléfono, con pulsación larga, en una hoja inferior. No hay tecla de color.
+El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos y Ocultar canal. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra, OK elige, Back cierra todo; la pulsación larga de OK es un atajo oculto para Favorito, que no aparece en la ayuda de teclas). Dentro de Favoritos solo ofrece *Quitar de Favoritos*; en el teléfono, con pulsación larga, en una hoja inferior. No hay tecla de color.
 _Avoid_: menú contextual, tecla amarilla
 
 **País** (`country`):

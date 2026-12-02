@@ -335,6 +335,123 @@ describe('Selector de canales', () => {
       expect(model.view().first).toBe(1);
     });
   });
+  describe('Opciones del canal', () => {
+    it('opens with Right on a Channel, with Favoritos first and Ocultar canal after', () => {
+      const model = open('tvn [cl]');
+
+      expect(model.press('Right')).toBe('none');
+
+      const menu = model.view().menu;
+      expect(menu?.channel.name).toBe('TVN');
+      expect(menu?.items).toEqual(['favorite', 'hide']);
+      expect(menu?.focused).toBe(0);
+    });
+
+    it('Left closes the menu and not the Selector; Back closes everything', () => {
+      const model = open('tvn [cl]');
+      model.press('Right');
+
+      model.press('Left');
+      expect(model.view().menu).toBeNull();
+      expect(model.view().column).toBe('channels');
+
+      model.press('Right');
+      expect(model.press('Back')).toBe('close');
+    });
+
+    it('moves between the options and OK chooses the one with focus', () => {
+      const model = open('tvn [cl]');
+      model.press('Right');
+
+      expect(model.press('Ok')).toEqual({ option: 'favorite', channel: expect.objectContaining({ name: 'TVN' }) });
+      expect(model.view().menu).toBeNull();
+
+      model.press('Right');
+      model.press('Down');
+      model.press('Down'); // The last one stays.
+      expect(model.press('Ok')).toEqual({ option: 'hide', channel: expect.objectContaining({ name: 'TVN' }) });
+    });
+
+    it('while open it keeps the focus on the row: Up and Down move inside the menu only', () => {
+      const model = open('tvn [cl]');
+      model.press('Right');
+
+      model.press('Down');
+
+      expect(model.view().menu?.focused).toBe(1);
+      expect(model.view().channels[model.view().focused]?.name).toBe('TVN');
+    });
+
+    it('in Favoritos offers only Quitar de Favoritos: a Favorito may belong to another Lista', () => {
+      const model = open('tvn [cl]', ['tvn [cl]'], { list: 'favorites' });
+
+      model.press('Right');
+
+      expect(model.view().menu?.items).toEqual(['favorite']);
+    });
+
+    it('does nothing on an empty Favoritos, and in the Grupos column Right still goes to the Channels', () => {
+      const empty = open('tvn [cl]', [], { list: 'favorites' });
+      empty.press('Right');
+      expect(empty.view().menu).toBeNull();
+
+      const groups = open('tvn [cl]');
+      groups.press('Left');
+      groups.press('Right');
+      expect(groups.view().column).toBe('channels');
+      expect(groups.view().menu).toBeNull();
+    });
+  });
+
+  describe('Canales ocultos', () => {
+    const without = (...keys: string[]) => lista.filter((c) => !keys.includes(c.key));
+
+    it('drops a hidden Channel from the list but keeps the focus on the same row, now the next Channel', () => {
+      const model = open('tvn [cl]');
+
+      model.setChannels(without('tvn [cl]'));
+
+      expect(names(model)).toEqual(['24 Horas', 'Radio ADN', 'CNN Chile', 'Sin grupo', 'Mega']);
+      expect(model.view().channels[model.view().focused]?.name).toBe('CNN Chile');
+    });
+
+    it('keeps the Número de canal of the others (gaps)', () => {
+      const model = open('tvn [cl]');
+
+      model.setChannels(without('tvn [cl]'));
+
+      expect(model.view().channels.map((c) => c.number)).toEqual([1, 2, 4, 5, 6]);
+    });
+
+    it('moves focus back when the last Channel is hidden', () => {
+      const model = open('mega [cl]');
+
+      model.setChannels(without('mega [cl]'));
+
+      expect(model.view().channels[model.view().focused]?.name).toBe('Sin grupo');
+    });
+
+    it('keeps the Grupo listed, and falls back to Todos when the Grupo has no Channel left', () => {
+      const model = open('radio adn [cl]');
+      model.press('Left');
+      model.press('Down');
+      model.press('Down'); // Música.
+      expect(model.view().groups[model.view().group]?.label).toBe('Música');
+
+      model.setChannels(without('radio adn [cl]'));
+
+      expect(model.view().groups.map((g) => g.label)).toEqual(['Favoritos', 'Todos', 'Noticias', 'General']);
+      expect(model.view().groups[model.view().group]?.label).toBe('Todos');
+    });
+
+    it('does not move focus out of the Channels column', () => {
+      const model = open('tvn [cl]');
+
+      model.setChannels(without('radio adn [cl]'));
+
+      expect(model.view().column).toBe('channels');
+    });
+  });
   describe('Favoritos de varias Listas', () => {
     const mixed = resolve([...marked(['mega [cl]'], 'mia'), ...marked(['mega [cl]', 'tvn [cl]'], 'chile')], (id) => (id === 'mia' ? 'Mi lista' : 'Chile'));
     const openMixed = (currentList: string) =>

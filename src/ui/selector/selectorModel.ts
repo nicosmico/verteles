@@ -16,6 +16,17 @@ export type SelectorGroup =
   | { kind: 'all'; label: 'Todos' }
   | { kind: 'group'; id: string; label: string };
 
+/** What Opciones del canal offers: mark or unmark the Favorito, or hide the Channel. */
+export type ChannelOption = 'favorite' | 'hide';
+
+/** The small menu of the Channel with focus (TV: ▶ on its row). */
+export interface ChannelMenu {
+  channel: Channel;
+  items: ChannelOption[];
+  /** Index in `items` of the option with focus. */
+  focused: number;
+}
+
 export interface SelectorView {
   groups: SelectorGroup[];
   /** The Grupo whose Channels are listed. */
@@ -30,13 +41,15 @@ export interface SelectorView {
   focused: number;
   /** First visible row of the Channels column. */
   first: number;
+  /** Opciones del canal, open on the focused Channel; null when closed. */
+  menu: ChannelMenu | null;
 }
 
-/** What a key did: tune a Channel (its `scope` is where it was picked from), close the Selector, or only move focus. */
-export type SelectorAction = { tune: Channel; scope: ZapScope } | 'close' | 'lists' | 'none';
+/** What a key did: tune a Channel (its `scope` is where it was picked from), choose an option of a Channel, close the Selector, or only move focus. */
+export type SelectorAction = { tune: Channel; scope: ZapScope } | { option: ChannelOption; channel: Channel } | 'close' | 'lists' | 'none';
 
 interface Options {
-  /** The Lista importada's Channels. */
+  /** The Lista importada's Channels, without its Canales ocultos. */
   channels: Channel[];
   /** The Favoritos, resolved and numbered (domain/favorites). */
   favorites: Channel[];
@@ -57,18 +70,20 @@ interface Options {
  * the Grupo a Channel is tuned from becomes the new scope.
  */
 export function createSelectorModel(options: Options) {
-  const { channels, currentKey } = options;
+  const { currentKey } = options;
+  let channels = options.channels;
   const activeListId = options.listId ?? '';
   const currentList = options.currentList ?? activeListId;
   // The same Channel in two Listas is two Favoritos: the Lista is part of which row is "the current one".
   const isCurrent = (channel: Channel, key: string | null, list: string) => channel.key === key && (channel.listId ?? activeListId) === list;
   let visibleRows = options.visibleRows;
   let favorites = options.favorites;
-  const groups = groupsOf(channels);
+  let groups = groupsOf(channels);
   let group = openingGroup(options.scope, groups);
   let listed: Channel[] = [];
   let first = 0;
   let groupsFirst = 0;
+  let menu: ChannelMenu | null = null;
 
   const focus = createFocusMap<'groups' | 'channels'>({
     start: 'channels',
@@ -86,6 +101,8 @@ export function createSelectorModel(options: Options) {
     const channel = listed[index];
     return channel ? { tune: channel, scope: scopeOf(groups[group]) } : 'none';
   };
+  /** Favoritos mixes Listas and keeps only its own option: hiding is done from the Lista the Channel is in. */
+  const optionsOf = (): ChannelOption[] => (groups[group]?.kind === 'favorites' ? ['favorite'] : ['favorite', 'hide']);
   /** *Listas* is the entry after the last Grupo. */
   const onLists = () => focus.current().zone === 'groups' && focus.current().index === groups.length;
   const keepGroupInView = () => {
@@ -115,12 +132,33 @@ export function createSelectorModel(options: Options) {
 
   return {
     view(): SelectorView {
-      return { groups, group, listsFocused: onLists(), groupsFirst, column: focus.current().zone, channels: listed, focused: focus.indexIn('channels'), first };
+      return { groups, group, listsFocused: onLists(), groupsFirst, column: focus.current().zone, channels: listed, focused: focus.indexIn('channels'), first, menu };
     },
 
     /** The Channel with focus, if focus is on the Channels column. */
     focusedChannel(): Channel | null {
       return focus.current().zone === 'channels' ? (listed[focus.indexIn('channels')] ?? null) : null;
+    },
+
+    /**
+     * The Lista's Channels changed (one was hidden or given back) while the Selector is open. The Grupo stays
+     * (Todos when it has no Channel left) and so does the focused row, which now holds the next Channel.
+     */
+    setChannels(next: Channel[]) {
+      const shown = groups[group];
+      const row = focus.indexIn('channels');
+      const scrolled = first;
+      channels = next;
+      groups = groupsOf(next);
+      const same = groups.findIndex((g) => shown && g.kind === shown.kind && (g.kind !== 'group' || (shown.kind === 'group' && g.id === shown.id)));
+      group = same >= 0 ? same : groups.findIndex((g) => g.kind === 'all');
+      menu = null;
+      focus.setCount('groups', groups.length + 1);
+      focus.remember('groups', group);
+      showGroup(group, row);
+      first = Math.min(scrolled, lastFirst());
+      keepInView();
+      keepGroupInView();
     },
 
     /** Updates the Favoritos (one was marked or unmarked) while the Selector is open. */
@@ -170,6 +208,7 @@ export function createSelectorModel(options: Options) {
 
     press(key: RemoteKey): SelectorAction {
       if (key === 'Back') return 'close';
+      if (menu) return pressInMenu(key);
       const { zone, index } = focus.current();
       if (zone === 'groups') {
         if (index === groups.length) {
@@ -190,10 +229,27 @@ export function createSelectorModel(options: Options) {
         keepInView();
       } else if (key === 'Left') {
         focus.press('Left');
+      } else if (key === 'Right') {
+        const channel = listed[index];
+        if (channel) menu = { channel, items: optionsOf(), focused: 0 };
       }
       return 'none';
     },
   };
+
+  /** Opciones del canal: ▲▼ move, OK chooses, ◀ closes the menu (Back, handled before, closes everything). */
+  function pressInMenu(key: RemoteKey): SelectorAction {
+    if (!menu) return 'none';
+    if (key === 'Left') menu = null;
+    else if (key === 'Up' || key === 'Down') menu = { ...menu, focused: Math.min(Math.max(menu.focused + (key === 'Down' ? 1 : -1), 0), menu.items.length - 1) };
+    else if (key === 'Ok') {
+      const option = menu.items[menu.focused];
+      const { channel } = menu;
+      menu = null;
+      if (option) return { option, channel };
+    }
+    return 'none';
+  }
 }
 
 /** Favoritos, Todos, then each Grupo in the order the Lista first mentions it. */

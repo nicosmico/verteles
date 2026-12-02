@@ -126,8 +126,8 @@ test('on a TV, the Selector has no ★ or close buttons: only the remote drives 
 
   await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
   await expect(page.getByRole('button')).toHaveCount(0);
-  // The legend draws each key as a key cap and hints how to mark a Favorito.
-  await expect(page.getByRole('navigation', { name: 'Selector de canales' }).locator('kbd', { hasText: 'Mantener OK' })).toBeVisible();
+  // The legend draws each key as a key cap and points to ▶ for the options of a Channel.
+  await expect(page.getByRole('navigation', { name: 'Selector de canales' }).locator('span', { hasText: 'Opciones' })).toBeVisible();
 });
 
 test('on a TV, Ver TV shows no controls bar and no buttons, only the key help, even if a pointer moves', async ({ page }) => {
@@ -190,6 +190,22 @@ test('on a TV, holding OK marks a Favorito and a short OK opens the Selector, us
 
   await pressKeyCode(page, 13);
   await expect(page.getByRole('navigation', { name: 'Selector de canales' })).toBeVisible();
+});
+
+test('on a TV, ▶ opens the Opciones del canal and ◀ closes them', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('24 horas');
+  await pressKeyCode(page, 13);
+  const selector = page.getByRole('navigation', { name: 'Selector de canales' });
+  await expect(selector).toBeVisible();
+
+  await pressKeyCode(page, 39); // Right.
+  const menu = selector.getByRole('menu', { name: 'Opciones del canal' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal']);
+
+  await pressKeyCode(page, 37); // Left.
+  await expect(menu).toHaveCount(0);
+  await expect(selector).toBeVisible();
 });
 
 test("on a TV, Samsung's number key codes jump to that Channel", async ({ page }) => {
