@@ -33,6 +33,7 @@ async function openMyLists(page: Page) {
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowLeft');
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp'); // clamped on Ajustes, the last entry: Listas is one up
   await page.keyboard.press('Enter');
   await expect(mine(page)).toBeVisible();
 }

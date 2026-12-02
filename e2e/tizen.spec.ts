@@ -324,10 +324,12 @@ test('on a TV, Listas opens Mis Listas and the URL field is a real input with fo
 
   const OK = 13;
   const DOWN = 40;
+  const UP = 38;
   const LEFT = 37;
   await pressKeyCode(page, OK);
   await pressKeyCode(page, LEFT);
   for (let i = 0; i < 12; i++) await pressKeyCode(page, DOWN);
+  await pressKeyCode(page, UP); // clamped on Ajustes, the last entry: Listas is one up
   await pressKeyCode(page, OK);
   const mine = page.getByRole('navigation', { name: 'Mis Listas' });
   await expect(mine).toBeVisible();

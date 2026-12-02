@@ -32,6 +32,7 @@ async function openMyLists(page: Page) {
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowLeft');
   for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp'); // clamped on Ajustes, the last entry: Listas is one up
   await page.keyboard.press('Enter');
   await expect(mine(page)).toBeVisible();
 }
@@ -53,12 +54,13 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Canal actual' })).toContainText('En vivo', { timeout: 15_000 });
 });
 
-test('the Selector shows ★ Favoritos, the Lista activa apart with its Grupos, and Listas at the bottom', async ({ page }) => {
+test('the Selector shows ★ Favoritos, the Lista activa apart with its Grupos, and Listas and Ajustes at the bottom', async ({ page }) => {
   await page.keyboard.press('Enter');
   const groups = selector(page).getByRole('listbox', { name: 'Grupos' });
   await expect(groups.getByRole('option').first()).toContainText('Favoritos');
   await expect(groups.getByTestId('list-title')).toHaveText('Chile');
-  await expect(groups.getByRole('option').last()).toHaveText('Listas');
+  await expect(groups.getByRole('option').nth(-2)).toHaveText('Listas');
+  await expect(groups.getByRole('option').last()).toHaveText('Ajustes');
   await expect(selector(page)).toContainText('Lista de Chile');
 });
 
@@ -151,8 +153,6 @@ test('Back in Mis Listas closes everything and leaves the video; ◀ goes back t
   await page.keyboard.press('ArrowLeft');
   await expect(mine(page)).toHaveCount(0);
   await expect(selector(page)).toBeVisible();
-
-  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(mine(page)).toBeVisible();
   await page.keyboard.press('Escape');
@@ -184,6 +184,7 @@ test('choosing a Lista in Mis Listas makes it active and tunes its Channel 1; Za
   // Back to Chile: Listas → first row.
   await page.keyboard.press('ArrowLeft');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp'); // clamped on Ajustes: Listas is one up
   await page.keyboard.press('Enter');
   await expect(mine(page)).toBeVisible();
   await page.keyboard.press('ArrowUp');
@@ -209,6 +210,7 @@ test('Back while a Lista is opening cancels it: the active Lista and the Channel
   // Back to Chile, then forget Deportes' saved copy and make its download slow.
   await page.keyboard.press('ArrowLeft');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp'); // clamped on Ajustes: Listas is one up
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');

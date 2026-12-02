@@ -105,8 +105,12 @@ export function ChannelSelector(props: Props) {
           >
             Listas
           </div>
-          {/* Ajustes arrives with ticket 06. */}
-          <div class={`${styles.group} ${styles.disabled}`} aria-disabled="true">
+          <div
+            role="option"
+            aria-selected={props.view.column === 'groups' && props.view.settingsFocused}
+            class={styles.group}
+            onClick={() => props.pointer?.onPickGroup(props.view.groups.length + 1)}
+          >
             Ajustes
           </div>
         </div>

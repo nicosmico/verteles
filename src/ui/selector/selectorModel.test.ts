@@ -132,6 +132,31 @@ describe('Selector de canales', () => {
     });
   });
 
+  describe('the Ajustes entry, after Listas', () => {
+    const toAjustes = (model: ReturnType<typeof open>) => {
+      model.press('Left');
+      for (let i = 0; i < 5; i++) model.press('Down'); // ... → Listas → Ajustes
+    };
+
+    it('is the last entry; OK opens Ajustes, Right does nothing, Down stays', () => {
+      const model = open();
+      toAjustes(model);
+      expect(model.view()).toMatchObject({ column: 'groups', listsFocused: false, settingsFocused: true });
+      expect(model.press('Right')).toBe('none');
+      expect(model.press('Down')).toBe('none');
+      expect(model.view().settingsFocused).toBe(true);
+      expect(model.press('Ok')).toBe('settings');
+    });
+
+    it('Up goes back to Listas, and selecting it with a pointer opens Ajustes', () => {
+      const model = open();
+      toAjustes(model);
+      model.press('Up');
+      expect(model.view()).toMatchObject({ listsFocused: true, settingsFocused: false });
+      expect(open().selectGroup(6)).toBe('settings');
+    });
+  });
+
   describe('a Lista with more Grupos than fit', () => {
     const many = Array.from({ length: 14 }, (_, i) => channel(i + 1, `Canal ${i + 1}`, `g${i + 1}`));
     const openMany = (scope: ZapScope = ALL_CHANNELS) =>
@@ -143,9 +168,13 @@ describe('Selector de canales', () => {
       model.press('Left');
       for (let i = 0; i < 12; i++) model.press('Down'); // Todos → g11
       expect(model.view().groupsFirst).toBe(12 - GROUP_ROWS + 1);
-      for (let i = 0; i < 6; i++) model.press('Down'); // past g14 → Listas
+      for (let i = 0; i < 3; i++) model.press('Down'); // past g14 → Listas
       expect(model.view().listsFocused).toBe(true);
       expect(model.view().groupsFirst).toBe(15 - GROUP_ROWS);
+      model.press('Down'); // Ajustes: the window stays where it is
+      expect(model.view().settingsFocused).toBe(true);
+      expect(model.view().groupsFirst).toBe(15 - GROUP_ROWS);
+      model.press('Up');
       for (let i = 0; i < 20; i++) model.press('Up');
       expect(model.view().groupsFirst).toBe(0);
     });
@@ -417,6 +446,14 @@ describe('Selector de canales', () => {
 
   describe('Canales ocultos', () => {
     const without = (...keys: string[]) => lista.filter((c) => !keys.includes(c.key));
+
+    it('keeps Listas and Ajustes reachable after a Channel is hidden', () => {
+      const model = open('tvn [cl]');
+      model.setChannels(without('tvn [cl]'));
+      model.press('Left');
+      for (let i = 0; i < 10; i++) model.press('Down');
+      expect(model.view().settingsFocused).toBe(true);
+    });
 
     it('drops a hidden Channel from the list but keeps the focus on the same row, now the next Channel', () => {
       const model = open('tvn [cl]');

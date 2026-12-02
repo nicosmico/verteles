@@ -33,6 +33,8 @@ export interface SelectorView {
   group: number;
   /** Focus is on *Listas*, the entry after the last Grupo (it lists no Channels). */
   listsFocused: boolean;
+  /** Focus is on *Ajustes*, the last entry (it lists no Channels either). */
+  settingsFocused: boolean;
   /** First visible row of Todos and the Grupos below it (Favoritos and Listas stay in place). */
   groupsFirst: number;
   column: 'groups' | 'channels';
@@ -46,7 +48,7 @@ export interface SelectorView {
 }
 
 /** What a key did: tune a Channel (its `scope` is where it was picked from), choose an option of a Channel, close the Selector, or only move focus. */
-export type SelectorAction = { tune: Channel; scope: ZapScope } | { option: ChannelOption; channel: Channel } | 'close' | 'lists' | 'none';
+export type SelectorAction = { tune: Channel; scope: ZapScope } | { option: ChannelOption; channel: Channel } | 'close' | 'lists' | 'settings' | 'none';
 
 interface Options {
   /** The Lista importada's Channels, without its Canales ocultos. */
@@ -87,7 +89,7 @@ export function createSelectorModel(options: Options) {
 
   const focus = createFocusMap<'groups' | 'channels'>({
     start: 'channels',
-    zones: { groups: { count: groups.length + 1, right: 'channels' }, channels: { count: 0, left: 'groups' } },
+    zones: { groups: { count: groups.length + 2, right: 'channels' }, channels: { count: 0, left: 'groups' } },
   });
 
   const channelsOf = (index: number): Channel[] => {
@@ -105,10 +107,13 @@ export function createSelectorModel(options: Options) {
   const optionsOf = (): ChannelOption[] => (groups[group]?.kind === 'favorites' ? ['favorite'] : ['favorite', 'hide']);
   /** *Listas* is the entry after the last Grupo. */
   const onLists = () => focus.current().zone === 'groups' && focus.current().index === groups.length;
+  /** *Ajustes* is the entry after *Listas*. */
+  const onSettings = () => focus.current().zone === 'groups' && focus.current().index === groups.length + 1;
+  const onEntry = () => onLists() || onSettings();
   const keepGroupInView = () => {
     const at = focus.indexIn('groups');
     if (at >= 1 && at < groups.length) groupsFirst = scrollToShow({ focused: at - 1, first: groupsFirst, visibleRows: GROUP_ROWS });
-    else if (at === groups.length) groupsFirst = Math.max(groups.length - 1 - GROUP_ROWS, 0);
+    else if (at >= groups.length) groupsFirst = Math.max(groups.length - 1 - GROUP_ROWS, 0);
     else groupsFirst = 0;
   };
   const lastFirst = () => Math.max(listed.length - visibleRows, 0);
@@ -132,7 +137,7 @@ export function createSelectorModel(options: Options) {
 
   return {
     view(): SelectorView {
-      return { groups, group, listsFocused: onLists(), groupsFirst, column: focus.current().zone, channels: listed, focused: focus.indexIn('channels'), first, menu };
+      return { groups, group, listsFocused: onLists(), settingsFocused: onSettings(), groupsFirst, column: focus.current().zone, channels: listed, focused: focus.indexIn('channels'), first, menu };
     },
 
     /** The Channel with focus, if focus is on the Channels column. */
@@ -153,7 +158,7 @@ export function createSelectorModel(options: Options) {
       const same = groups.findIndex((g) => shown && g.kind === shown.kind && (g.kind !== 'group' || (shown.kind === 'group' && g.id === shown.id)));
       group = same >= 0 ? same : groups.findIndex((g) => g.kind === 'all');
       menu = null;
-      focus.setCount('groups', groups.length + 1);
+      focus.setCount('groups', groups.length + 2);
       focus.remember('groups', group);
       showGroup(group, row);
       first = Math.min(scrolled, lastFirst());
@@ -174,6 +179,7 @@ export function createSelectorModel(options: Options) {
     /** Pointer and touch: lists a Grupo's Channels, with focus on that Grupo. */
     selectGroup(index: number): SelectorAction {
       if (index === groups.length) return 'lists';
+      if (index === groups.length + 1) return 'settings';
       if (index < 0 || index > groups.length) return 'none';
       menu = null;
       focus.focus('groups', index);
@@ -213,15 +219,15 @@ export function createSelectorModel(options: Options) {
       if (menu) return pressInMenu(key);
       const { zone, index } = focus.current();
       if (zone === 'groups') {
-        if (index === groups.length) {
-          if (key === 'Ok') return 'lists';
-          // Moving up from Listas lists the last Grupo again; nothing is listed under Listas itself.
-          if ((key === 'Up' || key === 'Down') && focus.press(key) && !onLists()) showGroup(focus.current().index);
+        if (index >= groups.length) {
+          if (key === 'Ok') return onLists() ? 'lists' : 'settings';
+          // Moving up from Listas lists the last Grupo again; nothing is listed under Listas or Ajustes themselves.
+          if ((key === 'Up' || key === 'Down') && focus.press(key) && !onEntry()) showGroup(focus.current().index);
           keepGroupInView();
           return 'none';
         }
         if (key === 'Ok' || key === 'Right') focus.press('Right');
-        else if ((key === 'Up' || key === 'Down') && focus.press(key) && !onLists()) showGroup(focus.current().index);
+        else if ((key === 'Up' || key === 'Down') && focus.press(key) && !onEntry()) showGroup(focus.current().index);
         keepGroupInView();
         return 'none';
       }

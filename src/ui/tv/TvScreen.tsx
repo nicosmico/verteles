@@ -19,10 +19,12 @@ import { channelRef, countListFavorites, isFavorite, resolveFavorites, type Favo
 import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
 import type { Channel } from "../../domain/playlist/channel";
 import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
-import { visibleChannels } from "../../domain/playlist/hidden";
+import { hiddenChannels, visibleChannels } from "../../domain/playlist/hidden";
 import { createAddFormModel, type FormView } from "../lists/addFormModel";
 import { failureMessage, type ActivateOutcome, type AddOutcome } from "../lists/failureMessages";
 import { createListsModel, type ListsAction, type ListsView } from "../lists/listsModel";
+import { createSettingsModel, type SettingsAction, type SettingsView } from "../lists/settingsModel";
+import type { RefreshAll } from "../lists/SettingsViews";
 import { refreshNotice, removedNotice, type Notice, type RefreshReport, type RemoveOutcome } from "../lists/listNotices";
 import type { RemoteKey } from "../../domain/remote/remoteKey";
 import type { Storage, VideoPresentation } from "../../platform/types";
@@ -63,6 +65,7 @@ import styles from "./TvScreen.module.css";
 // Mis Listas and Agregar lista load when the Selector opens, not with the first screen.
 const loadListsViews = () => import("../lists/ListsViews");
 const MyPlaylists = lazy(() => loadListsViews().then((m) => ({ default: m.MyPlaylists })));
+const Settings = lazy(() => loadListsViews().then((m) => ({ default: m.Settings })));
 const AddPlaylist = lazy(() => loadListsViews().then((m) => ({ default: m.AddPlaylist })));
 
 const SOURCE_TIMEOUT_MS = 8000;
@@ -101,6 +104,8 @@ interface Props {
   hidden: string[];
   /** Opciones del canal, Ocultar canal: hides a Channel of the Lista activa. */
   onHideChannel(channel: Channel): void;
+  /** Ajustes, Canales ocultos: gives a Channel of the Lista activa back. */
+  onShowChannel(channel: Channel): void;
   /** The Favoritos of every Lista, in marking order, each with its copy of the Channel. */
   favorites: Favorite[];
   /** Alcance del Zapping: what CH± and Anterior/Siguiente walk. */
@@ -440,6 +445,7 @@ export function TvScreen(props: Props) {
     if (opening() || working()?.what === "remove") props.onCancelActivate();
     form = null;
     listsModel = null;
+    settingsModel = null;
     setPanel(null);
     setOpening(null);
     setWorking(null);
@@ -452,8 +458,9 @@ export function TvScreen(props: Props) {
   };
 
   // Mis Listas and Agregar lista take the whole panel (the Selector's model stays behind, for ◀).
-  const [panel, setPanel] = createSignal<"lists" | "add" | null>(null);
+  const [panel, setPanel] = createSignal<"lists" | "add" | "settings" | null>(null);
   let listsModel: ReturnType<typeof createListsModel> | null = null;
+  let settingsModel: ReturnType<typeof createSettingsModel> | null = null;
   const [listsView, setListsView] = createSignal<ListsView | null>(null);
   const [opening, setOpening] = createSignal<string | null>(null);
   const [listsProblem, setListsProblem] = createSignal<string | null>(null);
@@ -557,6 +564,47 @@ export function TvScreen(props: Props) {
     }
     if (listsModel) setListsView(listsModel.view());
   };
+  // Ajustes: Canales ocultos (of the Lista activa), Actualizar listas ahora and Acerca de, over the whole panel.
+  const [settingsView, setSettingsView] = createSignal<SettingsView | null>(null);
+  const [refreshAll, setRefreshAll] = createSignal<RefreshAll>({ running: null, results: [] });
+  const hiddenNow = () => (props.channels ? hiddenChannels(props.channels, props.hidden) : []);
+  const openSettings = () => {
+    settingsModel = createSettingsModel({ hidden: hiddenNow(), visibleRows: rowSize().visibleRows });
+    // What the last Actualizar said is old news; one still running keeps showing its progress.
+    if (!refreshAll().running) setRefreshAll({ running: null, results: [] });
+    setSettingsView(settingsModel.view());
+    setPanel("settings");
+  };
+  // Actualizar listas ahora: one Lista after another, so the TV never downloads two at once. The keys stay
+  // free, and a failure leaves that Lista's copy as it was (refreshPlaylist).
+  const refreshEverything = async () => {
+    if (refreshAll().running) return;
+    const lists = [...props.library.playlists];
+    setRefreshAll({ running: { done: 0, total: lists.length }, results: [] });
+    for (const [done, list] of lists.entries()) {
+      const result = await props.onRefreshList(list.id);
+      if (result.status === "updated" && list.id === props.listId && selector) buildSelector();
+      setRefreshAll((state) => ({
+        running: { done: done + 1, total: lists.length },
+        results: [...state.results, { name: list.name, notice: refreshNotice(result) }],
+      }));
+    }
+    setRefreshAll((state) => ({ ...state, running: null }));
+  };
+  const doSettingsAction = (action: SettingsAction | undefined) => {
+    if (action === "close") return closeSelector();
+    if (action === "back") return setPanel(null);
+    if (action === "refresh") void refreshEverything();
+    else if (typeof action === "object") props.onShowChannel(action.unhide);
+    if (settingsModel) setSettingsView(settingsModel.view());
+  };
+  // A Channel given back (or a Lista refreshed) while Ajustes is open: the view lists what is hidden now.
+  createEffect(() => {
+    const next = hiddenNow();
+    if (!settingsModel) return;
+    settingsModel.setHidden(next);
+    setSettingsView(settingsModel.view());
+  });
   const cancelAdd = () => {
     adding?.abort();
     adding = null;
@@ -597,6 +645,7 @@ export function TvScreen(props: Props) {
     const action = selector?.press(key);
     if (action === "close") return closeSelector();
     if (action === "lists") return openLists();
+    if (action === "settings") return openSettings();
     if (typeof action === "object" && "option" in action) chooseOption(action);
     else if (typeof action === "object") {
       closeSelector();
@@ -606,6 +655,7 @@ export function TvScreen(props: Props) {
   };
   const pressInPanel = (key: RemoteKey) => {
     if (panel() === "add") return pressInAdd(key);
+    if (panel() === "settings") return doSettingsAction(settingsModel?.press(key, !!refreshAll().running));
     if (panel() === "lists") {
       // What the last Actualizar or Eliminar said goes away with the next key.
       if (listsNotice()) setListsNotice(null);
@@ -623,7 +673,9 @@ export function TvScreen(props: Props) {
     ? {
         isFavorite: isFavoriteChannel,
         onPickGroup(index) {
-          if (selector?.selectGroup(index) === "lists") return openLists();
+          const picked = selector?.selectGroup(index);
+          if (picked === "lists") return openLists();
+          if (picked === "settings") return openSettings();
           if (selector) setSelectorView(selector.view());
         },
         onPickRow(index) {
@@ -895,6 +947,42 @@ export function TvScreen(props: Props) {
                 ? (index) => {
                     listsModel?.focusRow(index);
                     if (listsModel) setListsView(listsModel.view());
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Show>
+      <Show when={panel() === "settings" && settingsView()}>
+        {(view) => (
+          <Settings
+            view={view()}
+            listName={activePlaylist(props.library).name}
+            listCount={props.library.playlists.length}
+            refresh={refreshAll()}
+            version={__APP_VERSION__}
+            platformLabel={platform.name === "tizen" ? "Tizen" : "Web"}
+            rowHeight={rowSize().rowHeight}
+            visibleRows={rowSize().visibleRows}
+            onPickEntry={
+              pointerActions
+                ? (index) => doSettingsAction(settingsModel?.pickEntry(index, !!refreshAll().running))
+                : undefined
+            }
+            onHoverEntry={
+              pointerActions
+                ? (index) => {
+                    settingsModel?.focusRow(index);
+                    if (settingsModel) setSettingsView(settingsModel.view());
+                  }
+                : undefined
+            }
+            onPickHidden={pointerActions ? (index) => doSettingsAction(settingsModel?.pickHidden(index)) : undefined}
+            onHoverHidden={
+              pointerActions
+                ? (index) => {
+                    settingsModel?.focusRow(index);
+                    if (settingsModel) setSettingsView(settingsModel.view());
                   }
                 : undefined
             }
