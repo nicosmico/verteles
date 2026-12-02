@@ -52,6 +52,11 @@ export function createSettingsModel(options: { hidden: Channel[]; visibleRows: n
       keepInView();
     },
 
+    /** Pointer: the wheel scrolls the hidden Channels, leaving focus where it is. */
+    scrollBy(rows: number) {
+      first = Math.min(Math.max(first + rows, 0), Math.max(hidden.length - options.visibleRows, 0));
+    },
+
     /** Pointer: focus follows the hovered row. */
     focusRow(index: number) {
       if (screen !== 'about') focus.focus(screen === 'hidden' ? 'hidden' : 'menu', index);

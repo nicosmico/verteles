@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { failStreams, serveLista, serveLogos, swipe } from './support';
+import { buildCatalog } from '../src/domain/playlist/countryCatalog';
+import { expectListFills, failStreams, named, serveLista, serveLogos, swipe } from './support';
+
+const lastCountry = buildCatalog({ addedUrls: [], language: 'es-AR' }).at(-1)!.name;
 
 // The catalog sheet of a phone draws every row of the visible area while it scrolls
 // (docs/tickets/fase-3/09-catalogo-iptv-org-opcional.md): a real iPhone showed one or two rows and left the rest empty.
@@ -52,26 +55,12 @@ for (const phone of PHONES) {
       expect((await visibleRows(list)).total).toBeLessThan(40);
     };
 
-    test('the scroller is the list itself and rows fill the sheet at the top, the middle and the end', async ({ page }) => {
+    test('Explorar listas fills the sheet from the first country to the last on this phone', async ({ page }) => {
       const list = await openCatalog(page);
-      const scroller = await list.evaluate((el) => ({ own: el.scrollHeight > el.clientHeight + 100, tall: el.clientHeight > 0 && el.clientHeight < 2000 }));
-      expect(scroller).toEqual({ own: true, tall: true });
-      await expectFilled(list);
-
-      await list.evaluate((el) => (el.scrollTop = (el.scrollHeight - el.clientHeight) / 2));
-      await expectFilled(list);
-      await list.evaluate((el) => (el.scrollTop = el.scrollHeight));
-      await expectFilled(list);
-
-      // The last country is reachable: its row ends at the bottom of the list.
-      const atEnd = await list.evaluate((el) => {
-        const last = [...el.querySelectorAll('[role=option]')].at(-1)!.getBoundingClientRect();
-        return Math.abs(last.bottom - el.getBoundingClientRect().bottom) <= 2 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
-      });
-      expect(atEnd).toBe(true);
+      await expectListFills(page, list, { mode: 'native', lastItem: named(lastCountry) });
     });
 
-    test('a finger swipe scrolls the list and rows keep filling it', async ({ page }) => {
+    test('a finger swipe scrolls the list and rows keep filling it @chromium-only', async ({ page }) => {
       const list = await openCatalog(page);
       const box = (await list.boundingBox())!;
       for (let i = 0; i < 6; i++) {

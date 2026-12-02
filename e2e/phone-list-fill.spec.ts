@@ -26,10 +26,9 @@ test('the Channels list under the video fills its view from the first Channel to
   await expectListFills(page, page.getByRole('listbox', { name: 'Lista de canales' }), { mode: 'native', lastItem: named(lastChannel) });
 });
 
-test('the Listas sugeridas por país sheet fills its view from the first country to the last', async ({ page }) => {
+test('the Explorar listas sheet fills its view from the first country to the last', async ({ page }) => {
   await listButton(page).tap();
-  await sheet(page).getByRole('button', { name: 'Agregar lista' }).tap();
-  await sheet(page).getByRole('button', { name: /Listas sugeridas por país/ }).tap();
+  await sheet(page).getByRole('button', { name: 'Explorar listas' }).tap();
   await expectListFills(page, sheet(page).getByRole('listbox', { name: 'Países' }), { mode: 'native', lastItem: named(lastCountry) });
 });
 

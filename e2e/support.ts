@@ -165,7 +165,9 @@ export async function expectListFills(page: Page, list: Locator, options: ListFi
     const max = scrollHeight - clientHeight;
     // A native list must be bounded to the screen, so it scrolls itself; one as tall as all its rows never scrolls
     // and only draws the first few of them.
-    expect(clientHeight, `the list is ${clientHeight} px tall (${scrollHeight} px of rows): it must be bounded to the screen so that it scrolls`).toBeLessThanOrEqual(
+    // On screen (CSS px): `clientHeight` is in canvas px, which a phone draws scaled down.
+    const onScreen = (await list.boundingBox())!.height;
+    expect(onScreen, `the list is ${Math.round(onScreen)} px tall (${scrollHeight} px of rows): it must be bounded to the screen so that it scrolls`).toBeLessThanOrEqual(
       page.viewportSize()?.height ?? Infinity,
     );
     expect(max, 'the fixture needs more rows than fit the list').toBeGreaterThan(clientHeight);

@@ -1117,6 +1117,14 @@ export function TvScreen(props: Props) {
                   }
                 : undefined
             }
+            onWheelHidden={
+              pointerActions
+                ? (rows) => {
+                    settingsModel?.scrollBy(rows);
+                    if (settingsModel) setSettingsView(settingsModel.view());
+                  }
+                : undefined
+            }
             onBack={pointerActions ? () => doSettingsAction(settingsModel?.press("Left")) : undefined}
             onClose={pointerActions ? closeSelector : undefined}
             onPickHidden={pointerActions ? (index) => doSettingsAction(settingsModel?.pickHidden(index)) : undefined}
