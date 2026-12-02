@@ -1,7 +1,7 @@
 import { proposeName } from '../../domain/playlist/name';
 import type { RemoteKey } from '../../domain/remote/remoteKey';
 
-export type FormFocus = 'catalog' | 'url' | 'name' | 'add' | 'cancel';
+export type FormFocus = 'url' | 'name' | 'add' | 'cancel';
 
 export interface FormError {
   title: string;
@@ -19,12 +19,12 @@ export interface FormView {
   error: FormError | null;
 }
 
-export type FormAction = 'none' | 'submit' | 'cancel' | 'catalog';
+export type FormAction = 'none' | 'submit' | 'cancel';
 
 /**
- * Agregar lista without the DOM: the URL and the name (proposed from the URL
+ * Agregar por URL without the DOM: the URL and the name (proposed from the URL
  * until the viewer edits it), where focus is, and what a key does. Focus is
- * explicit (ADR-0008): Listas sugeridas por país sits above the URL; Down walks URL → Nombre → Agregar, Right and Left
+ * explicit (ADR-0008): Down walks URL → Nombre → Agregar, Right and Left
  * switch between Agregar and Cancelar.
  *
  * `enterAdvances`: on a keyboard OK (Enter) in a field goes on to the next
@@ -74,8 +74,8 @@ export function createAddFormModel(options: { enterAdvances: boolean }) {
     press(key: RemoteKey): FormAction {
       if (key === 'Back') return 'cancel';
       if (key === 'Ok') return pressOk();
-      if (key === 'Down') focus = focus === 'catalog' ? 'url' : focus === 'url' ? 'name' : focus === 'name' ? 'add' : focus;
-      else if (key === 'Up') focus = focus === 'add' || focus === 'cancel' ? 'name' : focus === 'name' ? 'url' : focus === 'url' ? 'catalog' : focus;
+      if (key === 'Down') focus = focus === 'url' ? 'name' : focus === 'name' ? 'add' : focus;
+      else if (key === 'Up') focus = focus === 'add' || focus === 'cancel' ? 'name' : focus === 'name' ? 'url' : focus;
       else if (key === 'Right' && focus === 'add') focus = 'cancel';
       else if (key === 'Left' && focus === 'cancel') focus = 'add';
       return 'none';
@@ -83,7 +83,6 @@ export function createAddFormModel(options: { enterAdvances: boolean }) {
   };
 
   function pressOk(): FormAction {
-    if (focus === 'catalog') return 'catalog';
     if (focus === 'cancel') return 'cancel';
     if (focus === 'add') return busy ? 'none' : 'submit';
     if (!options.enterAdvances) return 'none';

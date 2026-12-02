@@ -4,7 +4,7 @@ import { MAX_PLAYLISTS, type Library, type SavedPlaylist } from '../../domain/pl
 import { ABOUT_LINE, shownVersion } from '../lists/aboutText';
 import { createAddFormModel, type FormView } from '../lists/addFormModel';
 import { failureMessage, type ActivateOutcome, type AddOutcome } from '../lists/failureMessages';
-import { CheckIcon, PlusIcon, RefreshIcon, TrashIcon, WarningIcon } from '../lists/icons';
+import { CheckIcon, GlobeIcon, LinkIcon, RefreshIcon, TrashIcon, WarningIcon } from '../lists/icons';
 import { deleteQuestion, refreshNotice, removedNotice, type Notice, type RefreshReport, type RemoveOutcome } from '../lists/listNotices';
 import type { RefreshAll } from '../lists/SettingsViews';
 import { consumeHeld } from '../input/rowHold';
@@ -42,7 +42,7 @@ interface Props {
   onChooseOption(option: ChannelOption, channel: Channel): void;
 }
 
-/** Whether Agregar lista holds something typed: a tap outside or Esc must not throw it away. */
+/** Whether Agregar por URL holds something typed: a tap outside or Esc must not throw it away. */
 let typing = false;
 
 /** Resolves once the history entry of a sheet that just closed is gone: the next sheet pushes its own after that. */
@@ -70,7 +70,7 @@ const CLOSE_DRAG = 130;
 
 /**
  * The bottom sheets of a phone held upright (docs/design/fase-3/07b, 08): Opciones del canal, and the Listas with
- * Agregar lista, Actualizar, Eliminar and Ajustes. They close on a tap outside, a swipe down, Back (the browser's, or Esc)
+ * Explorar listas, Agregar por URL, Actualizar, Eliminar and Ajustes. They close on a tap outside, a swipe down, Back (the browser's, or Esc)
  * and on choosing something. Forms are real inputs, so the phone's own keyboard opens.
  */
 export default function PhoneSheets(props: Props) {
@@ -211,7 +211,7 @@ function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; isF
   );
 }
 
-type ListsStep = 'lists' | 'add' | 'confirm' | 'settings' | 'hidden' | 'about';
+type ListsStep = 'lists' | 'explore' | 'url' | 'confirm' | 'settings' | 'hidden' | 'about';
 
 function Lists(props: Props) {
   const [step, setStep] = createSignal<ListsStep>('lists');
@@ -314,10 +314,22 @@ function Lists(props: Props) {
             )}
           </Show>
           <Show when={props.library.playlists.length < MAX_PLAYLISTS} fallback={<p class={styles.note}>Llegaste al máximo de {MAX_PLAYLISTS} listas.</p>}>
-            <button type="button" class={styles.add} onClick={() => setStep('add')} disabled={busy()}>
-              <PlusIcon />
-              Agregar lista
-            </button>
+            <div class={styles.entries}>
+              <button type="button" class={styles.entry} onClick={() => setStep('explore')} disabled={busy()}>
+                <GlobeIcon />
+                <span class={styles.entryText}>
+                  <span class={styles.entryTitle}>Explorar listas</span>
+                  <span class={styles.entrySub}>Elige un país y mira sus canales</span>
+                </span>
+              </button>
+              <button type="button" class={styles.entry} onClick={() => setStep('url')} disabled={busy()}>
+                <LinkIcon />
+                <span class={styles.entryText}>
+                  <span class={styles.entryTitle}>Agregar por URL</span>
+                  <span class={styles.entrySub}>Si tienes el enlace de una lista</span>
+                </span>
+              </button>
+            </div>
           </Show>
           <button type="button" class={styles.settings} onClick={() => setStep('settings')}>
             Ajustes
@@ -346,8 +358,18 @@ function Lists(props: Props) {
         }}
       </Show>
 
-      <Show when={step() === 'add'}>
-        <AddList onBack={back} onAdd={props.onAdd} onDone={props.onClose} addedUrls={props.library.playlists.map((p) => p.url)} addedNames={props.library.playlists.map((p) => p.name)} />
+      <Show when={step() === 'explore'}>
+        <PhoneCatalog
+          addedUrls={props.library.playlists.map((p) => p.url)}
+          addedNames={props.library.playlists.map((p) => p.name)}
+          onAdd={props.onAdd}
+          onDone={props.onClose}
+          onBack={back}
+        />
+      </Show>
+
+      <Show when={step() === 'url'}>
+        <AddForm onBack={back} onAdd={props.onAdd} onDone={props.onClose} />
       </Show>
 
       <Show when={step() === 'settings' || step() === 'hidden' || step() === 'about'}>
@@ -521,28 +543,7 @@ function HiddenChannels(props: { channels: Channel[]; onShow(channel: Channel): 
   );
 }
 
-function AddList(props: {
-  onBack(): void;
-  onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
-  onDone(): void;
-  addedUrls: readonly string[];
-  addedNames: readonly string[];
-}) {
-  // Listas sugeridas por país is a step on top of the form: ‹ comes back to it, with what was typed.
-  const [catalog, setCatalog] = createSignal(false);
-  return (
-    <>
-      <div style={{ display: catalog() ? 'none' : 'contents' }}>
-        <AddForm onBack={props.onBack} onAdd={props.onAdd} onDone={props.onDone} onCatalog={() => setCatalog(true)} />
-      </div>
-      <Show when={catalog()}>
-        <PhoneCatalog addedUrls={props.addedUrls} addedNames={props.addedNames} onAdd={props.onAdd} onDone={props.onDone} onBack={() => setCatalog(false)} />
-      </Show>
-    </>
-  );
-}
-
-function AddForm(props: { onBack(): void; onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>; onDone(): void; onCatalog(): void }) {
+function AddForm(props: { onBack(): void; onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>; onDone(): void }) {
   // OK in a field goes on to the next one: a phone's keyboard has its own Ir.
   const form = createAddFormModel({ enterAdvances: true });
   const [view, setView] = createSignal<FormView>(form.view());
@@ -601,13 +602,9 @@ function AddForm(props: { onBack(): void; onAdd(url: string, name: string, signa
         <button type="button" class={styles.back} aria-label="Volver" onClick={cancel}>
           <LeftArrow />
         </button>
-        <span>Agregar lista</span>
+        <span>Agregar por URL</span>
       </header>
       <div class={styles.form}>
-        <button type="button" class={styles.catalogLink} onClick={props.onCatalog}>
-          Listas sugeridas por país
-          <span aria-hidden="true">▸</span>
-        </button>
         <label class={styles.label} for="sheet-url">
           URL
         </label>

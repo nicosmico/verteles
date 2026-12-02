@@ -14,7 +14,7 @@ const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector 
 const channels = (page: Page) => selector(page).getByRole('listbox', { name: 'Canales' });
 const focusedGroup = (page: Page) => selector(page).getByRole('listbox', { name: 'Grupos' }).locator('[aria-selected="true"]');
 const mine = (page: Page) => page.getByRole('navigation', { name: 'Mis Listas' });
-const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar lista' });
+const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar por URL' });
 const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
 const number = (page: Page) => page.getByTestId('banner-number');
 
@@ -66,7 +66,8 @@ async function addSports(page: Page) {
   await page.keyboard.press('ArrowUp'); // clamped on Ajustes, the last entry: Listas is one up
   await page.keyboard.press('Enter');
   await expect(mine(page)).toBeVisible();
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown'); // Explorar listas
+  await page.keyboard.press('ArrowDown'); // Agregar por URL
   await page.keyboard.press('Enter');
   await expect(form(page)).toBeVisible();
   await page.keyboard.type(SPORTS_URL);

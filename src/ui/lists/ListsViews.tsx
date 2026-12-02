@@ -5,7 +5,7 @@ import { KeyCap } from '../keycap/KeyCap';
 import { MoreIcon, UpDownArrows } from '../tv/icons';
 import { BackButton, CloseButton } from './PanelButtons';
 import type { FormFocus, FormView } from './addFormModel';
-import { CheckIcon, KeyboardIcon, PlusIcon, RefreshIcon, TrashIcon, WarningIcon } from './icons';
+import { CheckIcon, GlobeIcon, KeyboardIcon, LinkIcon, RefreshIcon, TrashIcon, WarningIcon } from './icons';
 import { deleteQuestion, type Notice } from './listNotices';
 import type { ListsView } from './listsModel';
 import styles from './Lists.module.css';
@@ -38,9 +38,10 @@ interface ListsProps {
   onClose?(): void;
 }
 
-/** Mis Listas (docs/design/fase-3/02): the whole Selector panel, a column of Listas and + Agregar lista. */
+/** Mis Listas (docs/design/fase-3/02): the whole Selector panel, a column of Listas, Explorar listas and Agregar por URL. */
 export function MyPlaylists(props: ListsProps) {
-  const addAt = () => props.playlists.length;
+  const exploreAt = () => props.playlists.length;
+  const urlAt = () => props.playlists.length + 1;
   // The confirmation takes over from the options.
   const options = () => (props.view.confirm ? null : props.view.options);
   const optionsAt = () => {
@@ -167,15 +168,33 @@ export function MyPlaylists(props: ListsProps) {
           fallback={<p class={styles.note}>Llegaste al máximo de {MAX_PLAYLISTS} listas.</p>}
         >
           <div class={styles.divider} />
-          <div
-            role="option"
-            aria-selected={props.view.focused === addAt()}
-            class={styles.add}
-            onClick={() => props.onPick?.(addAt())}
-            onMouseEnter={() => props.onHover?.(addAt())}
-          >
-            <PlusIcon />
-            Agregar lista
+          <div class={styles.entries}>
+            <div
+              role="option"
+              aria-selected={props.view.focused === exploreAt()}
+              class={styles.entry}
+              onClick={() => props.onPick?.(exploreAt())}
+              onMouseEnter={() => props.onHover?.(exploreAt())}
+            >
+              <GlobeIcon />
+              <span class={styles.entryText}>
+                <span class={styles.entryTitle}>Explorar listas</span>
+                <span class={styles.entrySub}>Elige un país y mira sus canales</span>
+              </span>
+            </div>
+            <div
+              role="option"
+              aria-selected={props.view.focused === urlAt()}
+              class={styles.entry}
+              onClick={() => props.onPick?.(urlAt())}
+              onMouseEnter={() => props.onHover?.(urlAt())}
+            >
+              <LinkIcon />
+              <span class={styles.entryText}>
+                <span class={styles.entryTitle}>Agregar por URL</span>
+                <span class={styles.entrySub}>Si tienes el enlace de una lista</span>
+              </span>
+            </div>
           </div>
         </Show>
         <Show when={props.problem}>
@@ -259,47 +278,33 @@ interface AddProps {
   onFocusField(field: FormFocus): void;
   onSubmit(): void;
   onCancel(): void;
-  /** Listas sugeridas por país. */
-  onCatalog(): void;
 }
 
 /**
- * Agregar lista (docs/design/fase-3/03, 04): the URL and the name, in real inputs so the TV's own keyboard
+ * Agregar por URL (docs/design/fase-3/03, 04): the URL and the name, in real inputs so the TV's own keyboard
  * opens. DOM focus follows the model's focus; no layout is read.
  */
 export function AddPlaylist(props: AddProps) {
-  let catalog!: HTMLButtonElement;
   let url!: HTMLInputElement;
   let name!: HTMLInputElement;
   let add!: HTMLButtonElement;
   let cancel!: HTMLButtonElement;
   createEffect(() => {
-    const target = { catalog, url, name, add, cancel }[props.view.focus];
+    const target = { url, name, add, cancel }[props.view.focus];
     if (document.activeElement !== target) target.focus({ preventScroll: true });
   });
   const inField = () => props.view.focus === 'url' || props.view.focus === 'name';
   const okHint = () => (!inField() ? 'Elegir' : props.enterAdvances ? 'Siguiente' : 'Editar');
 
   return (
-    <nav aria-label="Agregar lista" class={styles.panel} classList={{ [styles.interactive as string]: true }}>
+    <nav aria-label="Agregar por URL" class={styles.panel} classList={{ [styles.interactive as string]: true }}>
       <header class={styles.header}>
-        <span>Agregar lista</span>
+        <span>Agregar por URL</span>
       </header>
 
       <div class={styles.body}>
-        <h2 class={styles.title}>Agregar lista</h2>
+        <h2 class={styles.title}>Agregar por URL</h2>
         <div class={styles.form}>
-          <button
-            ref={catalog}
-            type="button"
-            class={styles.catalogLink}
-            data-focused={props.view.focus === 'catalog'}
-            onFocus={() => props.onFocusField('catalog')}
-            onClick={() => props.onCatalog()}
-          >
-            Listas sugeridas por país
-            <span aria-hidden="true">▸</span>
-          </button>
           <label class={styles.label} for="playlist-url">
             URL
           </label>

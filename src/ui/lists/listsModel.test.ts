@@ -11,15 +11,25 @@ describe('Mis Listas', () => {
     expect(model.view().focused).toBe(1);
   });
 
-  it('has one more row than Listas: + Agregar lista, last', () => {
+  it('has two more rows than Listas: Explorar listas first, then Agregar por URL', () => {
     const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: true });
-    expect(model.view().rows).toBe(4);
-    for (let i = 0; i < 5; i++) model.press('Down');
+    expect(model.view().rows).toBe(5);
+    for (let i = 0; i < 3; i++) model.press('Down');
     expect(model.view().focused).toBe(3);
-    expect(model.press('Ok')).toBe('add');
+    expect(model.press('Ok')).toBe('explore');
+    model.press('Down');
+    expect(model.view().focused).toBe(4);
+    expect(model.press('Ok')).toBe('url');
   });
 
-  it('has no Agregar row once the maximum is reached', () => {
+  it('a tap or click on each entry opens it', () => {
+    const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: true });
+    expect(model.pick(3)).toBe('explore');
+    expect(model.pick(4)).toBe('url');
+    expect(model.pick(5)).toBe('none');
+  });
+
+  it('has neither entry once the maximum is reached', () => {
     const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: false });
     expect(model.view().rows).toBe(3);
     for (let i = 0; i < 5; i++) model.press('Down');
@@ -54,7 +64,7 @@ describe('Opciones de una Lista (Actualizar, Eliminar)', () => {
     expect(model.view().options).toEqual({ listId: three[1]!.id, focused: 0, canDelete: true });
   });
 
-  it('▶ on + Agregar lista opens nothing', () => {
+  it('▶ on Explorar listas or Agregar por URL opens nothing', () => {
     const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: true });
     for (let i = 0; i < 3; i++) model.press('Down');
     model.press('Right');
@@ -160,7 +170,7 @@ describe('Mis Listas con puntero', () => {
     expect(model.view().focused).toBe(1);
   });
 
-  it('+ Agregar lista has no options', () => {
+  it('Explorar listas and Agregar por URL have no options', () => {
     const model = start();
     model.openOptions(3);
     expect(model.view().options).toBeNull();

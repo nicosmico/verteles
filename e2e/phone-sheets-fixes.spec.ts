@@ -44,7 +44,7 @@ test.describe('a phone held upright', () => {
 
   async function openAdd(page: Page) {
     await listButton(page).tap();
-    await sheet(page).getByRole('button', { name: 'Agregar lista' }).tap();
+    await sheet(page).getByRole('button', { name: 'Agregar por URL' }).tap();
   }
 
   test('the Agregar lista sheet rises above the on-screen keyboard', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('a phone held upright', () => {
     await expect(page.getByLabel('URL', { exact: true })).toHaveValue('https://lists.test/a.m3u');
 
     await sheet(page).getByRole('button', { name: 'Cancelar' }).tap();
-    await expect(sheet(page).getByRole('button', { name: 'Agregar lista' })).toBeVisible();
+    await expect(sheet(page).getByRole('button', { name: 'Agregar por URL' })).toBeVisible();
     // Nothing typed any more: a tap outside closes it as usual.
     await page.touchscreen.tap(195, 40);
     await expect(sheet(page)).toHaveCount(0);
@@ -120,7 +120,8 @@ test.describe('a 320 px wide phone', () => {
     await expect(sheet(page)).toBeVisible();
     await page.waitForTimeout(400);
     const grip = (await page.getByTestId('sheet-grip').boundingBox())!;
-    expect(grip.height).toBeGreaterThanOrEqual(44);
+    // 44 CSS px drawn through the scaled stage can come out a hair short in floating point (43.99998).
+    expect(grip.height).toBeGreaterThanOrEqual(43.99);
   });
 });
 

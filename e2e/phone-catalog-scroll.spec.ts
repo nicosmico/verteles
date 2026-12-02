@@ -26,8 +26,7 @@ for (const phone of PHONES) {
     async function openCatalog(page: Page) {
       const sheet = page.getByRole('dialog');
       await page.getByRole('button', { name: /^Lista:/i }).tap();
-      await sheet.getByRole('button', { name: 'Agregar lista' }).tap();
-      await sheet.getByRole('button', { name: /Listas sugeridas por país/ }).tap();
+      await sheet.getByRole('button', { name: 'Explorar listas' }).tap();
       const list = sheet.getByRole('listbox', { name: 'Países' });
       await expect(list.getByRole('option').first()).toBeVisible();
       return list;

@@ -1,4 +1,4 @@
-/* Mis Listas and Agregar lista: full-panel views (docs/design/fase-3/02, 03, 04). The frame is the Selector's. */
+/* Mis Listas and Agregar por URL: full-panel views (docs/design/fase-3/02, 03, 04). The frame is the Selector's. */
 .panel {
   composes: panel from '../selector/ChannelSelector.module.css';
 }
@@ -121,8 +121,15 @@
   border-top: 2px solid var(--color-line);
 }
 
-.add {
-  height: 88px;
+.entries {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Explorar listas and Agregar por URL: two dashed entries after the Listas (docs/design/fase-3/explorar). */
+.entry {
+  height: 108px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -130,15 +137,43 @@
   padding: 0 24px;
   border: 2px dashed var(--color-line-strong);
   border-radius: 14px;
-  font-size: 26px;
-  letter-spacing: 4px;
-  text-transform: uppercase;
   color: var(--color-text);
 }
 
-.add[aria-selected='true'] {
+.entry svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+.entryText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.entryTitle {
+  font-family: var(--font-mono);
+  font-size: 26px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.entrySub {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.entry[aria-selected='true'] {
   background: var(--color-accent);
   border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.entry[aria-selected='true'] svg,
+.entry[aria-selected='true'] .entrySub {
   color: var(--color-bg);
 }
 
@@ -166,7 +201,7 @@
 
 .withOptions .rows,
 .withOptions .divider,
-.withOptions .add {
+.withOptions .entries {
   width: 59%;
 }
 
@@ -321,7 +356,7 @@
   color: var(--color-bg);
 }
 
-/* ---- Agregar lista ---- */
+/* ---- Agregar por URL ---- */
 .title {
   margin: 0;
   font-family: var(--font-display);
@@ -487,12 +522,12 @@
 
 [data-input='remote'] .button,
 [data-input='remote'] .row,
-[data-input='remote'] .add {
+[data-input='remote'] .entry {
   cursor: default;
 }
 
 .interactive .row,
-.interactive .add {
+.interactive .entry {
   cursor: pointer;
 }
 
@@ -721,7 +756,7 @@
 
 /* A finger needs 44 CSS px, and a phone on its side draws the 1920 px canvas at about a third. */
 [data-input='touch'] .row,
-[data-input='touch'] .add,
+[data-input='touch'] .entry,
 [data-input='touch'] .menuItem,
 [data-input='touch'] .choice,
 [data-input='touch'] .button {
@@ -752,32 +787,6 @@
 }
 
 /* ---- Listas sugeridas por país ---- */
-/* A button above the URL of Agregar lista that opens the catalog. */
-.catalogLink {
-  height: 72px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-  padding: 0 24px;
-  border: 2px dashed var(--color-line-strong);
-  border-radius: 14px;
-  background: transparent;
-  font-family: var(--font-family);
-  font-size: 24px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  color: var(--color-text);
-}
-
-.catalogLink[data-focused='true'] {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: var(--color-bg);
-}
-
 .catalogRow {
   composes: hiddenRow;
 }

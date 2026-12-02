@@ -16,7 +16,7 @@ const headers = { 'access-control-allow-origin': '*' };
 
 const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
 const mine = (page: Page) => page.getByRole('navigation', { name: 'Mis Listas' });
-const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar lista' });
+const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar por URL' });
 const menu = (page: Page) => page.getByRole('menu');
 const confirm = (page: Page) => page.getByRole('alertdialog', { name: 'Eliminar lista' });
 const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
@@ -41,7 +41,8 @@ async function openMyLists(page: Page) {
 /** Adds the Deportes Lista: it becomes the active one; the Selector is closed afterwards. */
 async function addSports(page: Page) {
   await openMyLists(page);
-  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown'); // Explorar listas
+  await page.keyboard.press('ArrowDown'); // Agregar por URL
   await page.keyboard.press('Enter');
   await expect(form(page)).toBeVisible();
   await page.keyboard.type(SPORTS_URL);

@@ -18,11 +18,11 @@ interface Props {
   onAdd(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
   /** A country was added: its Lista is active. */
   onDone(): void;
-  /** ‹ one step back, to Agregar lista. */
+  /** ‹ one step back, to Mis Listas. */
   onBack(): void;
 }
 
-/** Listas sugeridas por país in the phone's sheet: the countries in a native, virtualized list. */
+/** Explorar listas in the phone's sheet: the countries in a native, virtualized list. */
 export function PhoneCatalog(props: Props) {
   const entries = createMemo(() => buildCatalog({ addedUrls: props.addedUrls, existingNames: props.addedNames, language: navigator.language }));
   const [adding, setAdding] = createSignal<string | null>(null);
@@ -55,7 +55,7 @@ export function PhoneCatalog(props: Props) {
         <button type="button" class={styles.back} aria-label="Volver" onClick={back}>
           <LeftArrow />
         </button>
-        <span>Listas sugeridas</span>
+        <span>Explorar listas</span>
         <span class={styles.headerName}>{entries().length} países</span>
       </header>
       <div class={styles.body}>

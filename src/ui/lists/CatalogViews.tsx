@@ -33,15 +33,15 @@ export function rowTag(entry: CatalogEntry, adding: string | null): string {
 }
 
 /**
- * Listas sugeridas por país: the whole panel, one long virtualized column (about 250 rows) with the country in
+ * Explorar listas: the whole panel, one long virtualized column (about 250 rows) with the country in
  * Spanish and its code.
  */
 export function Catalog(props: Props) {
   return (
-    <nav aria-label="Listas sugeridas por país" class={styles.panel} classList={{ [styles.interactive as string]: !!props.onPick }}>
+    <nav aria-label="Explorar listas" class={styles.panel} classList={{ [styles.interactive as string]: !!props.onPick }}>
       <header class={styles.header}>
         <Show when={props.onBack}>{(back) => <BackButton onBack={back()} />}</Show>
-        <span>Listas sugeridas por país</span>
+        <span>Explorar listas</span>
         <Show when={props.onClose}>{(close) => <CloseButton onClose={close()} />}</Show>
       </header>
       <div class={styles.body}>
