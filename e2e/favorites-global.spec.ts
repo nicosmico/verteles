@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listaOffline, playStreams, serveLista, serveLogos, storedValue } from './support';
+import { listaOffline, playStreams, serveLista, serveLogos, storedLastChannel, storedValue } from './support';
 
 // Favoritos globales (docs/tickets/fase-3/03-favoritos-globales.md): one for every Lista, each with its Lista.
 const SPORTS_URL = 'https://lists.test/deportes.m3u';
@@ -198,6 +198,7 @@ test('a Favorito of another Lista plays at startup before its Lista is loaded', 
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(form(page)).toHaveCount(0);
   await expect(mine(page)).toHaveCount(0);
+  await expect.poll(() => storedLastChannel(page)).toMatchObject({ key: '24 horas [cl]' });
 
   await page.reload();
   await expect(tuned(page)).toHaveText('24 horas');
