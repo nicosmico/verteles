@@ -75,7 +75,7 @@ test('on a phone held upright the Canal no disponible card sits inside the video
   expect(box.y + box.height).toBeLessThanOrEqual(video.y + video.height - 8);
 });
 
-test('a vertical swipe over the video does not change the Channel', async ({ page }) => {
+test('a vertical swipe over the video does not change the Channel', { tag: '@chromium-only' }, async ({ page }) => {
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
 

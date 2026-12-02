@@ -110,7 +110,7 @@ test('★ marks a Favorito, and the Favoritos chip lists it', async ({ page }) =
   await expect(list(page).getByRole('option')).toHaveCount(0);
 });
 
-test('dragging the list scrolls it without tuning', async ({ page }) => {
+test('dragging the list scrolls it without tuning', { tag: '@chromium-only' }, async ({ page }) => {
   await page.goto('/');
   await expect(banner(page)).toContainText('24 horas');
   await expect(list(page).getByRole('option').first()).toContainText('24 horas');

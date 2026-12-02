@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
 
@@ -27,6 +27,15 @@ export default defineConfig({
       name: 'tizen',
       testMatch: /tizen\.spec\.ts$/,
       use: { browserName: 'chromium', userAgent: TIZEN_USER_AGENT },
+    },
+    {
+      // Safari's engine, for the phone flows only: the Safari-only bug of the catalog sheet (a scrolled list drew
+      // one or two rows) never showed up in Chromium. The tests that drive real touch gestures through the
+      // Chrome DevTools Protocol, or model a desktop window, are tagged @chromium-only: WebKit has neither.
+      name: 'iphone',
+      testMatch: /phone[\w-]*\.spec\.ts$/,
+      grepInvert: /@chromium-only/,
+      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}` },
     },
   ],
   webServer: {
