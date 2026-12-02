@@ -143,8 +143,14 @@
   object-fit: contain;
 }
 
-.name {
+.text {
   flex-grow: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -153,6 +159,19 @@
   font-size: 44px;
   font-weight: 900;
   text-transform: uppercase;
+}
+
+/* A Favorito's Lista: small, under the name. */
+.list {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .viewing {

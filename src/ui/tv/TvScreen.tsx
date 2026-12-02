@@ -4,6 +4,7 @@ import {
   createMemo,
   createSignal,
   lazy,
+  untrack,
   onCleanup,
   onMount,
   Show,
@@ -14,7 +15,7 @@ import {
   type TunerState,
 } from "../../domain/playback/tuner";
 import { zapIndex } from "../../domain/playback/zap";
-import { resolveFavorites } from "../../domain/favorites/favorites";
+import { channelRef, isFavorite, resolveFavorites, type Favorite } from "../../domain/favorites/favorites";
 import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
 import type { Channel } from "../../domain/playlist/channel";
 import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
@@ -93,12 +94,12 @@ export interface FirstFrame {
 interface Props {
   /** The Lista importada's Channels; null while it is still loading. */
   channels: Channel[] | null;
-  /** Favoritos as Identidades de canal, in marking order. */
-  favoriteKeys: string[];
-  /** The Lista Zapping walks: Chile, or the Favoritos. */
+  /** The Favoritos of every Lista, in marking order, each with its copy of the Channel. */
+  favorites: Favorite[];
   /** Alcance del Zapping: what CH± and Anterior/Siguiente walk. */
   scope: ZapScope;
-  onToggleFavorite(key: string): void;
+  /** Marks or unmarks a Channel of a Lista (the Lista's id and the Channel). */
+  onToggleFavorite(listId: string, channel: Channel): void;
   onScope(scope: ZapScope): void;
   /** The saved Listas and which is active: Mis Listas shows them. */
   library: Library;
@@ -150,14 +151,35 @@ export function TvScreen(props: Props) {
     onChange: setBannerVisible,
   });
   // Zapping walks the Alcance del Zapping: the whole Lista, a Grupo (Lista numbers) or the Favoritos numbered from 1.
-  const favorites = createMemo(() =>
-    props.channels ? resolveFavorites(props.favoriteKeys, props.channels) : [],
-  );
+  // The Favoritos come from every Lista and play from their copy, so they work before the Lista loads.
+  const listName = (id: string) =>
+    props.library.playlists.find((p) => p.id === id)?.name ?? "";
+  const favorites = createMemo(() => resolveFavorites(props.favorites, listName));
   const zapList = createMemo(() =>
-    props.channels
-      ? scopeChannels(props.scope, props.channels, props.favoriteKeys)
-      : null,
+    props.scope.list === "favorites"
+      ? favorites()
+      : props.channels
+        ? scopeChannels(props.scope, props.channels, favorites())
+        : null,
   );
+  /** Which Lista a Channel is of: a Favorito says so, any other is of the Lista activa. */
+  const listOf = (channel: Channel) => channel.listId ?? props.listId;
+  const refOf = (channel: Channel) => channelRef(listOf(channel), channel.key);
+  const isFavoriteChannel = (channel: Channel) =>
+    isFavorite(props.favorites, listOf(channel), channel.key);
+  // The Channel on screen and its Lista; it changes only when the Channel does, not with its state.
+  const currentChannel = createMemo(
+    () => {
+      const on = state()?.channel;
+      return on ? { key: on.key, listId: listOf(on) } : null;
+    },
+    null,
+    { equals: (a, b) => a?.key === b?.key && a?.listId === b?.listId },
+  );
+  const currentRef = () => {
+    const on = currentChannel();
+    return on ? channelRef(on.listId, on.key) : null;
+  };
   // Position of the current Channel in the Lista activa, once both are known.
   let index = 0;
   let current: Channel | null = null;
@@ -226,29 +248,33 @@ export function TvScreen(props: Props) {
     // version (just its key) waits for the Lista; with none, Channel 1.
     createEffect(() => {
       const { resume } = props;
-      const channels = zapList();
+      const whole = props.channels;
       if (current || tunedByViewer) return;
       if (resume?.channel) return tuneChannel(resume.channel);
-      if (resume === undefined || !channels) return;
+      if (resume === undefined || !whole) return;
       const last = resume
-        ? channels.findIndex((channel) => channel.key === resume.key)
+        ? whole.findIndex((channel) => channel.key === resume.key)
         : -1;
-      tuneAt(last >= 0 ? last : 0);
+      const first = whole[last >= 0 ? last : 0];
+      if (!first) return;
+      tuneChannel(first);
+      untrack(locate);
     });
   });
 
   // When the Lista arrives (or is refreshed), Zapping continues from the Channel on screen.
   // If it is no longer in the Lista, it stays on screen and Zapping starts from its old Número.
-  createEffect(() => {
+  const locate = () => {
     const channels = zapList();
     const on = current;
     if (!channels || !on) return;
-    const found = channels.findIndex((channel) => channel.key === on.key);
+    const found = channels.findIndex((channel) => refOf(channel) === refOf(on));
     index =
       found >= 0
         ? found
         : Math.min(Math.max(on.number - 1, 0), channels.length - 1);
-  });
+  };
+  createEffect(locate);
 
   // Choosing or adding a Lista changes the Lista activa: its Channel 1 plays at once.
   let shownList = props.listId;
@@ -373,6 +399,8 @@ export function TvScreen(props: Props) {
       favorites: favorites(),
       scope: props.scope,
       currentKey: current?.key ?? null,
+      listId: props.listId,
+      currentList: current ? listOf(current) : undefined,
       visibleRows: size.visibleRows,
     });
     setSelectorView(selector.view());
@@ -476,7 +504,7 @@ export function TvScreen(props: Props) {
     tunedByViewer = true;
     props.onScope(action.scope);
     const at =
-      zapList()?.findIndex((channel) => channel.key === action.tune.key) ?? -1;
+      zapList()?.findIndex((channel) => refOf(channel) === refOf(action.tune)) ?? -1;
     if (at >= 0) tuneAt(at);
   };
   const pressInSelector = (key: RemoteKey) => {
@@ -502,9 +530,7 @@ export function TvScreen(props: Props) {
   };
   const pointerActions: PointerActions | null = platform.pointerInput
     ? {
-        get favoriteKeys() {
-          return props.favoriteKeys;
-        },
+        isFavorite: isFavoriteChannel,
         onPickGroup(index) {
           if (selector?.selectGroup(index) === "lists") return openLists();
           if (selector) setSelectorView(selector.view());
@@ -522,7 +548,7 @@ export function TvScreen(props: Props) {
         },
         onScrollRows: (rows) =>
           withSelector((model) => model.scrollTo(model.view().first + rows)),
-        onToggleFavorite: (key) => toggleFavorite(key),
+        onToggleFavorite: (channel) => toggleFavorite(channel),
         onClose: closeSelector,
       }
     : null;
@@ -538,19 +564,19 @@ export function TvScreen(props: Props) {
   const [favoriteNotice, setFavoriteNotice] = createSignal<string | null>(null);
   let hideNotice: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hideNotice));
-  const toggleFavorite = (key: string) => {
+  const toggleFavorite = (channel: Channel) => {
     setFavoriteNotice(
-      props.favoriteKeys.includes(key)
+      isFavoriteChannel(channel)
         ? "Quitado de Favoritos"
         : "★ Agregado a Favoritos",
     );
-    props.onToggleFavorite(key);
+    props.onToggleFavorite(listOf(channel), channel);
     clearTimeout(hideNotice);
     hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
   };
   const toggleFavoriteHere = () => {
-    const key = selector ? selector.focusedChannel()?.key : current?.key;
-    if (key) toggleFavorite(key);
+    const channel = selector ? selector.focusedChannel() : current;
+    if (channel) toggleFavorite(channel);
   };
   // Número de canal: the 0–9 keys jump to that Channel of the whole Lista.
   const [typedNumber, setTypedNumber] = createSignal<string | null>(null);
@@ -681,9 +707,10 @@ export function TvScreen(props: Props) {
             <PhoneChannelList
               channels={channels()}
               favorites={favorites()}
-              favoriteKeys={props.favoriteKeys}
+              isFavorite={isFavoriteChannel}
               scope={props.scope}
-              currentKey={state()?.channel.key ?? null}
+              listId={props.listId}
+              current={currentChannel()}
               onTune={tuneFromList}
               onToggleFavorite={toggleFavorite}
             />
@@ -719,7 +746,8 @@ export function TvScreen(props: Props) {
           <ChannelSelector
             view={view()}
             listName={activePlaylist(props.library).name}
-            currentKey={state()?.channel.key ?? null}
+            listId={props.listId}
+            current={currentRef()}
             rowHeight={rowSize().rowHeight}
             visibleRows={rowSize().visibleRows}
             pointer={pointerActions ?? undefined}

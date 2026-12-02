@@ -12,4 +12,8 @@ export interface Channel {
   country: string | null;
   /** Fuentes: stream URLs, tried in order. */
   sources: string[];
+  /** Set only on a Favorito: the Lista it comes from. A Channel of the Lista activa carries none. */
+  listId?: string;
+  /** Set only on a Favorito: that Lista's name, shown small under the Channel's. */
+  listName?: string;
 }

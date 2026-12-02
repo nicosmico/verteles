@@ -13,7 +13,8 @@ import { watchFrames } from '../diagnostics/watchFrames';
 import { loadPlaylist } from '../playlist/loadPlaylist';
 import { InvalidPlaylistError, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import { type LoadFailure, LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
-import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favorites';
+import { readFavorites, toggleFavorite as toggleFavoriteIn, updateCopies, type Favorite } from '../../domain/favorites/favorites';
+import { CHILE } from '../../domain/playlist/suggested';
 import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
@@ -44,8 +45,10 @@ export function Shell() {
   const [storage, setStorage] = createSignal<Storage | null | undefined>(undefined);
   // The last Channel watched: read first, so Ver TV can tune it while the Lista still loads.
   const [resume, setResume] = createSignal<LastChannel | null | undefined>(undefined);
-  // Favoritos (Identidades de canal, in marking order) and the Alcance del Zapping.
-  const [favoriteKeys, setFavoriteKeys] = createSignal<string[]>([]);
+  // Favoritos: one for every Lista, in marking order, each with its Lista and a copy of its Channel.
+  const [favorites, setFavorites] = createSignal<Favorite[]>([]);
+  const [favoritesRead, setFavoritesRead] = createSignal(false);
+  // The Alcance del Zapping.
   const [scope, setScope] = createSignal<ZapScope>(ALL_CHANNELS);
   // The Listas the viewer saved and which one is active; without any, the Lista de Chile.
   const [library, setLibrary] = createSignal<Library>(initialLibrary());
@@ -61,9 +64,14 @@ export function Shell() {
       );
       setLibrary(readLibrary({ playlists, active }));
       setStorage(opened);
-      void opened.get<unknown>(FAVORITES).then((stored) => {
-        if (Array.isArray(stored)) setFavoriteKeys(stored.filter((key): key is string => typeof key === 'string'));
-      }, noop);
+      // Phase 2 saved only keys, all of the Lista de Chile: they become Favoritos of Chile (readFavorites).
+      void opened.get<unknown>(FAVORITES).then(
+        (stored) => {
+          setFavorites(readFavorites(stored, CHILE.url));
+          setFavoritesRead(true);
+        },
+        noop,
+      );
       void opened.get<unknown>(ZAP_SCOPE).then((stored) => setScope(readZapScope(stored)), noop);
       setLaunches(await recordLaunch(opened).catch(() => null));
     },
@@ -73,11 +81,11 @@ export function Shell() {
       setLaunches(null);
     },
   );
-  const toggleFavorite = (key: string) => {
-    const next = toggleFavoriteKey(favoriteKeys(), key);
-    setFavoriteKeys(next);
+  const saveFavorites = (next: Favorite[]) => {
+    setFavorites(next);
     void storage()?.set(FAVORITES, next).catch(noop);
   };
+  const toggleFavorite = (listId: string, channel: Channel) => saveFavorites(toggleFavoriteIn(favorites(), listId, channel));
   const changeScope = (next: ZapScope) => {
     setScope(next);
     void storage()?.set(ZAP_SCOPE, next).catch(noop);
@@ -198,6 +206,13 @@ export function Shell() {
     });
     return { ok: true };
   };
+  // A Channel of the Lista that is already a Favorito refreshes its copy (and completes one migrated from phase 2).
+  createEffect(() => {
+    const current = lista();
+    if (!favoritesRead() || typeof current !== 'object') return;
+    const next = updateCopies(favorites(), current.id, current.channels);
+    if (next !== favorites()) saveFavorites(next);
+  });
   // Storage first (undefined while opening): the saved copy decides how fast the app can start.
   let started = false;
   createEffect(() => {
@@ -236,7 +251,7 @@ export function Shell() {
     <Switch>
       <Match when={watching()}>
         <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
-          favoriteKeys={favoriteKeys()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
+          favorites={favorites()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
           library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
           onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} />
         <Show when={diagnostics()}>

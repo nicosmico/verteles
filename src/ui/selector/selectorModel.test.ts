@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../domain/playlist/channel';
-import { resolveFavorites } from '../../domain/favorites/favorites';
+import { resolveFavorites as resolve, toggleFavorite, type Favorite } from '../../domain/favorites/favorites';
 import { ALL_CHANNELS, type ZapScope } from '../../domain/playback/zapScope';
 import { createSelectorModel, GROUP_ROWS } from './selectorModel';
 
@@ -23,8 +23,13 @@ const lista = [
   channel(6, 'Mega', 'general'),
 ];
 
+/** The Favoritos of a Lista with these Channel keys, in order, resolved from their copy. */
+const marked = (keys: string[], listId = 'chile'): Favorite[] =>
+  keys.reduce((all, key) => toggleFavorite(all, listId, lista.find((c) => c.key === key)!), [] as Favorite[]);
+const resolveFavorites = (keys: string[]) => resolve(marked(keys), () => 'Chile');
+
 const open = (currentKey: string | null = 'tvn [cl]', favoriteKeys: string[] = [], scope: ZapScope = ALL_CHANNELS) =>
-  createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys, lista), scope, currentKey, visibleRows: 3 });
+  createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys), scope, currentKey, listId: 'chile', visibleRows: 3 });
 const names = (model: ReturnType<typeof open>) => model.view().channels.map((c) => c.name);
 
 describe('Selector de canales', () => {
@@ -235,7 +240,7 @@ describe('Selector de canales', () => {
     const model = open('mega [cl]', ['tvn [cl]', 'mega [cl]'], { list: 'favorites' });
     expect(model.view().focused).toBe(1);
 
-    model.setFavorites(resolveFavorites(['tvn [cl]'], lista));
+    model.setFavorites(resolveFavorites(['tvn [cl]']));
 
     expect(model.view().channels.map((c) => c.name)).toEqual(['TVN']);
     expect(model.view().focused).toBe(0);
@@ -325,7 +330,33 @@ describe('Selector de canales', () => {
       const model = open('24 horas [cl]', keys, { list: 'favorites' });
       model.scrollTo(2);
 
-      model.setFavorites(resolveFavorites(keys.slice(0, 4), lista));
+      model.setFavorites(resolveFavorites(keys.slice(0, 4)));
+
+      expect(model.view().first).toBe(1);
+    });
+  });
+  describe('Favoritos de varias Listas', () => {
+    const mixed = resolve([...marked(['mega [cl]'], 'mia'), ...marked(['mega [cl]', 'tvn [cl]'], 'chile')], (id) => (id === 'mia' ? 'Mi lista' : 'Chile'));
+    const openMixed = (currentList: string) =>
+      createSelectorModel({ channels: lista, favorites: mixed, scope: { list: 'favorites' }, currentKey: 'mega [cl]', currentList, listId: 'chile', visibleRows: 3 });
+
+    it('opens on the Favorito of the Lista being watched when the same Channel is in two', () => {
+      expect(openMixed('mia').view().focused).toBe(0);
+      expect(openMixed('chile').view().focused).toBe(1);
+    });
+
+    it('tunes a Favorito of another Lista with its own Lista name', () => {
+      const action = openMixed('mia').press('Ok');
+
+      expect(action).toEqual({ tune: expect.objectContaining({ key: 'mega [cl]', listId: 'mia', listName: 'Mi lista' }), scope: { list: 'favorites' } });
+    });
+
+    it('reveals the Favorito of the right Lista', () => {
+      const model = openMixed('chile');
+      model.scrollTo(0);
+      model.setVisibleRows(1);
+
+      model.reveal('mega [cl]', 'chile');
 
       expect(model.view().first).toBe(1);
     });
