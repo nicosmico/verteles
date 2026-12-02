@@ -63,4 +63,12 @@ describe('fetchText', () => {
     await expect(fetchText('https://lists.example/a.m3u', { maxBytes: 250 })).rejects.toBeInstanceOf(PlaylistTooLargeError);
     expect(pulled).toBeLessThan(20);
   });
+
+  it('measures bytes, not characters, when the response has no readable body', async () => {
+    const response = new Response('ñ'.repeat(10));
+    Object.defineProperty(response, 'body', { value: null });
+    stubFetch(response);
+
+    await expect(fetchText('https://lists.example/a.m3u', { maxBytes: 15 })).rejects.toBeInstanceOf(PlaylistTooLargeError);
+  });
 });

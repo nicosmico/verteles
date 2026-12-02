@@ -1,8 +1,11 @@
 import type { Channel } from '../../domain/playlist/channel';
 import { importPlaylistInChunks } from '../../domain/playlist/importPlaylist';
-import { MAX_PLAYLIST_BYTES, PlaylistTooLargeError } from '../../domain/playlist/limits';
+import { InvalidPlaylistError, MAX_PLAYLIST_BYTES, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import type { FetchTextOptions, Storage } from '../../platform/types';
 import { yieldThread as yieldToBrowser } from './yieldThread';
+
+/** A Lista that takes longer than this to download is given up on, so a hung connection never waits forever. */
+export const DOWNLOAD_TIMEOUT_MS = 30_000;
 
 export interface LoadedPlaylist {
   channels: Channel[];
@@ -32,6 +35,8 @@ interface Options {
   signal?: AbortSignal;
   /** The largest Lista accepted, in bytes. Defaults to {@link MAX_PLAYLIST_BYTES}. */
   maxBytes?: number;
+  /** The download is cancelled after this long (ms). Defaults to {@link DOWNLOAD_TIMEOUT_MS}. */
+  timeoutMs?: number;
   /** Injected for tests: how parsing gives the thread back, and the clock that times it. */
   yieldThread?: () => Promise<void>;
   now?: () => number;
@@ -50,12 +55,24 @@ export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
   const key = `playlist:${playlist.url}`;
   const download = async () => {
     throwIfAborted(signal);
-    const text = await options.fetchText(playlist.url, { signal, maxBytes });
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    signal?.addEventListener('abort', cancel);
+    const timer = setTimeout(cancel, options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS);
+    let text: string;
+    try {
+      text = await options.fetchText(playlist.url, { signal: controller.signal, maxBytes });
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
+    }
     throwIfAborted(signal);
     if (text.length > maxBytes) throw new PlaylistTooLargeError(maxBytes);
     return text;
   };
   const parse = async (text: string) => {
+    // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
+    if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
     const startedAt = now();
     const channels = await importPlaylistInChunks(text, {
       country: playlist.country,

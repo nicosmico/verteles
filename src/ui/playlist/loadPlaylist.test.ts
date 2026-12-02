@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { InvalidPlaylistError, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import type { SuggestedPlaylist } from '../../domain/playlist/suggested';
-import type { Storage } from '../../platform/types';
+import type { FetchTextOptions, Storage } from '../../platform/types';
 import { loadPlaylist } from './loadPlaylist';
 
 const CHILE: SuggestedPlaylist = { name: 'Chile', url: 'https://lists.example/chile.m3u', country: 'CL' };
@@ -65,5 +66,26 @@ describe('loadPlaylist', () => {
 
     await expect(loadPlaylist({ playlist: CHILE, storage: memoryStorage(), fetchText: offline })).rejects.toThrow('offline');
     await expect(loadPlaylist({ playlist: CHILE, storage: null, fetchText: offline })).rejects.toThrow('offline');
+  });
+
+  it('rejects a download that is not a Lista, instead of showing it as empty', async () => {
+    const html = async () => '<html>Service unavailable</html>';
+
+    await expect(loadPlaylist({ playlist: CHILE, storage: memoryStorage(), fetchText: html })).rejects.toBeInstanceOf(InvalidPlaylistError);
+  });
+
+  it('rejects with PlaylistTooLargeError when the download is over the cap', async () => {
+    const big = async () => m3u('TVN');
+
+    await expect(loadPlaylist({ playlist: CHILE, storage: null, fetchText: big, maxBytes: 10 })).rejects.toBeInstanceOf(PlaylistTooLargeError);
+  });
+
+  it('cancels a download that takes longer than the timeout', async () => {
+    const hung = (_url: string, options?: FetchTextOptions) =>
+      new Promise<string>((_resolve, reject) =>
+        options?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))),
+      );
+
+    await expect(loadPlaylist({ playlist: CHILE, storage: null, fetchText: hung, timeoutMs: 20 })).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

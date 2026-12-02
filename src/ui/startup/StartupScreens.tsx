@@ -30,8 +30,16 @@ export function LoadingScreen() {
   );
 }
 
-/** No network and no saved Lista: nothing to tune until a retry succeeds. */
-export function LoadErrorScreen(props: { onRetry(): void }) {
+export type LoadFailure = 'offline' | 'too-large' | 'invalid';
+
+const FAILURE_MESSAGES: Record<LoadFailure, string> = {
+  offline: 'No hay conexión a internet y todavía no hay una lista guardada. Revisa la red y vuelve a intentarlo.',
+  'too-large': 'La lista es demasiado grande (máx. 10 MB).',
+  invalid: 'El archivo no es una lista M3U.',
+};
+
+/** The Lista could not be loaded and none is saved: nothing to tune until a retry succeeds. */
+export function LoadErrorScreen(props: { reason?: LoadFailure; onRetry(): void }) {
   let retry!: HTMLButtonElement;
   // The only action on screen: focused so OK on the remote (Enter) triggers it.
   onMount(() => retry.focus());
@@ -41,9 +49,7 @@ export function LoadErrorScreen(props: { onRetry(): void }) {
       <Wordmark compact />
       <div class={styles.card}>
         <h1 class={styles.title}>No pudimos cargar los canales</h1>
-        <p class={styles.message}>
-          No hay conexión a internet y todavía no hay una lista guardada. Revisa la red y vuelve a intentarlo.
-        </p>
+        <p class={styles.message}>{FAILURE_MESSAGES[props.reason ?? 'offline']}</p>
         <button ref={retry} type="button" class={styles.retry} onClick={() => props.onRetry()}>
           Reintentar
         </button>
