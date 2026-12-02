@@ -16,8 +16,8 @@ Demo: abrir la app con la Lista de Chile y ver en Diagnóstico el tiempo de pars
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): mismo resultado que el parser actual con las Listas de ejemplo; cede el hilo con un planificador falso al menos una vez cada tanda; filtro por País opcional; descarga cancelada; Lista sobre el tope rechazada.
-- [ ] E2E: la app abre y sintoniza con la Lista de Chile igual que antes.
-- [ ] Diagnóstico muestra el tiempo de parseo y el peor cuadro durante la carga.
-- [ ] Sin lecturas de layout; el parser sigue siendo `domain/` puro, ES2020.
+- [x] Unit (TDD): mismo resultado que el parser actual con las Listas de ejemplo; cede el hilo con un planificador falso al menos una vez cada tanda; filtro por País opcional; descarga cancelada; Lista sobre el tope rechazada.
+- [x] E2E: la app abre y sintoniza con la Lista de Chile igual que antes.
+- [x] Diagnóstico muestra el tiempo de parseo y el peor cuadro durante la carga.
+- [x] Sin lecturas de layout; el parser sigue siendo `domain/` puro, ES2020.
 - [ ] **HITL (se mide en el ticket 09):** una Lista de miles de Canales sin cuadros > 100 ms.

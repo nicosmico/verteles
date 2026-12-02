@@ -6,6 +6,7 @@ import type { KeyPress, Storage } from '../../platform/types';
 import { Diagnostics, type ListaSummary, type OpeningTimes } from '../diagnostics/Diagnostics';
 import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
+import { watchFrames } from '../diagnostics/watchFrames';
 import { loadPlaylist } from '../playlist/loadPlaylist';
 import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
 import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favorites';
@@ -78,12 +79,30 @@ export function Shell() {
   const watching = () => !!channels() || !!resume()?.channel;
   const load = () => {
     setLista('loading');
-    loadPlaylist({ playlist: CHILE, storage: storage() ?? null, fetchText: platform.fetchText }).then(
+    // Diagnóstico shows how long parsing took and the worst frame while the Lista loaded.
+    const frames = watchFrames();
+    let parseMs: number | null = null;
+    loadPlaylist({
+      playlist: CHILE,
+      storage: storage() ?? null,
+      fetchText: platform.fetchText,
+      onParsed: (ms) => (parseMs = ms),
+    }).then(
       (loaded) => {
-        setLista({ channels: loaded.channels, origin: loaded.source });
-        void loaded.refreshed.then((fresh) => fresh && setLista({ channels: fresh, origin: 'refreshed' }));
+        setLista({ channels: loaded.channels, origin: loaded.source, parseMs: loaded.parseMs, worstFrameMs: null });
+        void loaded.refreshed.then((fresh) => {
+          const worstFrameMs = frames.stop();
+          setLista(
+            fresh
+              ? { channels: fresh, origin: 'refreshed', parseMs, worstFrameMs }
+              : { channels: loaded.channels, origin: loaded.source, parseMs: loaded.parseMs, worstFrameMs },
+          );
+        });
       },
-      () => setLista('failed'),
+      () => {
+        frames.stop();
+        setLista('failed');
+      },
     );
   };
   // Storage first (undefined while opening): the saved copy decides how fast the app can start.

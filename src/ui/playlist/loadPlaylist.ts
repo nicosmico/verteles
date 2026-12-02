@@ -1,12 +1,15 @@
 import type { Channel } from '../../domain/playlist/channel';
-import { importPlaylist } from '../../domain/playlist/importPlaylist';
-import type { SuggestedPlaylist } from '../../domain/playlist/suggested';
-import type { Storage } from '../../platform/types';
+import { importPlaylistInChunks } from '../../domain/playlist/importPlaylist';
+import { MAX_PLAYLIST_BYTES, PlaylistTooLargeError } from '../../domain/playlist/limits';
+import type { FetchTextOptions, Storage } from '../../platform/types';
+import { yieldThread as yieldToBrowser } from './yieldThread';
 
 export interface LoadedPlaylist {
   channels: Channel[];
   /** Where the Channels came from: the copy saved on this device, or a fresh download. */
   source: 'saved' | 'network';
+  /** How long parsing these Channels took (ms), downloads excluded. */
+  parseMs: number;
   /**
    * The background refresh of a saved copy: the new Channels when the Lista
    * changed, null when it did not or the download failed.
@@ -20,36 +23,75 @@ interface SavedPlaylist {
 }
 
 interface Options {
-  playlist: SuggestedPlaylist;
+  /** The Lista to load: its URL and, for Listas whose names carry the [CC] tag, the País to keep. */
+  playlist: { url: string; country?: string };
   /** Null when the platform cannot persist. */
   storage: Storage | null;
-  fetchText(url: string): Promise<string>;
+  fetchText(url: string, options?: FetchTextOptions): Promise<string>;
+  /** Cancels the download (and the parsing at its next chunk). */
+  signal?: AbortSignal;
+  /** The largest Lista accepted, in bytes. Defaults to {@link MAX_PLAYLIST_BYTES}. */
+  maxBytes?: number;
+  /** Injected for tests: how parsing gives the thread back, and the clock that times it. */
+  yieldThread?: () => Promise<void>;
+  now?: () => number;
+  /** Called with the duration (ms) of every parse, the background refresh's included. */
+  onParsed?: (ms: number) => void;
 }
 
 /**
- * Loads a Lista sugerida, saved-copy first: with a copy on the device the
- * Channels are available at once and the download only refreshes it; without
- * one, the download is awaited (and rejects when there is no network).
+ * Loads a Lista, saved-copy first: with a copy on the device the Channels are
+ * available at once and the download only refreshes it; without one, the
+ * download is awaited (and rejects when there is no network). Parsing is done
+ * in chunks, so a Lista of thousands of Channels does not freeze the TV.
  */
-export async function loadPlaylist({ playlist, storage, fetchText }: Options): Promise<LoadedPlaylist> {
+export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
+  const { playlist, storage, signal, maxBytes = MAX_PLAYLIST_BYTES, now = () => performance.now(), onParsed } = options;
   const key = `playlist:${playlist.url}`;
-  const toChannels = (text: string) => importPlaylist(text, { country: playlist.country });
+  const download = async () => {
+    throwIfAborted(signal);
+    const text = await options.fetchText(playlist.url, { signal, maxBytes });
+    throwIfAborted(signal);
+    if (text.length > maxBytes) throw new PlaylistTooLargeError(maxBytes);
+    return text;
+  };
+  const parse = async (text: string) => {
+    const startedAt = now();
+    const channels = await importPlaylistInChunks(text, {
+      country: playlist.country,
+      yieldThread: options.yieldThread ?? yieldToBrowser,
+      signal,
+    });
+    const parseMs = now() - startedAt;
+    onParsed?.(parseMs);
+    return { channels, parseMs };
+  };
   const save = (text: string) => storage?.set(key, { text, savedAt: Date.now() } satisfies SavedPlaylist).catch(() => {});
 
   const saved = await storage?.get<SavedPlaylist>(key).catch(() => undefined);
   if (saved) {
-    const refreshed = fetchText(playlist.url).then(
-      async (text) => {
+    // Any failure (offline, too large, cancelled, not parseable) keeps the saved copy.
+    const refreshed = download()
+      .then(async (text) => {
         if (text === saved.text) return null;
+        const { channels } = await parse(text);
         await save(text);
-        return toChannels(text);
-      },
-      () => null,
-    );
-    return { channels: toChannels(saved.text), source: 'saved', refreshed };
+        return channels;
+      })
+      .catch(() => null);
+    const { channels, parseMs } = await parse(saved.text);
+    return { channels, source: 'saved', parseMs, refreshed };
   }
 
-  const text = await fetchText(playlist.url);
+  const text = await download();
+  const { channels, parseMs } = await parse(text);
   await save(text);
-  return { channels: toChannels(text), source: 'network', refreshed: Promise.resolve(null) };
+  return { channels, source: 'network', parseMs, refreshed: Promise.resolve(null) };
+}
+
+function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (!signal?.aborted) return;
+  const error = new Error('Download cancelled');
+  error.name = 'AbortError';
+  throw error;
 }
