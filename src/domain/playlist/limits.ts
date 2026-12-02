@@ -8,3 +8,11 @@ export class PlaylistTooLargeError extends Error {
     this.name = 'PlaylistTooLargeError';
   }
 }
+
+/** The downloaded text is not an M3U Lista: it has no entries at all. */
+export class InvalidPlaylistError extends Error {
+  constructor() {
+    super('Not an M3U playlist');
+    this.name = 'InvalidPlaylistError';
+  }
+}

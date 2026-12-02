@@ -8,7 +8,8 @@ import { recordLaunch } from '../diagnostics/launches';
 import { measureStartup } from '../diagnostics/startup';
 import { watchFrames } from '../diagnostics/watchFrames';
 import { loadPlaylist } from '../playlist/loadPlaylist';
-import { LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
+import { InvalidPlaylistError, PlaylistTooLargeError } from '../../domain/playlist/limits';
+import { type LoadFailure, LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
 import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favorites';
 import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
@@ -17,6 +18,8 @@ import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
 const ZAP_SAMPLES = 10;
+/** The most a Lista load is metered for (ms): a hung download must not keep a frame loop running on the TV. */
+const METER_CAP_MS = 10_000;
 const FAVORITES = 'favorites';
 // Kept under the old name: older versions saved just 'chile' or 'favorites' here, and readZapScope reads both.
 const ZAP_SCOPE = 'activeList';
@@ -71,6 +74,7 @@ export function Shell() {
 
   // The Lista de Chile: the saved copy at once when there is one, refreshed in the background.
   const [lista, setLista] = createSignal<'loading' | 'failed' | ListaSummary>('loading');
+  const [failure, setFailure] = createSignal<LoadFailure>('offline');
   const channels = (): Channel[] | null => {
     const current = lista();
     return typeof current === 'object' ? current.channels : null;
@@ -79,19 +83,35 @@ export function Shell() {
   const watching = () => !!channels() || !!resume()?.channel;
   const load = () => {
     setLista('loading');
-    // Diagnóstico shows how long parsing took and the worst frame while the Lista loaded.
+    // Diagnóstico shows how long parsing took and the worst frame while the Lista loaded. The meter
+    // stops when parsing ends, and at a hard cap so a hung download never leaves it running on the TV.
     const frames = watchFrames();
+    let worstFrameMs: number | null = null;
+    let metering = true;
+    const stopMeter = () => {
+      if (!metering) return;
+      metering = false;
+      clearTimeout(cap);
+      worstFrameMs = frames.stop();
+    };
+    const cap = setTimeout(stopMeter, METER_CAP_MS);
     let parseMs: number | null = null;
+    let parses = 0;
     loadPlaylist({
       playlist: CHILE,
       storage: storage() ?? null,
       fetchText: platform.fetchText,
-      onParsed: (ms) => (parseMs = ms),
+      onParsed: (ms) => {
+        parseMs = ms;
+        // A second parse is the background refresh's; with a saved copy it is the last one.
+        if (++parses > 1) stopMeter();
+      },
     }).then(
       (loaded) => {
-        setLista({ channels: loaded.channels, origin: loaded.source, parseMs: loaded.parseMs, worstFrameMs: null });
+        if (loaded.source === 'network') stopMeter();
+        setLista({ channels: loaded.channels, origin: loaded.source, parseMs: loaded.parseMs, worstFrameMs });
         void loaded.refreshed.then((fresh) => {
-          const worstFrameMs = frames.stop();
+          stopMeter();
           setLista(
             fresh
               ? { channels: fresh, origin: 'refreshed', parseMs, worstFrameMs }
@@ -99,8 +119,11 @@ export function Shell() {
           );
         });
       },
-      () => {
-        frames.stop();
+      (error: unknown) => {
+        stopMeter();
+        setFailure(
+          error instanceof PlaylistTooLargeError ? 'too-large' : error instanceof InvalidPlaylistError ? 'invalid' : 'offline',
+        );
         setLista('failed');
       },
     );
@@ -161,7 +184,7 @@ export function Shell() {
         <LoadingScreen />
       </Match>
       <Match when={lista() === 'failed'}>
-        <LoadErrorScreen onRetry={load} />
+        <LoadErrorScreen reason={failure()} onRetry={load} />
       </Match>
     </Switch>
   );

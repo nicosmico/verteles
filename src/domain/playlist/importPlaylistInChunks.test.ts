@@ -72,4 +72,11 @@ describe('importPlaylistInChunks', () => {
       importPlaylistInChunks(generatePlaylist(1_000), { chunkSize: 200, yieldThread, signal: controller.signal }),
     ).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it('rejects at once when the signal was already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(importPlaylistInChunks(generatePlaylist(10), { signal: controller.signal })).rejects.toMatchObject({ name: 'AbortError' });
+  });
 });

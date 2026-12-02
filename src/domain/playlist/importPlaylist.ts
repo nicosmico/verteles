@@ -43,6 +43,7 @@ export function importPlaylist(text: string, options: ImportOptions = {}): Chann
  */
 export async function importPlaylistInChunks(text: string, options: ChunkedImportOptions = {}): Promise<Channel[]> {
   const { chunkSize = CHUNK_SIZE, yieldThread = yieldToTimer, signal } = options;
+  if (signal?.aborted) throw abortError();
   const importer = createImporter(options);
   let inChunk = 0;
   for (const entry of parseEntries(text)) {
@@ -96,7 +97,7 @@ function createImporter(options: ImportOptions) {
 function channelKey(name: string, country: string | null): string {
   const normalized = name
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/\s+/g, ' ');
   return country ? `${normalized} [${country.toLowerCase()}]` : normalized;

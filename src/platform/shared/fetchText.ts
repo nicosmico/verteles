@@ -41,6 +41,6 @@ export async function fetchText(url: string, { signal, maxBytes }: FetchTextOpti
 }
 
 function capped(text: string, maxBytes: number): string {
-  if (text.length > maxBytes) throw new PlaylistTooLargeError(maxBytes);
+  if (new TextEncoder().encode(text).length > maxBytes) throw new PlaylistTooLargeError(maxBytes);
   return text;
 }
