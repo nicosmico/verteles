@@ -39,6 +39,10 @@ export interface TunerOptions {
   onChange(state: TunerState): void;
 }
 
+/** A Channel may break after playing this many times within the window; one more ends as Canal no disponible. */
+const MAX_RECOVERIES = 3;
+const RECOVERY_WINDOW_MS = 60_000;
+
 /**
  * Tunes a Channel by trying its Sources in order until one plays (ADR-0009).
  * A Source that errors or shows no frame within `sourceTimeoutMs` is skipped;
@@ -54,6 +58,9 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
       const current = ++attempt;
       cancelPending();
       const startedAt = clock.now();
+      // When playback broke after playing, within the last RECOVERY_WINDOW_MS: a Source that plays and breaks over and
+      // over ends as Canal no disponible instead of looping. A new tune (also Reintentar) starts with none.
+      let recoveries: number[] = [];
 
       // `recovering`: playback broke after it was playing, so while the Sources are tried again the Banner says Sin señal.
       const tryFrom = (sourceIndex: number, recovering: boolean) => {
@@ -100,6 +107,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             if (buffering) return;
             cancelStall();
             cancelStall = clock.setTimer(() => {
+              if (current !== attempt || phase !== 'playing') return;
               buffering = true;
               onChange({ channel, status: 'buffering', sourceIndex, firstFrameMs: null });
             }, stallDelayMs);
@@ -110,6 +118,10 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: null });
           } else {
             finish();
+            const at = clock.now();
+            recoveries = recoveries.filter((time) => at - time < RECOVERY_WINDOW_MS);
+            if (recoveries.length >= MAX_RECOVERIES) return tryFrom(channel.sources.length, true);
+            recoveries.push(at);
             tryFrom(0, true);
           }
         }, channel.name);

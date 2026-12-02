@@ -180,6 +180,54 @@ describe('tuner', () => {
       expect(player.loads).toHaveLength(3);
     });
 
+    describe('a Source that plays and breaks again and again', () => {
+      /** Plays the Channel, then breaks it; the first Source answers each time. */
+      const flap = (world: ReturnType<typeof tuned>) => {
+        world.player.last.emit('error'); // Broke: Sin señal, a again.
+        world.player.last.emit('playing');
+      };
+
+      it('gives up after 3 recoveries within a minute: Canal no disponible', () => {
+        const world = tuned();
+        flap(world);
+        world.clock.advance(10_000);
+        flap(world);
+        world.clock.advance(10_000);
+        flap(world);
+        world.clock.advance(10_000);
+        const loads = world.player.loads.length;
+
+        world.player.last.emit('error');
+
+        expect(world.current()).toMatchObject({ status: 'unavailable' });
+        expect(world.player.loads).toHaveLength(loads);
+      });
+
+      it('forgets recoveries once the Channel has played steadily for a minute', () => {
+        const world = tuned();
+        for (let i = 0; i < 5; i++) {
+          flap(world);
+          world.clock.advance(60_000);
+        }
+        world.player.last.emit('error');
+        expect(world.current()).toMatchObject({ status: 'lost' });
+      });
+
+      it('starts counting again on a new tune, which is also what Reintentar does', () => {
+        const world = tuned();
+        flap(world);
+        flap(world);
+        flap(world);
+        world.player.last.emit('error');
+        expect(world.current()).toMatchObject({ status: 'unavailable' });
+
+        world.tuner.tune(channel('Mega', 'https://a/mega.m3u8'));
+        world.player.last.emit('playing');
+        world.player.last.emit('error');
+        expect(world.current()).toMatchObject({ status: 'lost' });
+      });
+    });
+
     it('does not show Cargando after the signal was lost or the Channel changed', () => {
       const { player, clock, tuner, current } = tuned();
       const first = player.last;

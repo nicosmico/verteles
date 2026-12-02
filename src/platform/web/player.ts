@@ -1,7 +1,7 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent } from '../../domain/playback/tuner';
 import type { Player } from '../types';
-import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_SYNC_DISTANCE_SEC, watchLiveEdge } from './liveEdge';
+import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_MAX_BEHIND_LIVE_SEC, watchLiveEdge } from './liveEdge';
 import { watchForStrayPause } from './liveResume';
 import { setNowPlaying } from './nowPlaying';
 import { createVideoPresentation } from './videoPresentation';
@@ -49,9 +49,16 @@ export function createWebPlayer(container: HTMLElement): Player {
       void video.play().catch(() => {});
     });
 
+  // With hls.js, live is where it says (nowhere for a VOD or before the level loads: then there is nothing to jump to).
+  const hlsLiveInfo = () =>
+    hls && { liveSyncPosition: hls.liveSyncPosition, isLive: hls.levels[hls.currentLevel]?.details?.live === true };
   const goLive = () => {
-    if (hls?.liveSyncPosition != null) video.currentTime = hls.liveSyncPosition;
-    else if (video.seekable.length > 0) video.currentTime = video.seekable.end(video.seekable.length - 1);
+    const info = hlsLiveInfo();
+    if (info) {
+      if (info.isLive && info.liveSyncPosition != null) video.currentTime = info.liveSyncPosition;
+    } else if (!Number.isFinite(video.duration) && video.seekable.length > 0) {
+      video.currentTime = video.seekable.end(video.seekable.length - 1);
+    }
   };
 
   // The browser may pause the video on its own (background, leaving native full screen, closing the PiP window).
@@ -64,9 +71,9 @@ export function createWebPlayer(container: HTMLElement): Player {
   });
 
   // The app stays live by itself: a video more than ~10 s past its normal live position jumps to the live edge.
-  // hls.js reports that position (`liveSyncPosition`); native HLS only knows the end of what can be sought, and
-  // its own sync distance sits inside that.
-  const stopWatchingLiveEdge = watchLiveEdge({
+  // hls.js reports that position (`liveSyncPosition`); native HLS only knows the end of what can be sought, so it
+  // gets a wider margin. The checks run only while a Channel is loaded.
+  const liveEdgeWatcher = watchLiveEdge({
     clock: {
       setTimer(run, ms) {
         const id = setTimeout(run, ms);
@@ -74,8 +81,8 @@ export function createWebPlayer(container: HTMLElement): Player {
       },
     },
     intervalMs: 5000,
-    maxBehindSec: playsHlsNatively ? NATIVE_SYNC_DISTANCE_SEC + MAX_BEHIND_LIVE_SEC : MAX_BEHIND_LIVE_SEC,
-    behindSec: () => behindLive(video, hls?.liveSyncPosition ?? null),
+    maxBehindSec: playsHlsNatively ? NATIVE_MAX_BEHIND_LIVE_SEC : MAX_BEHIND_LIVE_SEC,
+    behindSec: () => behindLive(video, hlsLiveInfo()),
     isActive: () => onEvent !== null && !video.paused,
     goLive,
   });
@@ -101,6 +108,7 @@ export function createWebPlayer(container: HTMLElement): Player {
   };
 
   const stop = () => {
+    liveEdgeWatcher.stop();
     onEvent = null;
     hls?.stopLoad();
     video.pause();
@@ -111,6 +119,7 @@ export function createWebPlayer(container: HTMLElement): Player {
     presentation,
     load(url, handler, channelName) {
       onEvent = handler;
+      liveEdgeWatcher.start();
       setNowPlaying(channelName);
       if (playsHlsNatively) {
         video.src = url;
@@ -140,7 +149,6 @@ export function createWebPlayer(container: HTMLElement): Player {
     destroy() {
       stop();
       stopWatchingPauses();
-      stopWatchingLiveEdge();
       blockedListeners.clear();
       presentation.destroy();
       hls?.destroy();
