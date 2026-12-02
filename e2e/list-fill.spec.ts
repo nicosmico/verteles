@@ -14,8 +14,7 @@ const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector 
 const channels = (page: Page) => selector(page).getByRole('listbox', { name: 'Canales' });
 const groups = (page: Page) => selector(page).getByRole('listbox', { name: 'Grupos' });
 const mine = (page: Page) => page.getByRole('navigation', { name: 'Mis Listas' });
-const form = (page: Page) => page.getByRole('navigation', { name: 'Agregar lista' });
-const catalog = (page: Page) => page.getByRole('navigation', { name: 'Listas sugeridas por país' });
+const catalog = (page: Page) => page.getByRole('navigation', { name: 'Explorar listas' });
 const settings = (page: Page) => page.getByRole('navigation', { name: 'Ajustes' });
 const tuned = (page: Page) => page.getByRole('region', { name: 'Canal actual' }).getByRole('heading', { level: 1 });
 
@@ -60,7 +59,7 @@ test.describe('on the TV (keys)', () => {
     await expectListFills(page, list, { mode: 'keys', count: hidden.length, lastItem: named(hidden.at(-1)!.name) });
   });
 
-  test('Listas sugeridas por país: the catalog fills the view from the first country to the last', async ({ page }) => {
+  test('Explorar listas: the catalog fills the view from the first country to the last', async ({ page }) => {
     await start(page);
     await page.keyboard.press('Enter');
     await page.keyboard.press('ArrowLeft');
@@ -68,10 +67,7 @@ test.describe('on the TV (keys)', () => {
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Enter');
     await expect(mine(page)).toBeVisible();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
-    await expect(form(page)).toBeVisible();
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowDown'); // Explorar listas
     await page.keyboard.press('Enter');
     await expect(catalog(page)).toBeVisible();
     await expectListFills(page, catalog(page).getByRole('listbox', { name: 'Países' }), {
@@ -113,12 +109,11 @@ test.describe('on a desktop with a mouse', () => {
     await expectListFills(page, list, { mode: 'wheel', count: hidden.length, lastItem: named(hidden.at(-1)!.name) });
   });
 
-  test('Listas sugeridas por país: the wheel scrolls the catalog and it fills the view', async ({ page }) => {
+  test('Explorar listas: the wheel scrolls the catalog and it fills the view', async ({ page }) => {
     await start(page);
     await openSelector(page);
     await groups(page).getByRole('option', { name: 'Listas', exact: true }).click();
-    await mine(page).getByRole('option', { name: /Agregar lista/ }).click();
-    await form(page).getByRole('button', { name: /Listas sugeridas por país/ }).click();
+    await mine(page).getByRole('option', { name: /Explorar listas/ }).click();
     await expect(catalog(page)).toBeVisible();
     await expectListFills(page, catalog(page).getByRole('listbox', { name: 'Países' }), {
       mode: 'wheel',

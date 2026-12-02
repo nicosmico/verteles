@@ -100,4 +100,13 @@ describe('Ajustes', () => {
       expect(model.pickHidden(2)).toEqual({ unhide: many(3)[2] });
     });
   });
+
+  it('the wheel scrolls the hidden Channels without going past either end', () => {
+    const model = createSettingsModel({ hidden: many(40), visibleRows: 5 });
+    model.press('Ok'); // Canales ocultos
+    model.scrollBy(100);
+    expect(model.view().first).toBe(35);
+    model.scrollBy(-100);
+    expect(model.view().first).toBe(0);
+  });
 });

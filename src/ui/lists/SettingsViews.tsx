@@ -33,6 +33,7 @@ interface Props {
   onHoverEntry?(index: number): void;
   onPickHidden?(index: number): void;
   onHoverHidden?(index: number): void;
+  onWheelHidden?(rows: number): void;
   /** ‹ one step back, ✕ closes everything. */
   onBack?(): void;
   onClose?(): void;
@@ -131,6 +132,7 @@ export function Settings(props: Props) {
                 visibleRows={props.visibleRows}
                 onRowTap={props.onPickHidden}
                 onRowHover={props.onHoverHidden}
+                onWheelRows={props.onWheelHidden}
                 renderRow={(channel: Channel) => (
                   <div class={styles.hiddenRow}>
                     <span class={styles.hiddenNumber}>{String(channel.number).padStart(3, '0')}</span>
