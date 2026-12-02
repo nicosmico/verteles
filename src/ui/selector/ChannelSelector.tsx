@@ -84,6 +84,8 @@ export function ChannelSelector(props: Props) {
 
       <div class={styles.columns}>
         <div role="listbox" aria-label="Grupos" class={styles.groups}>
+          {/* Favoritos, Todos and the Grupos scroll on a finger's screen; Listas and Ajustes stay pinned below them. */}
+          <div role="presentation" class={styles.groupsScroll}>
           {/* Favoritos is the viewer's, shared by every Lista: a divider and the Lista activa's name set the rest apart. */}
           <GroupRow view={props.view} index={0} pointer={props.pointer} />
           <div role="presentation" class={styles.divider} />
@@ -101,6 +103,7 @@ export function ChannelSelector(props: Props) {
                 {(_, at) => <GroupRow view={props.view} index={at() + 1} pointer={props.pointer} />}
               </For>
             </div>
+          </div>
           </div>
           <div role="presentation" class={styles.bottomDivider} />
           <div
@@ -244,7 +247,7 @@ function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowH
   // opens in the middle of the column, over a backdrop that a click on closes.
   return (
     <div class={styles.menuArea} classList={{ [styles.menuModal as string]: !!props.pointer }} style={props.pointer ? undefined : { height: `${props.rows * props.rowHeight}px` }}>
-      <Show when={props.pointer}>{(pointer) => <div class={styles.menuBackdrop} data-testid="menu-backdrop" onClick={() => !consumeHeld() && pointer().onCloseOptions()} />}</Show>
+      <Show when={__POINTER_UI__ && props.pointer}>{(pointer) => <div class={styles.menuBackdrop} data-testid="menu-backdrop" onClick={() => !consumeHeld() && pointer().onCloseOptions()} />}</Show>
       <div
         role="menu"
         aria-label="Opciones del canal"
@@ -270,7 +273,7 @@ function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowH
 function Row(props: { channel: Channel; index: number; watching: boolean; pointer?: PointerActions }) {
   const logo = createChannelLogo(() => props.channel.logo);
   // A finger that stays on the row opens its options (touch); the mouse has ⋯ and the right click. Not on a TV.
-  const hold = props.pointer ? createRowHold(() => props.pointer?.onOpenOptions(props.index)) : null;
+  const hold = __POINTER_UI__ && props.pointer ? createRowHold(() => props.pointer?.onOpenOptions(props.index)) : null;
   return (
     <div
       class={styles.row}

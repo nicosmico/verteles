@@ -73,6 +73,14 @@
   white-space: nowrap;
 }
 
+/* Favoritos, Todos and the Grupos: what scrolls on a finger's screen, above the pinned Listas and Ajustes. */
+.groupsScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 /* Todos and the Grupos: eleven rows (GROUP_ROWS), the rest scroll under them. */
 .window {
   height: 616px;
@@ -449,13 +457,26 @@
 }
 
 /* Twelve Grupos of a finger's height do not fit: they scroll. */
-[data-input='touch'] .groups {
+[data-input='touch'] .groupsScroll {
   overflow-y: auto;
+  overscroll-behavior: contain;
   touch-action: pan-y;
   scrollbar-width: none;
 }
 
-[data-input='touch'] .groups::-webkit-scrollbar {
+/* Squeezed rows would clip the Lista's name: they keep their height and the column scrolls. */
+[data-input='touch'] .groupsScroll > * {
+  flex-shrink: 0;
+}
+
+/* A long press opens Opciones del canal: no text selection, magnifier or callout under the finger (iOS). */
+[data-input='touch'] .row {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[data-input='touch'] .groupsScroll::-webkit-scrollbar {
   display: none;
 }
 

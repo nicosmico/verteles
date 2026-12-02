@@ -39,6 +39,9 @@ interface Props {
   onChooseOption(option: ChannelOption, channel: Channel): void;
 }
 
+/** Whether Agregar lista holds something typed: a tap outside or Esc must not throw it away. */
+let typing = false;
+
 /** Resolves once the history entry of a sheet that just closed is gone: the next sheet pushes its own after that. */
 let settling: Promise<void> = Promise.resolve();
 
@@ -83,12 +86,40 @@ export default function PhoneSheets(props: Props) {
 /** The panel, its backdrop and the ways out: the grip is dragged down, the backdrop tapped, the browser's Back pressed. */
 function Sheet(props: ParentProps<{ label: string; onClose(): void }>) {
   const [drag, setDrag] = createSignal<number | null>(null);
+  const [keyboard, setKeyboard] = createSignal(0);
   let start: { id: number; y: number } | null = null;
 
   // Opened by a long press, the sheet appears under a finger that is still down: its lift is not a tap outside.
+  // With something typed in a form a tap outside keeps the sheet too.
   const onBackdrop = () => {
-    if (!consumeHeld()) props.onClose();
+    if (!consumeHeld() && !typing) props.onClose();
   };
+
+  // The on-screen keyboard covers the bottom of the window without resizing it (iOS, and Android by default): what
+  // the visual viewport lacks at the bottom is lifted off the sheet so the fields and buttons stay above it.
+  onMount(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const update = () => setKeyboard(Math.max(0, Math.round(window.innerHeight - viewport.height * viewport.scale - viewport.offsetTop)));
+    update();
+    viewport.addEventListener('resize', update);
+    viewport.addEventListener('scroll', update);
+    onCleanup(() => {
+      viewport.removeEventListener('resize', update);
+      viewport.removeEventListener('scroll', update);
+    });
+  });
+
+  // Turning the phone redraws everything at another size: the sheet closes rather than stay half out of place.
+  onMount(() => {
+    const portrait = () => window.innerHeight > window.innerWidth;
+    const was = portrait();
+    const onResize = () => {
+      if (portrait() !== was) props.onClose();
+    };
+    window.addEventListener('resize', onResize);
+    onCleanup(() => window.removeEventListener('resize', onResize));
+  });
 
   // The browser's Back (or the gesture) closes the sheet instead of leaving the page. The sheet adds a history entry
   // when it opens; if it closes some other way it takes that entry back, and a sheet opened meanwhile waits for it.
@@ -136,7 +167,7 @@ function Sheet(props: ParentProps<{ label: string; onClose(): void }>) {
   };
 
   return (
-    <div class={styles.root}>
+    <div class={styles.root} style={{ '--css-px': `${scale()}px`, ...(keyboard() > 0 ? { '--keyboard': `${keyboard() * scale()}px`, '--sheet-max': '100%' } : {}) }}>
       <div class={styles.backdrop} data-testid="sheet-backdrop" onClick={onBackdrop} />
       <div
         role="dialog"
@@ -446,7 +477,7 @@ function SettingRow(props: { title: string; sub: string; value: JSX.Element; onP
   );
 }
 
-const HIDDEN_ROW = 96;
+const HIDDEN_ROW = 100;
 const HIDDEN_ROWS = 7;
 
 function HiddenChannels(props: { channels: Channel[]; onShow(channel: Channel): void }) {
@@ -495,8 +526,19 @@ function AddList(props: { onBack(): void; onAdd(url: string, name: string, signa
   let url!: HTMLInputElement;
   let name!: HTMLInputElement;
   let adding: AbortController | null = null;
-  onMount(() => url.focus({ preventScroll: true }));
-  onCleanup(() => adding?.abort());
+  onMount(() => url.focus());
+  // With text in the fields, a tap outside or Esc keeps the sheet (Cancelar still closes it). Esc is caught before
+  // the keys of the screen see it.
+  const keepTyped = (event: KeyboardEvent) => {
+    if (typing && event.key === 'Escape') event.stopImmediatePropagation();
+  };
+  window.addEventListener('keydown', keepTyped, true);
+  onCleanup(() => {
+    adding?.abort();
+    typing = false;
+    window.removeEventListener('keydown', keepTyped, true);
+  });
+  createEffect(() => (typing = view().url.trim() !== '' || view().name.trim() !== ''));
 
   const submit = async () => {
     if (view().busy) return;
@@ -526,7 +568,7 @@ function AddList(props: { onBack(): void; onAdd(url: string, name: string, signa
 
   createEffect(() => {
     // A failed download puts the cursor back on the URL, where the fix is.
-    if (view().error) url.focus({ preventScroll: true });
+    if (view().error) url.focus();
   });
 
   return (
@@ -558,7 +600,7 @@ function AddList(props: { onBack(): void; onAdd(url: string, name: string, signa
             form.setUrl(event.currentTarget.value);
             refresh();
           }}
-          onKeyDown={onEnter(() => name.focus({ preventScroll: true }))}
+          onKeyDown={onEnter(() => name.focus())}
         />
         <label class={styles.label} for="sheet-name">
           Nombre <span class={styles.labelNote}>· tomado de la URL, puedes editarlo</span>
