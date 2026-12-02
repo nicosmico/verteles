@@ -584,9 +584,11 @@ export function TvScreen(props: Props) {
     for (const [done, list] of lists.entries()) {
       const result = await props.onRefreshList(list.id);
       if (result.status === "updated" && list.id === props.listId && selector) buildSelector();
+      // A cancelled refresh has nothing to report.
+      const notice = refreshNotice(result);
       setRefreshAll((state) => ({
         running: { done: done + 1, total: lists.length },
-        results: [...state.results, { name: list.name, notice: refreshNotice(result) }],
+        results: notice ? [...state.results, { name: list.name, notice }] : state.results,
       }));
     }
     setRefreshAll((state) => ({ ...state, running: null }));
