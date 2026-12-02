@@ -152,7 +152,7 @@ export function Settings(props: Props) {
       </Show>
 
       <footer class={styles.footer}>
-        <Show when={screen() !== 'about'}>
+        <Show when={screen() === 'menu' || (screen() === 'hidden' && props.view.hidden.length > 0)}>
           <Hint keys={<UpDownArrows />}>Recorrer</Hint>
           <Hint keys="OK">{screen() === 'hidden' ? 'Mostrar' : 'Abrir'}</Hint>
         </Show>

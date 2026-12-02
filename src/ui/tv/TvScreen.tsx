@@ -473,6 +473,7 @@ export function TvScreen(props: Props) {
   const canAddList = () => props.library.playlists.length < MAX_PLAYLISTS;
 
   const openLists = (focusId?: string) => {
+    clearNotice();
     listsModel = createListsModel({
       playlists: props.library.playlists,
       activeId: props.library.activeId,
@@ -513,8 +514,7 @@ export function TvScreen(props: Props) {
       // Closed meanwhile: the Lista was still updated, there is just nobody to tell.
       if (working() !== job) return;
       setWorking(null);
-      // The Lista on screen changed: the Selector is rebuilt on its new Channels (the Channel on screen stays).
-      if (result.status === "updated" && id === props.listId && selector) buildSelector();
+      // The Lista on screen changed: the effect on `shown` gives the Selector its new Channels, keeping the focus.
       const notice = refreshNotice(result);
       if (notice) setListsNotice(notice);
     });
@@ -569,6 +569,7 @@ export function TvScreen(props: Props) {
   const [refreshAll, setRefreshAll] = createSignal<RefreshAll>({ running: null, results: [] });
   const hiddenNow = () => (props.channels ? hiddenChannels(props.channels, props.hidden) : []);
   const openSettings = () => {
+    clearNotice();
     settingsModel = createSettingsModel({ hidden: hiddenNow(), visibleRows: rowSize().visibleRows });
     // What the last Actualizar said is old news; one still running keeps showing its progress.
     if (!refreshAll().running) setRefreshAll({ running: null, results: [] });
@@ -583,7 +584,6 @@ export function TvScreen(props: Props) {
     setRefreshAll({ running: { done: 0, total: lists.length }, results: [] });
     for (const [done, list] of lists.entries()) {
       const result = await props.onRefreshList(list.id);
-      if (result.status === "updated" && list.id === props.listId && selector) buildSelector();
       // A cancelled refresh has nothing to report.
       const notice = refreshNotice(result);
       setRefreshAll((state) => ({
@@ -709,6 +709,10 @@ export function TvScreen(props: Props) {
   const [favoriteNotice, setFavoriteNotice] = createSignal<string | null>(null);
   let hideNotice: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hideNotice));
+  const clearNotice = () => {
+    clearTimeout(hideNotice);
+    setFavoriteNotice(null);
+  };
   const showNotice = (text: string) => {
     setFavoriteNotice(text);
     clearTimeout(hideNotice);
