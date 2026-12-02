@@ -16,4 +16,4 @@ Avance: [issue #48](https://github.com/nicosmico/verteles/issues/48) · Spec: [`
 
 **Orden:** 01 primero (sin él, una Lista grande puede trabar el televisor). Luego 02, la rebanada central (agregar por URL y cambiar de Lista con el control). Después 03 (Favoritos globales), 04 (eliminar y actualizar) y 05 (Opciones del canal y Ocultar); 06 (Ajustes) tras 04 y 05; 07 (teléfono y puntero) al final de las funciones; 08 cierra con el lanzamiento y la prueba en el televisor. 09 (catálogo de iptv-org) es **opcional** y no bloquea el lanzamiento. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.
 
-**Estado (02-12-2026):** decisiones del dueño registradas en la spec; issues creadas; ningún ticket implementado todavía.
+**Estado (02-12-2026):** tickets 01–07 implementados, revisados y mergeados (PR #59–#65). Release `v0.4.0` publicado. Pendiente: 08 (prueba en el televisor, con el dueño) y 09 (opcional).

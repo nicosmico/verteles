@@ -10,8 +10,8 @@ Cada fase se trabaja así: **spec → tickets → TDD** (ver `AGENTS.md`).
 |---|---|---|---|
 | 0 | `v0.1.x` | Prueba de concepto ✅ | Stack validado en el televisor real. [Spec](specs/fase-0-prueba-de-concepto.md) · [Resultados](specs/fase-0-resultados.md) |
 | 1 | `v0.2.x` | Ver TV ✅ | [Spec](specs/fase-1-ver-tv.md) · [Tickets](tickets/fase-1/README.md) · [Resultados](specs/fase-1-resultados.md). Lista de Chile guardada, abre en el último Canal, Banner de canal con el diseño nuevo, tres formas de uso. |
-| 2 | `v0.3.0` | Navegar | [Spec](specs/fase-2-navegar.md) (borrador). Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control; dirección visual *Archivo ámbar*. |
-| 3 | `v0.4.0` | Mis Listas | [Spec](specs/fase-3-mis-listas.md) · [Tickets](tickets/fase-3/README.md) (borrador). Catálogo de Listas sugeridas por país (iptv-org); agregar por URL; eliminar; cambiar la Lista activa; ocultar Canales; Ajustes. |
+| 2 | `v0.3.x` | Navegar | [Spec](specs/fase-2-navegar.md) · [Tickets](tickets/fase-2/README.md). Sin release propio: sale dentro de `v0.4.0`; falta la prueba final en el televisor. Selector de canales con columna de Grupos; Favoritos como Lista activable; números del control; dirección visual *Archivo ámbar*. |
+| 3 | `v0.4.0` | Mis Listas | [Spec](specs/fase-3-mis-listas.md) · [Tickets](tickets/fase-3/README.md). Release `v0.4.0` publicado (02-12-2026); falta la prueba en el televisor (ticket 08). Agregar Listas por URL, cambiar, eliminar y actualizar; Favoritos globales; ocultar Canales; Ajustes. Catálogo de iptv-org: ticket 09 opcional. |
 | 4 | `v0.5.0` | App instalable (PWA) | La web es también una Progressive Web App: se instala en el teléfono y el computador, abre a pantalla completa con su ícono y arranca sin red con la Lista guardada. |
 | 5 | `v0.6.0` | Publicación del TV | El pipeline firma el `.wgt` (certificado de Samsung como secreto de GitHub) y lo adjunta a cada Release; un comando instala en el televisor la versión de un Release, sin compilar en el computador. |
 | 6 | `v0.7.0` | LG | Plataforma webOS. |
