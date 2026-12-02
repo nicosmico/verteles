@@ -72,3 +72,23 @@ export async function swipe(page: Page, from: { x: number; y: number }, dy: numb
   for (const step of [0.25, 0.5, 0.75, 1]) await touch('touchMove', from.y + dy * step);
   await touch('touchEnd', from.y + dy);
 }
+
+/**
+ * Call before a reload, then `await listaLoaded(page)` after it. The tuned Channel shows from the saved
+ * last Channel before the Lista is in, and OK / the Selector do nothing until it is: a key pressed on
+ * that heading alone is lost on a slow device. The app saves its Listas (`playlists`) in the same step
+ * that hands the loaded Lista to the screen, so that write marks the moment the Selector can open.
+ */
+export const watchListaLoads = (page: Page) =>
+  page.addInitScript(() => {
+    const loads = { count: 0 };
+    (window as unknown as { __listaLoads: typeof loads }).__listaLoads = loads;
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+      if (key === 'playlists') loads.count++;
+      return put.call(this, value, key);
+    };
+  });
+
+export const listaLoaded = (page: Page) =>
+  page.waitForFunction(() => ((window as unknown as { __listaLoads?: { count: number } }).__listaLoads?.count ?? 0) > 0);
