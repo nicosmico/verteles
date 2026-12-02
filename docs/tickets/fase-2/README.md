@@ -18,7 +18,11 @@ Avance: [issue #28](https://github.com/nicosmico/verteles/issues/28) · Spec: [`
 
 **Orden:** 01 primero, porque todo se construye sobre el estilo nuevo. Después, 02 y 04 en paralelo; luego 03 y, al final, 05. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.
 
-## Estado (29-11-2026, para retomar en una sesión nueva)
+## Estado (02-12-2026)
+
+Todos los tickets mergeados salvo 06. La fase no tuvo release propio: `v0.3.0` se saltó y todo sale en `v0.4.0`. La prueba final en el televisor (06) se hace junto con el ticket 08 de la fase 3.
+
+## Estado anterior (29-11-2026)
 
 - **Mergeado en `main`:** tickets 01–05 y 07, y la regla "avisar antes de cambiar" (PR #41). El Release **v0.3.0** está publicado, pero **todavía no está instalado en el TV**.
 - **Para instalar en el TV:** el Mac cambió de IP a `192.168.1.85` y la **Host PC IP** del TV debe ponerse en esa IP (Apps → engranaje → 1 2 3 4 5), con un reinicio del TV. Si `sdb connect` falla con la IP correcta, `sdb kill-server` (ver `docs/tizen.md`). El TV está en `192.168.1.86` (`.env.local`).
