@@ -1,10 +1,8 @@
 import type { Channel } from '../../domain/playlist/channel';
-import { importPlaylistInChunks } from '../../domain/playlist/importPlaylist';
 import { InvalidPlaylistError, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import type { FetchTextOptions, Storage } from '../../platform/types';
 import type { DownloadFailure } from './downloadNewPlaylist';
-import { downloadPlaylistText } from './loadPlaylist';
-import { yieldThread } from './yieldThread';
+import { downloadPlaylistText, parseAndSave } from './loadPlaylist';
 
 export type RefreshResult =
   /** The Lista came back identical: nothing was touched. */
@@ -30,12 +28,7 @@ export async function refreshPlaylist(options: {
     const text = await downloadPlaylistText({ url: playlist.url, fetchText: options.fetchText, signal });
     const saved = await storage?.get<{ text: string }>(key).catch(() => undefined);
     if (saved?.text === text) return { status: 'same' };
-    // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say).
-    if (!text.includes('#EXTINF')) return { status: 'failed', reason: 'not-m3u' };
-    const channels = await importPlaylistInChunks(text, { country: playlist.country, yieldThread, signal });
-    if (signal?.aborted) return { status: 'failed', reason: 'cancelled' };
-    if (channels.length === 0) return { status: 'failed', reason: 'not-m3u' };
-    await storage?.set(key, { text, savedAt: Date.now() }).catch(() => {});
+    const { channels } = await parseAndSave(text, { playlist, storage, signal, persist: true, rejectEmpty: true });
     return { status: 'updated', channels };
   } catch (error) {
     if (signal?.aborted) return { status: 'failed', reason: 'cancelled' };
