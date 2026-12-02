@@ -2,7 +2,7 @@ import { platform } from '@platform';
 import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch, untrack } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, removePlaylist, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
-import { hiddenKey, hideChannel as hideKey, readHidden } from '../../domain/playlist/hidden';
+import { hiddenKey, hideChannel as hideKey, readHidden, unhideChannel as unhideKey } from '../../domain/playlist/hidden';
 import { proposeName } from '../../domain/playlist/name';
 import { parsePlaylistUrl } from '../../domain/playlist/playlistUrl';
 import { downloadNewPlaylist } from '../playlist/downloadNewPlaylist';
@@ -257,6 +257,12 @@ export function Shell() {
     setHidden(next);
     void storage()?.set(hiddenKey(activePlaylist(library()).id), next).catch(noop);
   };
+  /** Ajustes, Canales ocultos: gives a Channel back; it reappears with its own Número de canal. */
+  const showChannel = (channel: Channel) => {
+    const next = unhideKey(hidden(), channel.key);
+    setHidden(next);
+    void storage()?.set(hiddenKey(activePlaylist(library()).id), next).catch(noop);
+  };
   // Actualizar in flight, by Lista: deleting that Lista cancels it, so its copy is never saved again.
   const refreshing = new Map<string, AbortController>();
   /** Mis Listas, Actualizar: downloads a saved Lista again; the Lista activa is replaced without moving the Channel on screen. */
@@ -351,7 +357,7 @@ export function Shell() {
   return (
     <Switch>
       <Match when={watching()}>
-        <TvScreen channels={channels()} hidden={hidden()} onHideChannel={hideChannel} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
+        <TvScreen channels={channels()} hidden={hidden()} onHideChannel={hideChannel} onShowChannel={showChannel} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
           favorites={favorites()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
           library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
           onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} onRefreshList={refreshList} onRemoveList={removeList} />

@@ -35,6 +35,10 @@ _Avoid_: lista por defecto, preset
 La vista de panel completo, abierta desde *Listas* en el Selector, con las Listas guardadas (máximo 10), la fila **+ Agregar lista** y las opciones de cada una (Actualizar, Eliminar). Elegir una Lista la activa y sintoniza su Canal 1. ▶ sobre una Lista abre sus opciones: **Actualizar** (la descarga de nuevo; si no cambió dice "Ya está al día"; si falla, conserva la copia anterior y lo dice) y **Eliminar** (confirmación de panel completo que dice cuántos Favoritos se van; borra la Lista, su copia, sus Canales ocultos y esos Favoritos). Cualquiera se puede eliminar, menos la última; si era la Lista activa, pasa a serlo la primera de las otras y sintoniza su Canal 1. Solo la Lista activa se actualiza al abrir la app.
 _Avoid_: biblioteca, gestor de listas
 
+**Ajustes** (`Settings`):
+La vista de panel completo, abierta desde *Ajustes* en el Selector (última entrada de la columna de Grupos). Tiene tres entradas: **Canales ocultos** (los de la Lista activa, con su Número de canal; OK en uno lo **muestra** de nuevo y reaparece en su lugar; sin ninguno dice "No tienes canales ocultos"), **Actualizar listas ahora** (actualiza todas las Listas guardadas una tras otra, con avance "Actualizando 2 de 3…" y el resultado de cada una; las teclas siguen libres y una que falla conserva su copia) y **Acerca de** (nombre, versión, Plataforma y la línea "Verteles es un reproductor de IPTV; cada persona es responsable de las Listas que carga."). ◀ es un paso atrás (vista → Ajustes → Selector); Back cierra todo.
+_Avoid_: configuración, preferencias
+
 ### Canales
 
 **Canal** (`Channel`):

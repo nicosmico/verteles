@@ -350,3 +350,5 @@ export function AddPlaylist(props: AddProps) {
     </nav>
   );
 }
+
+export { Settings } from './SettingsViews';
