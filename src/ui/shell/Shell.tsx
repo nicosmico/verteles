@@ -2,6 +2,7 @@ import { platform } from '@platform';
 import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch, untrack } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, removePlaylist, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
+import { hiddenKey, hideChannel as hideKey, readHidden } from '../../domain/playlist/hidden';
 import { proposeName } from '../../domain/playlist/name';
 import { parsePlaylistUrl } from '../../domain/playlist/playlistUrl';
 import { downloadNewPlaylist } from '../playlist/downloadNewPlaylist';
@@ -127,6 +128,8 @@ export function Shell() {
   // The Lista activa: the saved copy at once when there is one, refreshed in the background.
   const [lista, setLista] = createSignal<'loading' | 'failed' | ListaSummary>('loading');
   const [failure, setFailure] = createSignal<LoadFailure>('offline');
+  // The Canales ocultos of the Lista activa (Identidades de canal), read with the Lista so it never shows one.
+  const [hidden, setHidden] = createSignal<string[]>([]);
   const channels = (): Channel[] | null => {
     const current = lista();
     return typeof current === 'object' ? current.channels : null;
@@ -184,10 +187,15 @@ export function Shell() {
         if (++parses > 1) stopMeter();
       },
     }).then(
-      (loaded) => {
+      async (loaded) => {
         if (loaded.source === 'network') stopMeter();
         if (seq !== loadSeq) return 'superseded';
+        const saved = await storage()
+          ?.get<unknown>(hiddenKey(playlist.id))
+          .then(readHidden, () => [] as string[]);
+        if (seq !== loadSeq) return 'superseded';
         batch(() => {
+          setHidden(saved ?? []);
           // A switch: the Lista becomes the active one and Zapping goes back to Todos.
           if (library().activeId !== playlist.id) {
             saveLibrary(activatePlaylist(library(), playlist.id));
@@ -237,10 +245,17 @@ export function Shell() {
     supersedeLoad();
     batch(() => {
       saveLibrary(added.library);
+      setHidden([]);
       changeScope(ALL_CHANNELS);
       setLista({ id: checked.url, name, channels: downloaded.channels, origin: 'network', parseMs: null, worstFrameMs: null });
     });
     return { ok: true };
+  };
+  /** Opciones del canal, Ocultar canal: the Channel leaves the Lista activa's views, and stays hidden across launches. */
+  const hideChannel = (channel: Channel) => {
+    const next = hideKey(hidden(), channel.key);
+    setHidden(next);
+    void storage()?.set(hiddenKey(activePlaylist(library()).id), next).catch(noop);
   };
   // Actualizar in flight, by Lista: deleting that Lista cancels it, so its copy is never saved again.
   const refreshing = new Map<string, AbortController>();
@@ -336,7 +351,7 @@ export function Shell() {
   return (
     <Switch>
       <Match when={watching()}>
-        <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
+        <TvScreen channels={channels()} hidden={hidden()} onHideChannel={hideChannel} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
           favorites={favorites()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
           library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
           onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} onRefreshList={refreshList} onRemoveList={removeList} />

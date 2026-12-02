@@ -150,8 +150,66 @@
 }
 
 .channels {
+  position: relative;
   flex-grow: 1;
   min-width: 0;
+}
+
+/* Opciones del canal: over the end of the focused row, reaching a little onto the video (01b-tv-canal-opciones). */
+.menuArea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.menu {
+  position: absolute;
+  right: -200px;
+  width: 430px;
+  box-sizing: border-box;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 20px;
+  border: 2px solid var(--color-line-strong);
+  background: var(--color-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.menuTitle {
+  padding: 4px 8px 12px;
+  border-bottom: 2px solid var(--color-line);
+  font-size: 18px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 24px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+/* Focus: amber, like a row. */
+.menuItem[aria-current='true'] {
+  background: var(--color-accent);
+  color: var(--color-bg);
 }
 
 .row {

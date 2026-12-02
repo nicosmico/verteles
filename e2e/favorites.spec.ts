@@ -51,7 +51,7 @@ test('holding OK again unmarks it', async ({ page }) => {
 
   await expect(notice(page)).toHaveText('Quitado de Favoritos');
   await openFavoritos(page);
-  await expect(selector(page)).toContainText('Mantén OK sobre un canal para agregarlo aquí.');
+  await expect(selector(page)).toContainText('Pulsa ▶ sobre un canal y elige Agregar a Favoritos.');
 });
 
 test('holding OK in the Selector marks the focused Channel, and Favoritos shows it at once', async ({ page }) => {

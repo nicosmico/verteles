@@ -5,12 +5,12 @@ import { KeyCap } from '../keycap/KeyCap';
 import { createFrameMeter } from '../list/frameMeter';
 import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
-import { CloseIcon, LeftRightArrows, Star, UpDownArrows } from '../tv/icons';
+import { CloseIcon, HideIcon, LeftArrow, RightArrow, Star, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './ChannelSelector.module.css';
 import type { InputMode } from '../input/inputMode';
-import { GROUP_ROW_HEIGHT, type SelectorView } from './selectorModel';
+import { GROUP_ROW_HEIGHT, type ChannelMenu, type SelectorView } from './selectorModel';
 
 /** Rows of the Channels column: the TV's, and a finger's (44 CSS px on a phone on its side is about 130 canvas px). */
 export const TV_ROWS = { rowHeight: 88, visibleRows: 9 };
@@ -39,6 +39,8 @@ interface Props {
   rowHeight: number;
   visibleRows: number;
   pointer?: PointerActions;
+  /** Whether a Channel is a Favorito now: Opciones del canal says Agregar or Quitar. */
+  isFavorite(channel: Channel): boolean;
   /** How the Selector is being used now: the hint for an empty Favoritos follows it. */
   input?: InputMode;
   listName: string;
@@ -129,6 +131,9 @@ export function ChannelSelector(props: Props) {
               <Row channel={channel} watching={channelRef(channel.listId ?? props.listId, channel.key) === props.current} pointer={props.pointer} />
             )}
           />
+          <Show when={props.view.menu}>
+            {(menu) => <OptionsMenu menu={menu()} row={props.view.focused - props.view.first} rows={props.visibleRows} rowHeight={props.rowHeight} favorite={props.isFavorite(menu().channel)} />}
+          </Show>
         </div>
       </div>
 
@@ -141,25 +146,39 @@ export function ChannelSelector(props: Props) {
         </span>
         <span class={styles.hint}>
           <KeyCap>OK</KeyCap>
-          Ver
+          {props.view.menu ? 'Elegir' : 'Ver'}
         </span>
-        <span class={styles.hint}>
-          <KeyCap>
-            <LeftRightArrows />
-          </KeyCap>
-          Grupos
-        </span>
+        {/* The hidden shortcut (holding OK marks a Favorito) is not in the legend: ▶ is the way in. */}
+        <Show
+          when={props.view.menu}
+          fallback={
+            <>
+              <span class={styles.hint}>
+                <KeyCap>
+                  <RightArrow />
+                </KeyCap>
+                Opciones
+              </span>
+              <span class={styles.hint}>
+                <KeyCap>
+                  <LeftArrow />
+                </KeyCap>
+                Grupos
+              </span>
+            </>
+          }
+        >
+          <span class={styles.hint}>
+            <KeyCap>
+              <LeftArrow />
+            </KeyCap>
+            Cerrar
+          </span>
+        </Show>
         <span class={styles.hint}>
           <KeyCap>Back</KeyCap>
           Cerrar todo
         </span>
-        {/* Holding OK marks a Favorito: only the remote does that (pointer and touch have the ★). */}
-        <Show when={props.input === 'remote'}>
-          <span class={styles.hint}>
-            <KeyCap>Mantener OK</KeyCap>
-            Favorito
-          </span>
-        </Show>
       </footer>
     </nav>
   );
@@ -189,7 +208,38 @@ function GroupRow(props: { view: SelectorView; index: number; pointer?: PointerA
 function emptyFavoritos(input: InputMode | undefined): string {
   if (input === 'touch') return 'Toca ★ en un canal para agregarlo aquí.';
   if (input === 'pointer') return 'Haz clic en ★ en un canal para agregarlo aquí.';
-  return 'Mantén OK sobre un canal para agregarlo aquí.';
+  return 'Pulsa ▶ sobre un canal y elige Agregar a Favoritos.';
+}
+
+/**
+ * Opciones del canal: a small menu beside the focused row, under it or (near the bottom) above it. Placed by
+ * the row's position, never by measuring the DOM (ADR-0008).
+ */
+function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowHeight: number; favorite: boolean }) {
+  const below = () => props.row < props.rows - 3;
+  const labels = (option: 'favorite' | 'hide') => (option === 'hide' ? 'Ocultar canal' : props.favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos');
+  return (
+    <div class={styles.menuArea} style={{ height: `${props.rows * props.rowHeight}px` }}>
+      <div
+        role="menu"
+        aria-label="Opciones del canal"
+        class={styles.menu}
+        style={below() ? { top: `${props.row * props.rowHeight + 14}px` } : { bottom: `${(props.rows - props.row - 1) * props.rowHeight + 14}px` }}
+      >
+        <div class={styles.menuTitle}>
+          {String(props.menu.channel.number).padStart(3, '0')} · {props.menu.channel.name}
+        </div>
+        <For each={props.menu.items}>
+          {(option, at) => (
+            <div role="menuitem" class={styles.menuItem} aria-current={at() === props.menu.focused}>
+              {option === 'hide' ? <HideIcon /> : <Star filled={props.favorite} />}
+              {labels(option)}
+            </div>
+          )}
+        </For>
+      </div>
+    </div>
+  );
 }
 
 function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActions }) {

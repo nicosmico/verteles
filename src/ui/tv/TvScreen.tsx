@@ -19,6 +19,7 @@ import { channelRef, countListFavorites, isFavorite, resolveFavorites, type Favo
 import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
 import type { Channel } from "../../domain/playlist/channel";
 import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
+import { visibleChannels } from "../../domain/playlist/hidden";
 import { createAddFormModel, type FormView } from "../lists/addFormModel";
 import { failureMessage, type ActivateOutcome, type AddOutcome } from "../lists/failureMessages";
 import { createListsModel, type ListsAction, type ListsView } from "../lists/listsModel";
@@ -43,6 +44,7 @@ import {
 import { PhoneChannelList } from "../selector/PhoneChannelList";
 import {
   createSelectorModel,
+  type ChannelOption,
   type SelectorAction,
   type SelectorView,
 } from "../selector/selectorModel";
@@ -95,6 +97,10 @@ export interface FirstFrame {
 interface Props {
   /** The Lista importada's Channels; null while it is still loading. */
   channels: Channel[] | null;
+  /** Identidades de canal of the Canales ocultos of the Lista activa. */
+  hidden: string[];
+  /** Opciones del canal, Ocultar canal: hides a Channel of the Lista activa. */
+  onHideChannel(channel: Channel): void;
   /** The Favoritos of every Lista, in marking order, each with its copy of the Channel. */
   favorites: Favorite[];
   /** Alcance del Zapping: what CH± and Anterior/Siguiente walk. */
@@ -160,11 +166,13 @@ export function TvScreen(props: Props) {
   const listName = (id: string) =>
     props.library.playlists.find((p) => p.id === id)?.name ?? "";
   const favorites = createMemo(() => resolveFavorites(props.favorites, listName));
+  // What the viewer sees of the Lista: without its Canales ocultos, whose Números de canal stay (gaps).
+  const shown = createMemo(() => (props.channels ? visibleChannels(props.channels, props.hidden) : null));
   const zapList = createMemo(() =>
     props.scope.list === "favorites"
       ? favorites()
-      : props.channels
-        ? scopeChannels(props.scope, props.channels, favorites())
+      : shown()
+        ? scopeChannels(props.scope, shown() as Channel[], favorites())
         : null,
   );
   /** Which Lista a Channel is of: a Favorito says so, any other is of the Lista activa. */
@@ -265,7 +273,7 @@ export function TvScreen(props: Props) {
       const last = resume
         ? whole.findIndex((channel) => channel.key === resume.key)
         : -1;
-      const first = whole[last >= 0 ? last : 0];
+      const first = last >= 0 ? whole[last] : shown()?.[0];
       if (!first) return;
       tuneChannel(first);
       untrack(locate);
@@ -293,7 +301,7 @@ export function TvScreen(props: Props) {
   let shownList = props.listId;
   createEffect(() => {
     const id = props.listId;
-    const first = props.channels?.[0];
+    const first = shown()?.[0];
     if (id === shownList) return;
     shownList = id;
     if (!first) return;
@@ -407,7 +415,7 @@ export function TvScreen(props: Props) {
     if (!props.channels) return;
     const size = rowSize();
     selector = createSelectorModel({
-      channels: props.channels,
+      channels: shown() ?? props.channels,
       favorites: favorites(),
       scope: props.scope,
       currentKey: current?.key ?? null,
@@ -578,7 +586,7 @@ export function TvScreen(props: Props) {
     refreshForm();
   };
   /** The viewer chose a Channel from a list: the Grupo it was listed in becomes the Alcance del Zapping. */
-  const tuneFromList = (action: Exclude<SelectorAction, "close" | "lists" | "none">) => {
+  const tuneFromList = (action: Extract<SelectorAction, { tune: Channel }>) => {
     tunedByViewer = true;
     props.onScope(action.scope);
     const at =
@@ -589,7 +597,8 @@ export function TvScreen(props: Props) {
     const action = selector?.press(key);
     if (action === "close") return closeSelector();
     if (action === "lists") return openLists();
-    if (action && action !== "none") {
+    if (typeof action === "object" && "option" in action) chooseOption(action);
+    else if (typeof action === "object") {
       closeSelector();
       return tuneFromList(action);
     }
@@ -619,7 +628,7 @@ export function TvScreen(props: Props) {
         },
         onPickRow(index) {
           const action = selector?.tuneRow(index);
-          if (!action || action === "none" || action === "close" || action === "lists") return;
+          if (typeof action !== "object" || !("tune" in action)) return;
           closeSelector();
           tuneFromList(action);
         },
@@ -646,18 +655,35 @@ export function TvScreen(props: Props) {
   const [favoriteNotice, setFavoriteNotice] = createSignal<string | null>(null);
   let hideNotice: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hideNotice));
+  const showNotice = (text: string) => {
+    setFavoriteNotice(text);
+    clearTimeout(hideNotice);
+    hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
+  };
   const toggleFavorite = (channel: Channel) => {
     // Its Lista was deleted while it was on screen: marking it would leave a Favorito with no Lista.
     if (!props.library.playlists.some((p) => p.id === listOf(channel))) return;
-    setFavoriteNotice(
+    showNotice(
       isFavoriteChannel(channel)
         ? "Quitado de Favoritos"
         : "★ Agregado a Favoritos",
     );
     props.onToggleFavorite(listOf(channel), channel);
-    clearTimeout(hideNotice);
-    hideNotice = setTimeout(() => setFavoriteNotice(null), NOTICE_MS);
   };
+  // Opciones del canal: what the viewer chose for a Channel. Hiding does not cut the Channel on screen; the
+  // next Zapping goes on from where it was (the Selector is rebuilt by the effect on `shown`).
+  const chooseOption = ({ option, channel }: { option: ChannelOption; channel: Channel }) => {
+    if (option === "favorite") return toggleFavorite(channel);
+    props.onHideChannel(channel);
+    showNotice("Canal oculto · Recupéralo en Ajustes");
+  };
+  // Hidden or given back while the Selector is open: it shows the Lista as it is now.
+  createEffect(() => {
+    const next = shown();
+    if (!selector || !next) return;
+    selector.setChannels(next);
+    setSelectorView(selector.view());
+  });
   const toggleFavoriteHere = () => {
     const channel = selector ? selector.focusedChannel() : current;
     if (channel) toggleFavorite(channel);
@@ -672,8 +698,9 @@ export function TvScreen(props: Props) {
     pauseMs: NUMBER_PAUSE_MS,
     onChange: setTypedNumber,
     onNumber(number) {
-      // Numbers always mean the Lista's, and put Zapping back on the whole Lista.
-      const whole = props.channels;
+      // Numbers always mean the Lista's, and put Zapping back on the whole Lista. A Canal oculto is not there:
+      // its number says "No existe", like any other that has no Channel.
+      const whole = shown();
       const at = whole?.findIndex((channel) => channel.number === number) ?? -1;
       if (at >= 0) {
         tunedByViewer = true;
@@ -789,7 +816,7 @@ export function TvScreen(props: Props) {
         <Show when={props.channels}>
           {(channels) => (
             <PhoneChannelList
-              channels={channels()}
+              channels={shown() ?? channels()}
               favorites={favorites()}
               isFavorite={isFavoriteChannel}
               scope={props.scope}
@@ -832,6 +859,7 @@ export function TvScreen(props: Props) {
             listName={activePlaylist(props.library).name}
             listId={props.listId}
             current={currentRef()}
+            isFavorite={isFavoriteChannel}
             rowHeight={rowSize().rowHeight}
             visibleRows={rowSize().visibleRows}
             pointer={pointerActions ?? undefined}
