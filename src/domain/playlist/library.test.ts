@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, MAX_PLAYLISTS, readLibrary, setChannelCount } from './library';
+import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, MAX_PLAYLISTS, readLibrary, removePlaylist, setChannelCount, type Library } from './library';
 import { CHILE } from './suggested';
 
 const url = (n: number) => `https://example.com/${n}.m3u`;
@@ -86,5 +86,52 @@ describe('activating a Lista', () => {
 
   it('records the channel count of a Lista once it is known', () => {
     expect(setChannelCount(two, CHILE.url, 106).playlists[0]?.channels).toBe(106);
+  });
+});
+
+describe('removing a Lista', () => {
+  /** Chile, Deportes and Mia, with the given one active. */
+  const three = (activeId: string): Library => ({
+    playlists: [...initialLibrary().playlists, { id: url(1), name: 'Deportes', url: url(1) }, { id: url(2), name: 'Mia', url: url(2) }],
+    activeId,
+  });
+
+  it('removes one that is not the active one and keeps the active one', () => {
+    const result = removePlaylist(three(url(2)), url(1));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.library.playlists.map((p) => p.name)).toEqual(['Chile', 'Mia']);
+    expect(result.library.activeId).toBe(url(2));
+    expect(result.wasActive).toBe(false);
+  });
+
+  it('removing the active one makes the first of the others active', () => {
+    const result = removePlaylist(three(url(2)), url(2));
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.library.activeId).toBe(CHILE.url);
+    expect(result.wasActive).toBe(true);
+  });
+
+  it('Chile can go too: the first of the others takes over', () => {
+    const result = removePlaylist(three(CHILE.url), CHILE.url);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.library.playlists.map((p) => p.name)).toEqual(['Deportes', 'Mia']);
+    expect(result.library.activeId).toBe(url(1));
+  });
+
+  it('never removes the last Lista, whichever it is', () => {
+    expect(removePlaylist(initialLibrary(), CHILE.url)).toEqual({ ok: false, reason: 'last' });
+  });
+
+  it('a Lista that is not saved changes nothing', () => {
+    expect(removePlaylist(three(CHILE.url), 'https://gone')).toEqual({ ok: false, reason: 'unknown' });
+  });
+
+  it('a removed Lista can be added again', () => {
+    const result = removePlaylist(three(CHILE.url), url(1));
+    if (!result.ok) throw new Error('setup');
+    expect(addPlaylist(result.library, { url: url(1), name: 'Deportes', channels: 2 }).ok).toBe(true);
   });
 });

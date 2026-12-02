@@ -1,7 +1,7 @@
 import { platform } from '@platform';
 import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch, untrack } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
-import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
+import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, removePlaylist, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
 import { proposeName } from '../../domain/playlist/name';
 import { parsePlaylistUrl } from '../../domain/playlist/playlistUrl';
 import { downloadNewPlaylist } from '../playlist/downloadNewPlaylist';
@@ -15,12 +15,14 @@ import { yieldThread } from '../playlist/yieldThread';
 import { importPlaylistInChunks } from '../../domain/playlist/importPlaylist';
 import { InvalidPlaylistError, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import { type LoadFailure, LoadErrorScreen, LoadingScreen } from '../startup/StartupScreens';
-import { readFavorites, toggleFavorite as toggleFavoriteIn, updateCopies, type Favorite } from '../../domain/favorites/favorites';
+import { readFavorites, removeListFavorites, toggleFavorite as toggleFavoriteIn, updateCopies, type Favorite } from '../../domain/favorites/favorites';
 import { CHILE } from '../../domain/playlist/suggested';
 import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
 import type { ActivateOutcome, AddOutcome } from '../lists/failureMessages';
+import type { RefreshReport, RemoveOutcome } from '../lists/listNotices';
+import { refreshPlaylist } from '../playlist/refreshPlaylist';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
@@ -230,6 +232,54 @@ export function Shell() {
     });
     return { ok: true };
   };
+  // Actualizar in flight, by Lista: deleting that Lista cancels it, so its copy is never saved again.
+  const refreshing = new Map<string, AbortController>();
+  /** Mis Listas, Actualizar: downloads a saved Lista again; the Lista activa is replaced without moving the Channel on screen. */
+  const refreshList = async (id: string): Promise<RefreshReport> => {
+    const playlist = library().playlists.find((p) => p.id === id);
+    if (!playlist) return { status: 'failed', reason: 'cancelled' };
+    const controller = new AbortController();
+    refreshing.set(id, controller);
+    const result = await refreshPlaylist({ playlist, storage: storage() ?? null, fetchText: platform.fetchText, signal: controller.signal });
+    if (refreshing.get(id) === controller) refreshing.delete(id);
+    if (result.status !== 'updated') return result;
+    batch(() => {
+      saveLibrary(setChannelCount(library(), id, result.channels.length));
+      const current = lista();
+      if (typeof current === 'object' && current.id === id) setLista({ ...current, channels: result.channels, origin: 'refreshed' });
+    });
+    return { status: 'updated', channels: result.channels.length };
+  };
+  /**
+   * Mis Listas, Eliminar (already confirmed): removes the Lista, its saved copy, its Canales ocultos and its
+   * Favoritos. Deleting the Lista activa first opens the first of the others, so the screen never shows a
+   * Lista that is gone; if that one cannot be opened, nothing is deleted.
+   */
+  const removeList = async (id: string): Promise<RemoveOutcome> => {
+    const doomed = library().playlists.find((p) => p.id === id);
+    const planned = removePlaylist(library(), id);
+    if (!doomed || !planned.ok) return { ok: false, reason: planned.ok ? 'unknown' : planned.reason };
+    if (planned.wasActive) {
+      const next = planned.library.playlists.find((p) => p.id === planned.library.activeId);
+      const outcome = next ? await load(next, false) : 'failed';
+      if (outcome !== 'opened') return { ok: false, reason: outcome === 'superseded' ? 'superseded' : 'open-failed' };
+    }
+    refreshing.get(id)?.abort();
+    refreshing.delete(id);
+    // Read again: opening the next Lista made it the active one.
+    const removed = removePlaylist(library(), id);
+    if (!removed.ok) return { ok: false, reason: removed.reason };
+    const dropped = removeListFavorites(favorites(), id);
+    batch(() => {
+      saveLibrary(removed.library);
+      if (dropped.removed > 0) saveFavorites(dropped.favorites);
+      // Favoritos as the Alcance del Zapping with none left would leave Zapping with nowhere to go.
+      if (scope().list === 'favorites' && dropped.favorites.length === 0) changeScope(ALL_CHANNELS);
+    });
+    void storage()?.remove(`playlist:${doomed.url}`).catch(noop);
+    void storage()?.remove(`hidden:${id}`).catch(noop);
+    return { ok: true, wasActive: planned.wasActive, favorites: dropped.removed, nowActive: activePlaylist(removed.library).name };
+  };
   // A Channel of the Lista that is already a Favorito refreshes its copy (and completes one migrated from phase 2).
   createEffect(() => {
     const current = lista();
@@ -279,7 +329,7 @@ export function Shell() {
         <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
           favorites={favorites()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
           library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
-          onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} />
+          onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} onRefreshList={refreshList} onRemoveList={removeList} />
         <Show when={diagnostics()}>
           <Diagnostics
             info={systemInfo}

@@ -15,13 +15,14 @@ import {
   type TunerState,
 } from "../../domain/playback/tuner";
 import { zapIndex } from "../../domain/playback/zap";
-import { channelRef, isFavorite, resolveFavorites, type Favorite } from "../../domain/favorites/favorites";
+import { channelRef, countListFavorites, isFavorite, resolveFavorites, type Favorite } from "../../domain/favorites/favorites";
 import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
 import type { Channel } from "../../domain/playlist/channel";
 import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
 import { createAddFormModel, type FormView } from "../lists/addFormModel";
 import { failureMessage, type ActivateOutcome, type AddOutcome } from "../lists/failureMessages";
 import { createListsModel, type ListsAction, type ListsView } from "../lists/listsModel";
+import { refreshNotice, removedNotice, type Notice, type RefreshReport, type RemoveOutcome } from "../lists/listNotices";
 import type { RemoteKey } from "../../domain/remote/remoteKey";
 import type { Storage, VideoPresentation } from "../../platform/types";
 import { createControlsVisibility } from "../input/controlsVisibility";
@@ -111,6 +112,10 @@ interface Props {
   onCancelActivate(): void;
   /** Agregar lista: downloads and saves a Lista, which becomes the active one. */
   onAddList(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
+  /** Mis Listas, Actualizar: downloads a saved Lista again. */
+  onRefreshList(id: string): Promise<RefreshReport>;
+  /** Mis Listas, Eliminar (confirmed): deletes a Lista with its copy and Favoritos. */
+  onRemoveList(id: string): Promise<RemoveOutcome>;
   /** The last Channel watched: undefined while Storage is being read, null when there is none. */
   resume: LastChannel | null | undefined;
   /** Null when the platform cannot persist. */
@@ -398,11 +403,9 @@ export function TvScreen(props: Props) {
   );
   // A finger needs taller rows than the remote does; fixed while the Selector is open.
   const [rowSize, setRowSize] = createSignal(TV_ROWS);
-  const openSelector = () => {
+  const buildSelector = () => {
     if (!props.channels) return;
-    void loadListsViews();
-    const size = mode() === "touch" ? TOUCH_ROWS : TV_ROWS;
-    setRowSize(size);
+    const size = rowSize();
     selector = createSelectorModel({
       channels: props.channels,
       favorites: favorites(),
@@ -414,16 +417,24 @@ export function TvScreen(props: Props) {
     });
     setSelectorView(selector.view());
   };
+  const openSelector = () => {
+    if (!props.channels) return;
+    void loadListsViews();
+    setRowSize(mode() === "touch" ? TOUCH_ROWS : TV_ROWS);
+    buildSelector();
+  };
   const closeSelector = () => {
     selector = null;
     setSelectorView(null);
     adding?.abort();
     adding = null;
-    if (opening()) props.onCancelActivate();
+    if (opening() || working()?.what === "remove") props.onCancelActivate();
     form = null;
     listsModel = null;
     setPanel(null);
     setOpening(null);
+    setWorking(null);
+    setListsNotice(null);
   };
   // Back from anywhere closes everything; Channel changes rebuild the Selector on the new Lista.
   const reopenSelector = () => {
@@ -437,18 +448,23 @@ export function TvScreen(props: Props) {
   const [listsView, setListsView] = createSignal<ListsView | null>(null);
   const [opening, setOpening] = createSignal<string | null>(null);
   const [listsProblem, setListsProblem] = createSignal<string | null>(null);
+  // A Lista being updated or deleted (its row says so), and what Mis Listas tells once that ends.
+  const [working, setWorking] = createSignal<{ id: string; what: "refresh" | "remove" } | null>(null);
+  const [listsNotice, setListsNotice] = createSignal<Notice | null>(null);
   let form: ReturnType<typeof createAddFormModel> | null = null;
   const [formView, setFormView] = createSignal<FormView | null>(null);
   let adding: AbortController | null = null;
   const canAddList = () => props.library.playlists.length < MAX_PLAYLISTS;
 
-  const openLists = () => {
+  const openLists = (focusId?: string) => {
     listsModel = createListsModel({
       playlists: props.library.playlists,
       activeId: props.library.activeId,
       canAdd: canAddList(),
+      focusId,
     });
     setListsProblem(null);
+    setListsNotice(null);
     setListsView(listsModel.view());
     setPanel("lists");
   };
@@ -460,7 +476,7 @@ export function TvScreen(props: Props) {
   };
   const refreshForm = () => form && setFormView(form.view());
   const activateList = (id: string) => {
-    if (opening()) return;
+    if (opening() || working()) return;
     // The Lista already active: nothing to switch, back to the Selector with the video as it was.
     if (id === props.library.activeId) return setPanel(null);
     setOpening(id);
@@ -473,11 +489,56 @@ export function TvScreen(props: Props) {
       else setListsProblem("No se pudo abrir la lista");
     });
   };
+  const refreshList = (id: string) => {
+    const job = { id, what: "refresh" as const };
+    setWorking(job);
+    setListsNotice(null);
+    void props.onRefreshList(id).then((result) => {
+      // Closed meanwhile: the Lista was still updated, there is just nobody to tell.
+      if (working() !== job) return;
+      setWorking(null);
+      // The Lista on screen changed: the Selector is rebuilt on its new Channels (the Channel on screen stays).
+      if (result.status === "updated" && id === props.listId && selector) buildSelector();
+      setListsNotice(refreshNotice(result));
+    });
+  };
+  const removeList = (id: string) => {
+    const job = { id, what: "remove" as const };
+    const name = props.library.playlists.find((p) => p.id === id)?.name ?? "";
+    const at = props.library.playlists.findIndex((p) => p.id === id);
+    setWorking(job);
+    setListsNotice(null);
+    void props.onRemoveList(id).then((outcome) => {
+      if (working() !== job) return;
+      setWorking(null);
+      if (!outcome.ok) {
+        if (outcome.reason === "superseded") return;
+        setListsNotice({
+          tone: "error",
+          text:
+            outcome.reason === "open-failed"
+              ? "No se pudo abrir la lista que quedaría activa. No se eliminó nada."
+              : "No se pudo eliminar la lista.",
+        });
+        return;
+      }
+      // The Lista that took over (or the one that was next to the deleted one) gets the focus.
+      const { playlists, activeId } = props.library;
+      const near = playlists[Math.min(at, playlists.length - 1)]?.id;
+      if (outcome.wasActive && selector) buildSelector();
+      openLists(outcome.wasActive ? activeId : near);
+      setListsNotice(removedNotice(name, outcome));
+    });
+  };
   const doListsAction = (action: ListsAction | undefined) => {
     if (action === "close") return closeSelector();
     if (action === "back") return setPanel(null);
     if (action === "add") return openAdd();
-    if (typeof action === "object") return activateList(action.activate);
+    if (typeof action === "object") {
+      if ("activate" in action) return activateList(action.activate);
+      if ("refresh" in action) refreshList(action.refresh);
+      else removeList(action.remove);
+    }
     if (listsModel) setListsView(listsModel.view());
   };
   const cancelAdd = () => {
@@ -528,7 +589,11 @@ export function TvScreen(props: Props) {
   };
   const pressInPanel = (key: RemoteKey) => {
     if (panel() === "add") return pressInAdd(key);
-    if (panel() === "lists") return doListsAction(listsModel?.press(key));
+    if (panel() === "lists") {
+      // What the last Actualizar or Eliminar said goes away with the next key.
+      if (listsNotice()) setListsNotice(null);
+      return doListsAction(listsModel?.press(key, !!opening() || !!working()));
+    }
     pressInSelector(key);
   };
   // Pointer and touch act on the Selector's model like a key does, then redraw it.
@@ -774,6 +839,9 @@ export function TvScreen(props: Props) {
             canAdd={canAddList()}
             opening={opening()}
             problem={listsProblem()}
+            working={working()}
+            notice={listsNotice()}
+            confirmFavorites={countListFavorites(props.favorites, view().confirm?.listId ?? "")}
             onPick={
               pointerActions
                 ? (index) => doListsAction(listsModel?.pick(index))

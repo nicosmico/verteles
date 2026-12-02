@@ -73,6 +73,21 @@ export function activatePlaylist(library: Library, id: string): Library {
   return { ...library, activeId: id };
 }
 
+export type RemoveResult = { ok: true; library: Library; wasActive: boolean } | { ok: false; reason: 'last' | 'unknown' };
+
+/**
+ * Removes a saved Lista; any can go (Chile included) except the last. If it was the Lista activa, the first
+ * of the others takes over.
+ */
+export function removePlaylist(library: Library, id: string): RemoveResult {
+  if (!library.playlists.some((p) => p.id === id)) return { ok: false, reason: 'unknown' };
+  const playlists = library.playlists.filter((p) => p.id !== id);
+  const first = playlists[0];
+  if (!first) return { ok: false, reason: 'last' };
+  const wasActive = library.activeId === id;
+  return { ok: true, library: { playlists, activeId: wasActive ? first.id : library.activeId }, wasActive };
+}
+
 /** Remembers how many Channels a Lista has. */
 export function setChannelCount(library: Library, id: string, channels: number): Library {
   if (library.playlists.find((p) => p.id === id)?.channels === channels) return library;

@@ -32,7 +32,7 @@ Una Lista importada que la app ofrece lista para agregar. Hoy solo Chile, que vi
 _Avoid_: lista por defecto, preset
 
 **Mis Listas** (`MyPlaylists`):
-La vista de panel completo, abierta desde *Listas* en el Selector, con las Listas guardadas (máximo 10), la fila **+ Agregar lista** y las opciones de cada una (Actualizar, Eliminar). Elegir una Lista la activa y sintoniza su Canal 1. Cualquiera se puede eliminar, menos la última.
+La vista de panel completo, abierta desde *Listas* en el Selector, con las Listas guardadas (máximo 10), la fila **+ Agregar lista** y las opciones de cada una (Actualizar, Eliminar). Elegir una Lista la activa y sintoniza su Canal 1. ▶ sobre una Lista abre sus opciones: **Actualizar** (la descarga de nuevo; si no cambió dice "Ya está al día"; si falla, conserva la copia anterior y lo dice) y **Eliminar** (confirmación de panel completo que dice cuántos Favoritos se van; borra la Lista, su copia, sus Canales ocultos y esos Favoritos). Cualquiera se puede eliminar, menos la última; si era la Lista activa, pasa a serlo la primera de las otras y sintoniza su Canal 1. Solo la Lista activa se actualiza al abrir la app.
 _Avoid_: biblioteca, gestor de listas
 
 ### Canales
