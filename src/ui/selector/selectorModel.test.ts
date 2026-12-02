@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Channel } from '../../domain/playlist/channel';
 import { resolveFavorites } from '../../domain/favorites/favorites';
 import { ALL_CHANNELS, type ZapScope } from '../../domain/playback/zapScope';
-import { createSelectorModel } from './selectorModel';
+import { createSelectorModel, GROUP_ROWS } from './selectorModel';
 
 const channel = (number: number, name: string, group: string | null): Channel => ({
   key: `${name.toLowerCase()} [cl]`,
@@ -89,6 +89,71 @@ describe('Selector de canales', () => {
     expect(view.column).toBe('groups');
     expect(view.groups[view.group]?.label).toBe('Noticias');
     expect(names(model)).toEqual(['24 Horas', 'CNN Chile']);
+  });
+
+  describe('the Listas entry, at the bottom of the Grupos', () => {
+    const toListas = (model: ReturnType<typeof open>) => {
+      model.press('Left');
+      for (let i = 0; i < 4; i++) model.press('Down'); // Todos → Noticias → Música → General → Listas
+    };
+
+    it('is reached after the last Grupo and leaves the Channels column as it was', () => {
+      const model = open();
+      toListas(model);
+      expect(model.view()).toMatchObject({ column: 'groups', listsFocused: true });
+      expect(model.view().groups[model.view().group]?.label).toBe('General');
+      expect(names(model)).toEqual(['TVN', 'Mega']);
+    });
+
+    it('OK on it opens Mis Listas; Right does nothing there', () => {
+      const model = open();
+      toListas(model);
+      expect(model.press('Right')).toBe('none');
+      expect(model.view().column).toBe('groups');
+      expect(model.press('Ok')).toBe('lists');
+    });
+
+    it('Up leaves it for the last Grupo, listing that Grupo again', () => {
+      const model = open();
+      toListas(model);
+      model.press('Up');
+      expect(model.view().listsFocused).toBe(false);
+      expect(model.view().groups[model.view().group]?.label).toBe('General');
+    });
+
+    it('selecting it with a pointer opens Mis Listas', () => {
+      expect(open().selectGroup(5)).toBe('lists');
+      expect(open().selectGroup(2)).toBe('none');
+    });
+  });
+
+  describe('a Lista with more Grupos than fit', () => {
+    const many = Array.from({ length: 14 }, (_, i) => channel(i + 1, `Canal ${i + 1}`, `g${i + 1}`));
+    const openMany = (scope: ZapScope = ALL_CHANNELS) =>
+      createSelectorModel({ channels: many, favorites: [], scope, currentKey: null, visibleRows: 3 });
+
+    it('scrolls the Grupos (Todos and below) to keep the focused one in view', () => {
+      const model = openMany();
+      expect(model.view().groupsFirst).toBe(0);
+      model.press('Left');
+      for (let i = 0; i < 12; i++) model.press('Down'); // Todos → g11
+      expect(model.view().groupsFirst).toBe(12 - GROUP_ROWS + 1);
+      for (let i = 0; i < 6; i++) model.press('Down'); // past g14 → Listas
+      expect(model.view().listsFocused).toBe(true);
+      expect(model.view().groupsFirst).toBe(15 - GROUP_ROWS);
+      for (let i = 0; i < 20; i++) model.press('Up');
+      expect(model.view().groupsFirst).toBe(0);
+    });
+
+    it('opens with the Grupo of the scope in view', () => {
+      expect(openMany({ list: 'chile', group: 'g14' }).view().groupsFirst).toBe(15 - GROUP_ROWS);
+    });
+
+    it('selecting a Grupo with the pointer keeps it in view', () => {
+      const model = openMany();
+      model.selectGroup(15);
+      expect(model.view().groupsFirst).toBe(15 - GROUP_ROWS);
+    });
   });
 
   it('within a Grupo, focus goes to the current Channel if it belongs, else to the first', () => {

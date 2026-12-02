@@ -3,6 +3,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  lazy,
   onCleanup,
   onMount,
   Show,
@@ -16,6 +17,10 @@ import { zapIndex } from "../../domain/playback/zap";
 import { resolveFavorites } from "../../domain/favorites/favorites";
 import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
 import type { Channel } from "../../domain/playlist/channel";
+import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
+import { createAddFormModel, type FormView } from "../lists/addFormModel";
+import { failureMessage, type AddOutcome } from "../lists/failureMessages";
+import { createListsModel, type ListsAction, type ListsView } from "../lists/listsModel";
 import type { RemoteKey } from "../../domain/remote/remoteKey";
 import type { Storage, VideoPresentation } from "../../platform/types";
 import { createControlsVisibility } from "../input/controlsVisibility";
@@ -50,6 +55,11 @@ import { SoundPill } from "./SoundPill";
 import { KeyCap } from "../keycap/KeyCap";
 import { UpDownArrows } from "./icons";
 import styles from "./TvScreen.module.css";
+
+// Mis Listas and Agregar lista load when the Selector opens, not with the first screen.
+const loadListsViews = () => import("../lists/ListsViews");
+const MyPlaylists = lazy(() => loadListsViews().then((m) => ({ default: m.MyPlaylists })));
+const AddPlaylist = lazy(() => loadListsViews().then((m) => ({ default: m.AddPlaylist })));
 
 const SOURCE_TIMEOUT_MS = 8000;
 const BANNER_MS = 4000;
@@ -90,6 +100,14 @@ interface Props {
   scope: ZapScope;
   onToggleFavorite(key: string): void;
   onScope(scope: ZapScope): void;
+  /** The saved Listas and which is active: Mis Listas shows them. */
+  library: Library;
+  /** The Lista whose Channels `channels` are: when it changes, Channel 1 of the new one is tuned. */
+  listId: string;
+  /** Mis Listas: makes a Lista the active one; resolves false when it could not be opened. */
+  onActivateList(id: string): Promise<boolean>;
+  /** Agregar lista: downloads and saves a Lista, which becomes the active one. */
+  onAddList(url: string, name: string, signal: AbortSignal): Promise<AddOutcome>;
   /** The last Channel watched: undefined while Storage is being read, null when there is none. */
   resume: LastChannel | null | undefined;
   /** Null when the platform cannot persist. */
@@ -230,6 +248,19 @@ export function TvScreen(props: Props) {
         : Math.min(Math.max(on.number - 1, 0), channels.length - 1);
   });
 
+  // Choosing or adding a Lista changes the Lista activa: its Channel 1 plays at once.
+  let shownList = props.listId;
+  createEffect(() => {
+    const id = props.listId;
+    const first = props.channels?.[0];
+    if (id === shownList) return;
+    shownList = id;
+    if (!first) return;
+    tunedByViewer = true;
+    index = 0;
+    tuneChannel(first);
+  });
+
   const exitGuard = createExitGuard({ windowMs: EXIT_WINDOW_MS });
   let hidePrompt: ReturnType<typeof setTimeout> | undefined;
   const onBack = () => {
@@ -332,6 +363,7 @@ export function TvScreen(props: Props) {
   const [rowSize, setRowSize] = createSignal(TV_ROWS);
   const openSelector = () => {
     if (!props.channels) return;
+    void loadListsViews();
     const size = mode() === "touch" ? TOUCH_ROWS : TV_ROWS;
     setRowSize(size);
     selector = createSelectorModel({
@@ -346,9 +378,97 @@ export function TvScreen(props: Props) {
   const closeSelector = () => {
     selector = null;
     setSelectorView(null);
+    adding?.abort();
+    adding = null;
+    form = null;
+    listsModel = null;
+    setPanel(null);
+    setOpening(null);
+  };
+  // Back from anywhere closes everything; Channel changes rebuild the Selector on the new Lista.
+  const reopenSelector = () => {
+    closeSelector();
+    openSelector();
+  };
+
+  // Mis Listas and Agregar lista take the whole panel (the Selector's model stays behind, for ◀).
+  const [panel, setPanel] = createSignal<"lists" | "add" | null>(null);
+  let listsModel: ReturnType<typeof createListsModel> | null = null;
+  const [listsView, setListsView] = createSignal<ListsView | null>(null);
+  const [opening, setOpening] = createSignal<string | null>(null);
+  const [listsProblem, setListsProblem] = createSignal<string | null>(null);
+  let form: ReturnType<typeof createAddFormModel> | null = null;
+  const [formView, setFormView] = createSignal<FormView | null>(null);
+  let adding: AbortController | null = null;
+  const canAddList = () => props.library.playlists.length < MAX_PLAYLISTS;
+
+  const openLists = () => {
+    listsModel = createListsModel({
+      playlists: props.library.playlists,
+      activeId: props.library.activeId,
+      canAdd: canAddList(),
+    });
+    setListsProblem(null);
+    setListsView(listsModel.view());
+    setPanel("lists");
+  };
+  const openAdd = () => {
+    // On a computer OK in a field goes on to the next; on the TV it is left to the field (it opens the TV's keyboard).
+    form = createAddFormModel({ enterAdvances: platform.name === "web" });
+    setFormView(form.view());
+    setPanel("add");
+  };
+  const refreshForm = () => form && setFormView(form.view());
+  const activateList = (id: string) => {
+    if (opening()) return;
+    // The Lista already active: nothing to switch, back to the Selector with the video as it was.
+    if (id === props.library.activeId) return setPanel(null);
+    setOpening(id);
+    setListsProblem(null);
+    void props.onActivateList(id).then((ok) => {
+      if (!selector) return;
+      setOpening(null);
+      if (ok) reopenSelector();
+      else setListsProblem("No se pudo abrir la lista");
+    });
+  };
+  const doListsAction = (action: ListsAction | undefined) => {
+    if (action === "close") return closeSelector();
+    if (action === "back") return setPanel(null);
+    if (action === "add") return openAdd();
+    if (typeof action === "object") return activateList(action.activate);
+    if (listsModel) setListsView(listsModel.view());
+  };
+  const cancelAdd = () => {
+    adding?.abort();
+    adding = null;
+    form = null;
+    setPanel("lists");
+  };
+  const submitAdd = async () => {
+    const current = form;
+    if (!current) return;
+    const { url, name } = current.view();
+    current.start();
+    refreshForm();
+    const controller = new AbortController();
+    adding = controller;
+    const outcome = await props.onAddList(url, name, controller.signal);
+    // Cancelled, or everything closed, meanwhile.
+    if (adding !== controller) return;
+    adding = null;
+    if (outcome.ok) return reopenSelector();
+    current.fail(failureMessage(outcome.reason));
+    refreshForm();
+  };
+  const pressInAdd = (key: RemoteKey) => {
+    const action = form?.press(key);
+    if (action === "cancel") return cancelAdd();
+    if (action === "submit") void submitAdd();
+    refreshForm();
   };
   /** The viewer chose a Channel from a list: the Grupo it was listed in becomes the Alcance del Zapping. */
-  const tuneFromList = (action: Exclude<SelectorAction, "close" | "none">) => {
+  const tuneFromList = (action: Exclude<SelectorAction, "close" | "lists" | "none">) => {
     tunedByViewer = true;
     props.onScope(action.scope);
     const at =
@@ -358,11 +478,17 @@ export function TvScreen(props: Props) {
   const pressInSelector = (key: RemoteKey) => {
     const action = selector?.press(key);
     if (action === "close") return closeSelector();
+    if (action === "lists") return openLists();
     if (action && action !== "none") {
       closeSelector();
       return tuneFromList(action);
     }
     if (selector) setSelectorView(selector.view());
+  };
+  const pressInPanel = (key: RemoteKey) => {
+    if (panel() === "add") return pressInAdd(key);
+    if (panel() === "lists") return doListsAction(listsModel?.press(key));
+    pressInSelector(key);
   };
   // Pointer and touch act on the Selector's model like a key does, then redraw it.
   const withSelector = (act: (model: NonNullable<typeof selector>) => void) => {
@@ -375,11 +501,13 @@ export function TvScreen(props: Props) {
         get favoriteKeys() {
           return props.favoriteKeys;
         },
-        onPickGroup: (index) =>
-          withSelector((model) => model.selectGroup(index)),
+        onPickGroup(index) {
+          if (selector?.selectGroup(index) === "lists") return openLists();
+          if (selector) setSelectorView(selector.view());
+        },
         onPickRow(index) {
           const action = selector?.tuneRow(index);
-          if (!action || action === "none" || action === "close") return;
+          if (!action || action === "none" || action === "close" || action === "lists") return;
           closeSelector();
           tuneFromList(action);
         },
@@ -458,29 +586,30 @@ export function TvScreen(props: Props) {
       numbers.pending()
         ? numbers.confirm()
         : selector
-          ? pressInSelector("Ok")
+          ? pressInPanel("Ok")
           : state()?.status === "unavailable"
             ? retryChannel()
             : openSelector(),
-    onLong: () => (numbers.pending() ? undefined : toggleFavoriteHere()),
+    onLong: () => (numbers.pending() || panel() ? undefined : toggleFavoriteHere()),
   });
 
   onCleanup(
     props.keys.listen(({ key, released }) => {
       if (released) {
-        if (key === "Ok") okPress.up();
+        // The form acts on OK when it is let go, so a held Enter never skips through its fields.
+        if (key === "Ok") return panel() === "add" ? pressInAdd("Ok") : okPress.up();
         return;
       }
       noteInput("key");
       controls.hide();
-      if (key === "Ok") return okPress.down();
+      if (key === "Ok") return panel() === "add" ? undefined : okPress.down();
       const digit = key?.startsWith("Digit") ? Number(key.slice(5)) : null;
       if (digit !== null && !selector) {
         clearTimeout(hideMissing);
         setMissingNumber(null);
         return numbers.digit(digit);
       }
-      if (key && selector) return pressInSelector(key);
+      if (key && selector) return pressInPanel(key);
       if (key === "ChannelUp" || key === "Up") zap(1);
       else if (key === "ChannelDown" || key === "Down") zap(-1);
       else if (key === "Back") onBack();
@@ -581,17 +710,66 @@ export function TvScreen(props: Props) {
           </span>
         </div>
       </Show>
-      <Show when={selectorView()}>
+      <Show when={panel() === null && selectorView()}>
         {(view) => (
           <ChannelSelector
             view={view()}
-            listName="Lista de Chile"
+            listName={activePlaylist(props.library).name}
             currentKey={state()?.channel.key ?? null}
             rowHeight={rowSize().rowHeight}
             visibleRows={rowSize().visibleRows}
             pointer={pointerActions ?? undefined}
             input={mode()}
             onFrameStats={(stats) => props.onSelectorFrames?.(stats)}
+          />
+        )}
+      </Show>
+      <Show when={panel() === "lists" && listsView()}>
+        {(view) => (
+          <MyPlaylists
+            playlists={props.library.playlists}
+            activeId={props.library.activeId}
+            view={view()}
+            canAdd={canAddList()}
+            opening={opening()}
+            problem={listsProblem()}
+            onPick={
+              pointerActions
+                ? (index) => doListsAction(listsModel?.pick(index))
+                : undefined
+            }
+            onHover={
+              pointerActions
+                ? (index) => {
+                    listsModel?.focusRow(index);
+                    if (listsModel) setListsView(listsModel.view());
+                  }
+                : undefined
+            }
+          />
+        )}
+      </Show>
+      <Show when={panel() === "add" && formView()}>
+        {(view) => (
+          <AddPlaylist
+            view={view()}
+            tvKeyboard={platform.name === "tizen"}
+            enterAdvances={platform.name === "web"}
+            onUrl={(value) => {
+              form?.setUrl(value);
+              refreshForm();
+            }}
+            onName={(value) => {
+              form?.setName(value);
+              refreshForm();
+            }}
+            onFocusField={(field) => {
+              form?.focusOn(field);
+            }}
+            onSubmit={() => {
+              if (!form?.view().busy) void submitAdd();
+            }}
+            onCancel={cancelAdd}
           />
         )}
       </Show>

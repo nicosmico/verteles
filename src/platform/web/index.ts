@@ -1,6 +1,7 @@
 import { browserSystemInfo } from '../shared/browserSystemInfo';
 import { fetchText } from '../shared/fetchText';
 import { openBrowserStorage } from '../shared/indexedDbStorage';
+import { isTypingTarget, keyWhileTyping, leavesToField } from '../shared/typing';
 import type { PlatformAdapter } from '../types';
 import { webRemoteKey } from './keys';
 import { createWebPlayer } from './player';
@@ -11,10 +12,12 @@ export const platform: PlatformAdapter = {
   systemInfo: () => browserSystemInfo('web'),
   listenKeys(onKey) {
     const deliver = (released: boolean) => (event: KeyboardEvent) => {
-      const key = webRemoteKey(event.key);
-      // Keys the remote has belong to the app (F1–F4 would otherwise open browser UI).
-      if (key) event.preventDefault();
-      onKey({ key, raw: event.key, released });
+      const raw = event.key;
+      const typing = isTypingTarget(event.target);
+      const key = typing ? keyWhileTyping(webRemoteKey(event.key), raw) : webRemoteKey(event.key);
+      // The remote's keys belong to the app, but what a field is typing stays the field's.
+      if (key && !leavesToField(key, typing)) event.preventDefault();
+      onKey({ key, raw, released, typing });
     };
     const onKeyDown = deliver(false);
     const onKeyUp = deliver(true);

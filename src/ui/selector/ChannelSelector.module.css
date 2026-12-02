@@ -50,24 +50,38 @@
 }
 
 .groups {
-  margin: 0;
-  padding: 0;
-  list-style: none;
   width: 260px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   font-size: 24px;
   letter-spacing: 2px;
   text-transform: uppercase;
 }
 
+/* Fixed-height rows: the Grupos scroll by whole rows (selectorModel.GROUP_ROW_HEIGHT). */
 .group,
 .disabled {
-  padding: 12px 18px;
+  flex-shrink: 0;
+  height: 56px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
   border-radius: 12px;
   color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* Todos and the Grupos: eleven rows (GROUP_ROWS), the rest scroll under them. */
+.window {
+  height: 616px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.windowRows {
+  will-change: transform;
 }
 
 /* The Grupo whose Channels are listed. */
@@ -87,10 +101,52 @@
   opacity: 0.4;
 }
 
-.group + .disabled {
+/* Listas and Ajustes sit at the bottom, apart from the Grupos. */
+.bottomDivider {
   margin-top: auto;
-  border-top: 2px solid var(--color-line, rgba(243, 230, 208, 0.16));
-  border-radius: 0;
+  margin-bottom: 4px;
+  border-top: 2px solid var(--color-line);
+}
+
+.favorites {
+  gap: 12px;
+}
+
+.star2 {
+  display: flex;
+  color: var(--color-accent);
+}
+
+.group[aria-selected='true'] .star2 {
+  color: var(--color-bg);
+}
+
+.divider {
+  margin: 4px 0;
+  border-top: 2px solid var(--color-line);
+}
+
+/* The Lista activa's name, small: what the Grupos below belong to. */
+.listTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 4px;
+  font-size: 18px;
+  letter-spacing: 3px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listTitle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--color-text-muted);
 }
 
 .channels {
@@ -314,10 +370,11 @@
 [data-input='touch'] .group {
   font-size: 30px;
   letter-spacing: 1px;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
+  height: auto;
   min-height: var(--touch-tap);
-  box-sizing: border-box;
+}
+
+[data-input='touch'] .window {
+  height: auto;
+  overflow: visible;
 }

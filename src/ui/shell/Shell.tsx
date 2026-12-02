@@ -1,7 +1,10 @@
 import { platform } from '@platform';
-import { createEffect, createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
-import { CHILE } from '../../domain/playlist/suggested';
+import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
+import { proposeName } from '../../domain/playlist/name';
+import { parsePlaylistUrl } from '../../domain/playlist/playlistUrl';
+import { downloadNewPlaylist } from '../playlist/downloadNewPlaylist';
 import type { KeyPress, Storage } from '../../platform/types';
 import { Diagnostics, type ListaSummary, type OpeningTimes } from '../diagnostics/Diagnostics';
 import { recordLaunch } from '../diagnostics/launches';
@@ -14,6 +17,7 @@ import { toggleFavorite as toggleFavoriteKey } from '../../domain/favorites/favo
 import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
+import type { AddOutcome } from '../lists/failureMessages';
 import { TvScreen, type FirstFrame } from '../tv/TvScreen';
 import { createKeyBus } from './keyBus';
 
@@ -21,12 +25,14 @@ const ZAP_SAMPLES = 10;
 /** The most a Lista load is metered for (ms): a hung download must not keep a frame loop running on the TV. */
 const METER_CAP_MS = 10_000;
 const FAVORITES = 'favorites';
+const PLAYLISTS = 'playlists';
+const ACTIVE_PLAYLIST = 'activePlaylist';
 // Kept under the old name: older versions saved just 'chile' or 'favorites' here, and readZapScope reads both.
 const ZAP_SCOPE = 'activeList';
 const noop = () => {};
 
 /**
- * The app: loads the Lista de Chile, then Ver TV. Diagnóstico opens on top
+ * The app: loads the Lista activa (Chile at first), then Ver TV. Diagnóstico opens on top
  * with the blue key, to measure each version on the TV.
  */
 export function Shell() {
@@ -41,13 +47,20 @@ export function Shell() {
   // Favoritos (Identidades de canal, in marking order) and the Alcance del Zapping.
   const [favoriteKeys, setFavoriteKeys] = createSignal<string[]>([]);
   const [scope, setScope] = createSignal<ZapScope>(ALL_CHANNELS);
+  // The Listas the viewer saved and which one is active; without any, the Lista de Chile.
+  const [library, setLibrary] = createSignal<Library>(initialLibrary());
   void platform.openStorage().then(
     async (opened) => {
-      setStorage(opened);
       void opened.get(LAST_CHANNEL).then(
         (stored) => setResume(readLastChannel(stored)),
         () => setResume(null),
       );
+      // The Lista activa decides what to load, so it is read before Storage is announced.
+      const [playlists, active] = await Promise.all([opened.get<unknown>(PLAYLISTS), opened.get<unknown>(ACTIVE_PLAYLIST)]).catch(
+        () => [undefined, undefined] as const,
+      );
+      setLibrary(readLibrary({ playlists, active }));
+      setStorage(opened);
       void opened.get<unknown>(FAVORITES).then((stored) => {
         if (Array.isArray(stored)) setFavoriteKeys(stored.filter((key): key is string => typeof key === 'string'));
       }, noop);
@@ -69,10 +82,15 @@ export function Shell() {
     setScope(next);
     void storage()?.set(ZAP_SCOPE, next).catch(noop);
   };
+  const saveLibrary = (next: Library) => {
+    setLibrary(next);
+    void storage()?.set(PLAYLISTS, next.playlists).catch(noop);
+    void storage()?.set(ACTIVE_PLAYLIST, next.activeId).catch(noop);
+  };
   const [startupMs, setStartupMs] = createSignal<number | null>(null);
   onMount(() => void measureStartup().then(setStartupMs));
 
-  // The Lista de Chile: the saved copy at once when there is one, refreshed in the background.
+  // The Lista activa: the saved copy at once when there is one, refreshed in the background.
   const [lista, setLista] = createSignal<'loading' | 'failed' | ListaSummary>('loading');
   const [failure, setFailure] = createSignal<LoadFailure>('offline');
   const channels = (): Channel[] | null => {
@@ -81,8 +99,15 @@ export function Shell() {
   };
   // Ver TV shows once the Lista is ready, or before it when the last Channel was saved whole.
   const watching = () => !!channels() || !!resume()?.channel;
-  const load = () => {
-    setLista('loading');
+  // Only the latest load may show its Lista: a switch or an add makes an older one (and its refresh) stale.
+  let loadSeq = 0;
+  /**
+   * Loads a saved Lista. At startup (`initial`) it owns the screen (loading, or the error with Reintentar);
+   * on a switch the Lista on screen stays until the new one is ready, and `false` says it failed.
+   */
+  const load = (playlist: SavedPlaylist, initial: boolean): Promise<boolean> => {
+    const seq = ++loadSeq;
+    if (initial) setLista('loading');
     // Diagnóstico shows how long parsing took and the worst frame while the Lista loaded. The meter
     // stops when parsing ends, and at a hard cap so a hung download never leaves it running on the TV.
     const frames = watchFrames();
@@ -97,8 +122,16 @@ export function Shell() {
     const cap = setTimeout(stopMeter, METER_CAP_MS);
     let parseMs: number | null = null;
     let parses = 0;
-    loadPlaylist({
-      playlist: CHILE,
+    const summary = (found: Channel[], origin: ListaSummary['origin'], parse: number | null): ListaSummary => ({
+      id: playlist.id,
+      name: playlist.name,
+      channels: found,
+      origin,
+      parseMs: parse,
+      worstFrameMs,
+    });
+    return loadPlaylist({
+      playlist,
       storage: storage() ?? null,
       fetchText: platform.fetchText,
       onParsed: (ms) => {
@@ -109,31 +142,65 @@ export function Shell() {
     }).then(
       (loaded) => {
         if (loaded.source === 'network') stopMeter();
-        setLista({ channels: loaded.channels, origin: loaded.source, parseMs: loaded.parseMs, worstFrameMs });
+        if (seq !== loadSeq) return false;
+        batch(() => {
+          // A switch: the Lista becomes the active one and Zapping goes back to Todos.
+          if (library().activeId !== playlist.id) {
+            saveLibrary(activatePlaylist(library(), playlist.id));
+            changeScope(ALL_CHANNELS);
+          }
+          saveLibrary(setChannelCount(library(), playlist.id, loaded.channels.length));
+          setLista(summary(loaded.channels, loaded.source, loaded.parseMs));
+        });
         void loaded.refreshed.then((fresh) => {
           stopMeter();
-          setLista(
-            fresh
-              ? { channels: fresh, origin: 'refreshed', parseMs, worstFrameMs }
-              : { channels: loaded.channels, origin: loaded.source, parseMs: loaded.parseMs, worstFrameMs },
-          );
+          if (seq !== loadSeq) return;
+          if (fresh) saveLibrary(setChannelCount(library(), playlist.id, fresh.length));
+          setLista(fresh ? summary(fresh, 'refreshed', parseMs) : summary(loaded.channels, loaded.source, loaded.parseMs));
         });
+        return true;
       },
       (error: unknown) => {
         stopMeter();
+        if (seq !== loadSeq || !initial) return false;
         setFailure(
           error instanceof PlaylistTooLargeError ? 'too-large' : error instanceof InvalidPlaylistError ? 'invalid' : 'offline',
         );
         setLista('failed');
+        return false;
       },
     );
+  };
+  const retry = () => void load(activePlaylist(library()), true);
+  /** Mis Listas: makes a saved Lista the active one. Resolves false when it could not be opened. */
+  const activateList = (id: string) => {
+    const playlist = library().playlists.find((p) => p.id === id);
+    return playlist ? load(playlist, false) : Promise.resolve(false);
+  };
+  /** Agregar lista: downloads the URL and, if it is a Lista with Channels, saves it and makes it active. */
+  const addList = async (typedUrl: string, typedName: string, signal: AbortSignal): Promise<AddOutcome> => {
+    const checked = parsePlaylistUrl(typedUrl, library().playlists.map((p) => p.id));
+    if (!checked.ok) return checked;
+    const downloaded = await downloadNewPlaylist({ url: checked.url, storage: storage() ?? null, fetchText: platform.fetchText, signal });
+    if (!downloaded.ok) return downloaded;
+    if (signal.aborted) return { ok: false, reason: 'cancelled' };
+    const name = typedName.trim() || proposeName(checked.url) || checked.url;
+    const added = addPlaylist(library(), { url: checked.url, name, channels: downloaded.channels.length });
+    if (!added.ok) return added;
+    loadSeq++;
+    batch(() => {
+      saveLibrary(added.library);
+      changeScope(ALL_CHANNELS);
+      setLista({ id: checked.url, name, channels: downloaded.channels, origin: 'network', parseMs: null, worstFrameMs: null });
+    });
+    return { ok: true };
   };
   // Storage first (undefined while opening): the saved copy decides how fast the app can start.
   let started = false;
   createEffect(() => {
     if (started || storage() === undefined) return;
     started = true;
-    load();
+    void load(activePlaylist(library()), true);
   });
 
   // On a TV, AVPlay draws behind the page: Ver TV must leave the page transparent. On the web the
@@ -166,7 +233,9 @@ export function Shell() {
     <Switch>
       <Match when={watching()}>
         <TvScreen channels={channels()} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
-          favoriteKeys={favoriteKeys()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope} />
+          favoriteKeys={favoriteKeys()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
+          library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
+          onActivateList={activateList} onAddList={addList} />
         <Show when={diagnostics()}>
           <Diagnostics
             info={systemInfo}
@@ -184,7 +253,7 @@ export function Shell() {
         <LoadingScreen />
       </Match>
       <Match when={lista() === 'failed'}>
-        <LoadErrorScreen reason={failure()} onRetry={load} />
+        <LoadErrorScreen reason={failure()} onRetry={retry} />
       </Match>
     </Switch>
   );

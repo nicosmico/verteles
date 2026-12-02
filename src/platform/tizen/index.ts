@@ -1,5 +1,6 @@
 import { fetchText } from '../shared/fetchText';
 import { openBrowserStorage } from '../shared/indexedDbStorage';
+import { isTypingTarget, keyWhileTyping, leavesToField } from '../shared/typing';
 import type { PlatformAdapter } from '../types';
 import { KEYS_TO_REGISTER, tizenRemoteKey } from './keys';
 import { createTizenPlayer } from './player';
@@ -17,9 +18,12 @@ export const platform: PlatformAdapter = {
     for (const keyName of KEYS_TO_REGISTER) read(() => samsung().tizen?.tvinputdevice?.registerKey?.(keyName));
 
     const deliver = (released: boolean) => (event: KeyboardEvent) => {
-      const key = tizenRemoteKey(event.keyCode);
-      if (key) event.preventDefault();
-      onKey({ key, raw: String(event.keyCode), released });
+      const raw = String(event.keyCode);
+      const typing = isTypingTarget(event.target);
+      const key = typing ? keyWhileTyping(tizenRemoteKey(event.keyCode), raw) : tizenRemoteKey(event.keyCode);
+      // The remote's keys belong to the app, but what a field is typing stays the field's.
+      if (key && !leavesToField(key, typing)) event.preventDefault();
+      onKey({ key, raw, released, typing });
     };
     const onKeyDown = deliver(false);
     const onKeyUp = deliver(true);

@@ -22,6 +22,8 @@ export interface KeyPress {
   raw: string;
   /** True when the key is let go: telling a press from a held key (mantener OK) needs both. */
   released: boolean;
+  /** The key came from a text field (the form's URL): only Up, Down, OK and Back are ever reported then; the rest is the field's. */
+  typing: boolean;
 }
 
 /** Small key-value persistence for app state that must survive a restart. */
