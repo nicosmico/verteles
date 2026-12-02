@@ -54,20 +54,8 @@ export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
   const { playlist, storage, signal, maxBytes = MAX_PLAYLIST_BYTES, now = () => performance.now(), onParsed } = options;
   const key = `playlist:${playlist.url}`;
   const download = () => downloadPlaylistText({ url: playlist.url, fetchText: options.fetchText, signal, maxBytes, timeoutMs: options.timeoutMs });
-  const parse = async (text: string) => {
-    // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
-    if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
-    const startedAt = now();
-    const channels = await importPlaylistInChunks(text, {
-      country: playlist.country,
-      yieldThread: options.yieldThread ?? yieldToBrowser,
-      signal,
-    });
-    const parseMs = now() - startedAt;
-    onParsed?.(parseMs);
-    return { channels, parseMs };
-  };
-  const save = (text: string) => storage?.set(key, { text, savedAt: Date.now() } satisfies SavedPlaylist).catch(() => {});
+  const parse = (text: string, persist: boolean) =>
+    parseAndSave(text, { playlist, storage, signal, persist, yieldThread: options.yieldThread, now, onParsed });
 
   const saved = await storage?.get<SavedPlaylist>(key).catch(() => undefined);
   if (saved) {
@@ -75,19 +63,47 @@ export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
     const refreshed = download()
       .then(async (text) => {
         if (text === saved.text) return null;
-        const { channels } = await parse(text);
-        await save(text);
-        return channels;
+        return (await parse(text, true)).channels;
       })
       .catch(() => null);
-    const { channels, parseMs } = await parse(saved.text);
+    const { channels, parseMs } = await parse(saved.text, false);
     return { channels, source: 'saved', parseMs, refreshed };
   }
 
   const text = await download();
-  const { channels, parseMs } = await parse(text);
-  await save(text);
+  const { channels, parseMs } = await parse(text, true);
   return { channels, source: 'network', parseMs, refreshed: Promise.resolve(null) };
+}
+
+/**
+ * Parses a Lista's text in chunks and, with `persist`, saves it as the copy on this device. Nothing is saved
+ * once `signal` is aborted (a deleted Lista must leave no copy behind). Rejects with InvalidPlaylistError for
+ * text that is not a Lista (or, with `rejectEmpty`, one with no Channels) and with AbortError when cancelled.
+ */
+export async function parseAndSave(
+  text: string,
+  options: {
+    playlist: { url: string; country?: string };
+    storage: Storage | null;
+    signal?: AbortSignal;
+    persist: boolean;
+    rejectEmpty?: boolean;
+    yieldThread?: () => Promise<void>;
+    now?: () => number;
+    onParsed?: (ms: number) => void;
+  },
+): Promise<{ channels: Channel[]; parseMs: number }> {
+  const { playlist, storage, signal, now = () => performance.now() } = options;
+  // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
+  if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
+  const startedAt = now();
+  const channels = await importPlaylistInChunks(text, { country: playlist.country, yieldThread: options.yieldThread ?? yieldToBrowser, signal });
+  const parseMs = now() - startedAt;
+  options.onParsed?.(parseMs);
+  throwIfAborted(signal);
+  if (options.rejectEmpty && channels.length === 0) throw new InvalidPlaylistError();
+  if (options.persist) await storage?.set(`playlist:${playlist.url}`, { text, savedAt: Date.now() } satisfies SavedPlaylist).catch(() => {});
+  return { channels, parseMs };
 }
 
 /**

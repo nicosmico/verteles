@@ -135,12 +135,21 @@ export function Shell() {
   const watching = () => !!channels() || !!resume()?.channel;
   // Only the latest load may show its Lista: a switch or an add makes an older one (and its refresh) stale.
   let loadSeq = 0;
+  // The load in flight (and its background refresh): replaced, cancelled or deleted, it must never save its copy.
+  let loading: AbortController | null = null;
+  const supersedeLoad = () => {
+    loadSeq++;
+    loading?.abort();
+    loading = null;
+  };
   /**
    * Loads a saved Lista. At startup (`initial`) it owns the screen (loading, or the error with Reintentar);
    * on a switch the Lista on screen stays until the new one is ready, and `false` says it failed.
    */
   const load = (playlist: SavedPlaylist, initial: boolean): Promise<ActivateOutcome> => {
-    const seq = ++loadSeq;
+    supersedeLoad();
+    const seq = loadSeq;
+    const controller = (loading = new AbortController());
     if (initial) setLista('loading');
     // Diagnóstico shows how long parsing took and the worst frame while the Lista loaded. The meter
     // stops when parsing ends, and at a hard cap so a hung download never leaves it running on the TV.
@@ -168,6 +177,7 @@ export function Shell() {
       playlist,
       storage: storage() ?? null,
       fetchText: platform.fetchText,
+      signal: controller.signal,
       onParsed: (ms) => {
         parseMs = ms;
         // A second parse is the background refresh's; with a saved copy it is the last one.
@@ -213,7 +223,7 @@ export function Shell() {
     return playlist ? load(playlist, false) : Promise.resolve('failed');
   };
   /** The viewer closed everything while a Lista was opening: that load must never touch the screen. */
-  const cancelActivate = () => void loadSeq++;
+  const cancelActivate = supersedeLoad;
   /** Agregar lista: downloads the URL and, if it is a Lista with Channels, saves it and makes it active. */
   const addList = async (typedUrl: string, typedName: string, signal: AbortSignal): Promise<AddOutcome> => {
     const checked = parsePlaylistUrl(typedUrl, library().playlists.map((p) => p.id));
@@ -224,7 +234,7 @@ export function Shell() {
     const name = typedName.trim() || proposeName(checked.url) || checked.url;
     const added = addPlaylist(library(), { url: checked.url, name, channels: downloaded.channels.length });
     if (!added.ok) return added;
-    loadSeq++;
+    supersedeLoad();
     batch(() => {
       saveLibrary(added.library);
       changeScope(ALL_CHANNELS);

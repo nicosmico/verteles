@@ -48,6 +48,18 @@ export function MyPlaylists(props: ListsProps) {
     if (props.working?.id === playlist.id) return props.working.what === 'refresh' ? 'Actualizando…' : 'Eliminando…';
     return null;
   };
+  // The footer hints for what the keys do now: the confirmation, the options of a Lista, or the Listas.
+  const hints = (): ReadonlyArray<readonly [string, string]> => {
+    if (props.view.confirm) return [['arrows', 'Elegir'], ['OK', 'Confirmar'], ['◀', 'Cancelar'], ['Back', 'Cerrar todo']];
+    if (props.view.options) return [['arrows', 'Recorrer'], ['OK', 'Elegir'], ['◀', 'Cerrar'], ['Back', 'Cerrar todo']];
+    return [
+      ['arrows', 'Recorrer'],
+      ['OK', 'Usar'],
+      ...(props.view.focused < props.playlists.length ? ([['▶', 'Opciones']] as const) : []),
+      ['◀', 'Volver'],
+      ['Back', 'Cerrar todo'],
+    ];
+  };
   return (
     <nav aria-label="Mis Listas" class={styles.panel} classList={{ [styles.interactive as string]: !!props.onPick }}>
       <header class={styles.header} classList={{ [styles.dimmed as string]: !!props.view.confirm }}>
@@ -167,80 +179,14 @@ export function MyPlaylists(props: ListsProps) {
       </Show>
 
       <footer class={styles.footer}>
-        <Show
-          when={props.view.confirm}
-          fallback={
-            <Show
-              when={props.view.options}
-              fallback={
-                <>
-                  <span class={styles.hint}>
-                    <KeyCap>
-                      <UpDownArrows />
-                    </KeyCap>
-                    Recorrer
-                  </span>
-                  <span class={styles.hint}>
-                    <KeyCap>OK</KeyCap>
-                    Usar
-                  </span>
-                  <Show when={props.view.focused < props.playlists.length}>
-                    <span class={styles.hint}>
-                      <KeyCap>▶</KeyCap>
-                      Opciones
-                    </span>
-                  </Show>
-                  <span class={styles.hint}>
-                    <KeyCap>◀</KeyCap>
-                    Volver
-                  </span>
-                  <span class={styles.hint}>
-                    <KeyCap>Back</KeyCap>
-                    Cerrar todo
-                  </span>
-                </>
-              }
-            >
-              <span class={styles.hint}>
-                <KeyCap>
-                  <UpDownArrows />
-                </KeyCap>
-                Recorrer
-              </span>
-              <span class={styles.hint}>
-                <KeyCap>OK</KeyCap>
-                Elegir
-              </span>
-              <span class={styles.hint}>
-                <KeyCap>◀</KeyCap>
-                Cerrar
-              </span>
-              <span class={styles.hint}>
-                <KeyCap>Back</KeyCap>
-                Cerrar todo
-              </span>
-            </Show>
-          }
-        >
-          <span class={styles.hint}>
-            <KeyCap>
-              <UpDownArrows />
-            </KeyCap>
-            Elegir
-          </span>
-          <span class={styles.hint}>
-            <KeyCap>OK</KeyCap>
-            Confirmar
-          </span>
-          <span class={styles.hint}>
-            <KeyCap>◀</KeyCap>
-            Cancelar
-          </span>
-          <span class={styles.hint}>
-            <KeyCap>Back</KeyCap>
-            Cerrar todo
-          </span>
-        </Show>
+        <For each={hints()}>
+          {([key, label]) => (
+            <span class={styles.hint}>
+              <KeyCap>{key === 'arrows' ? <UpDownArrows /> : key}</KeyCap>
+              {label}
+            </span>
+          )}
+        </For>
       </footer>
     </nav>
   );

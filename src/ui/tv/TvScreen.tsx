@@ -428,6 +428,7 @@ export function TvScreen(props: Props) {
     setSelectorView(null);
     adding?.abort();
     adding = null;
+    // Back during the opening phase of a delete (the next Lista loading) cancels it: nothing is deleted.
     if (opening() || working()?.what === "remove") props.onCancelActivate();
     form = null;
     listsModel = null;
@@ -499,13 +500,16 @@ export function TvScreen(props: Props) {
       setWorking(null);
       // The Lista on screen changed: the Selector is rebuilt on its new Channels (the Channel on screen stays).
       if (result.status === "updated" && id === props.listId && selector) buildSelector();
-      setListsNotice(refreshNotice(result));
+      const notice = refreshNotice(result);
+      if (notice) setListsNotice(notice);
     });
   };
   const removeList = (id: string) => {
     const job = { id, what: "remove" as const };
     const name = props.library.playlists.find((p) => p.id === id)?.name ?? "";
     const at = props.library.playlists.findIndex((p) => p.id === id);
+    // The Channel on screen is of this Lista (a Favorito of it, or one of the Lista activa).
+    const playingDoomed = !!current && listOf(current) === id;
     setWorking(job);
     setListsNotice(null);
     void props.onRemoveList(id).then((outcome) => {
@@ -522,10 +526,14 @@ export function TvScreen(props: Props) {
         });
         return;
       }
+      // The Lista activa's Channel 1 took over and was saved; otherwise the Channel on screen has no Lista to resume in.
+      if (playingDoomed && !outcome.wasActive) void props.storage?.remove(LAST_CHANNEL).catch(() => {});
       // The Lista that took over (or the one that was next to the deleted one) gets the focus.
       const { playlists, activeId } = props.library;
       const near = playlists[Math.min(at, playlists.length - 1)]?.id;
       if (outcome.wasActive && selector) buildSelector();
+      // The viewer went elsewhere meanwhile (Agregar lista, say): leave them there.
+      if (panel() !== "lists") return;
       openLists(outcome.wasActive ? activeId : near);
       setListsNotice(removedNotice(name, outcome));
     });
@@ -639,6 +647,8 @@ export function TvScreen(props: Props) {
   let hideNotice: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(hideNotice));
   const toggleFavorite = (channel: Channel) => {
+    // Its Lista was deleted while it was on screen: marking it would leave a Favorito with no Lista.
+    if (!props.library.playlists.some((p) => p.id === listOf(channel))) return;
     setFavoriteNotice(
       isFavoriteChannel(channel)
         ? "Quitado de Favoritos"

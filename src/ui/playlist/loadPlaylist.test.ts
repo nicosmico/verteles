@@ -88,4 +88,20 @@ describe('loadPlaylist', () => {
 
     await expect(loadPlaylist({ playlist: CHILE, storage: null, fetchText: hung, timeoutMs: 20 })).rejects.toMatchObject({ name: 'AbortError' });
   });
+
+  it('never saves a refresh that was cancelled while it was in flight (a deleted Lista leaves no copy behind)', async () => {
+    const key = 'playlist:https://lists.example/chile.m3u';
+    const storage = memoryStorage({ [key]: { text: m3u('TVN'), savedAt: 1 } });
+    const controller = new AbortController();
+    let answer!: (text: string) => void;
+    const fetchText = () => new Promise<string>((resolve) => (answer = resolve));
+
+    const loaded = await loadPlaylist({ playlist: CHILE, storage, fetchText, signal: controller.signal });
+    controller.abort();
+    await storage.remove(key);
+    answer(m3u('TVN', 'Mega'));
+
+    expect(await loaded.refreshed).toBeNull();
+    expect(storage.data[key]).toBeUndefined();
+  });
 });

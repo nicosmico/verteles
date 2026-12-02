@@ -10,8 +10,8 @@ export type RefreshReport = { status: 'same' } | { status: 'updated'; channels: 
 
 const KEPT = 'Se mantiene la copia anterior.';
 
-/** What Mis Listas says when Actualizar ends: a failure always says the Lista was left as it was. */
-export function refreshNotice(result: RefreshReport): Notice {
+/** What Mis Listas says when Actualizar ends: a failure always says the Lista was left as it was; a cancelled one says nothing. */
+export function refreshNotice(result: RefreshReport): Notice | null {
   switch (result.status) {
     case 'same':
       return { tone: 'ok', text: 'Ya está al día' };
@@ -19,6 +19,8 @@ export function refreshNotice(result: RefreshReport): Notice {
       return { tone: 'ok', text: `Lista actualizada · ${result.channels} ${result.channels === 1 ? 'canal' : 'canales'}` };
     case 'failed':
       switch (result.reason) {
+        case 'cancelled':
+          return null;
         case 'not-m3u':
           return { tone: 'error', text: `No se pudo actualizar: el archivo ya no es una lista M3U. ${KEPT}` };
         case 'too-large':
