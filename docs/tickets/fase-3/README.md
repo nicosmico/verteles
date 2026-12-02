@@ -1,19 +1,19 @@
 # Tickets — Fase 3: Mis Listas
 
-Avance: issue de la fase pendiente · Spec: [`../../specs/fase-3-mis-listas.md`](../../specs/fase-3-mis-listas.md) (borrador) · Diseño: [`../../design/guia-visual.md`](../../design/guia-visual.md)
+Avance: [issue #48](https://github.com/nicosmico/verteles/issues/48) · Spec: [`../../specs/fase-3-mis-listas.md`](../../specs/fase-3-mis-listas.md) · Diseño: [`../../design/guia-visual.md`](../../design/guia-visual.md) y [`../../design/fase-3/`](../../design/fase-3/)
 
 | # | Ticket | Issue | Tipo | Depende de | Lo implementa |
 |---|---|---|---|---|---|
-| 01 | [Parseo por tandas](01-parseo-por-tandas.md) | pendiente | AFK | — | Principal |
-| 02 | [Catálogo de países y Lista activa (televisor)](02-catalogo-y-lista-activa.md) | pendiente | AFK | 01 | Principal |
-| 03 | [Favoritos entre Listas](03-favoritos-entre-listas.md) | pendiente | AFK | 02 | Principal |
-| 04 | [Mis Listas en el teléfono y con puntero](04-mis-listas-telefono-y-puntero.md) | pendiente | AFK | 02 | Sonnet (alto) + revisión |
-| 05 | [Eliminar y actualizar Listas](05-eliminar-y-actualizar-listas.md) | pendiente | AFK | 02, 04 | Sonnet (alto) + revisión |
-| 06 | [Agregar una Lista por URL](06-agregar-por-url.md) | pendiente | AFK | 04 | Sonnet (alto) + revisión |
-| 07 | [Ocultar Canales](07-ocultar-canales.md) | pendiente | AFK | 02 | Sonnet (alto) + revisión |
-| 08 | [Ajustes](08-ajustes.md) | pendiente | AFK | 05, 07 | Sonnet (medio) + revisión |
-| 09 | [Lanzamiento v0.4.0 y prueba en el TV](09-lanzamiento-y-prueba-en-tv.md) | pendiente | HITL | todos | Principal + dueño del TV |
+| 01 | [Parseo por tandas](01-parseo-por-tandas.md) | [#49](https://github.com/nicosmico/verteles/issues/49) | AFK | — | Principal |
+| 02 | [Agregar una Lista por URL y cambiar de Lista (televisor)](02-agregar-lista-por-url-tv.md) | [#50](https://github.com/nicosmico/verteles/issues/50) | AFK | 01 | Principal |
+| 03 | [Favoritos globales](03-favoritos-globales.md) | [#51](https://github.com/nicosmico/verteles/issues/51) | AFK | 02 | Principal |
+| 04 | [Eliminar y actualizar Listas](04-eliminar-y-actualizar-listas.md) | [#52](https://github.com/nicosmico/verteles/issues/52) | AFK | 02, 03 | Sonnet (alto) + revisión |
+| 05 | [Opciones del canal y Ocultar canales](05-opciones-del-canal-y-ocultar.md) | [#53](https://github.com/nicosmico/verteles/issues/53) | AFK | 03 | Principal |
+| 06 | [Ajustes](06-ajustes.md) | [#54](https://github.com/nicosmico/verteles/issues/54) | AFK | 04, 05 | Sonnet (medio) + revisión |
+| 07 | [Listas, Favoritos y opciones en el teléfono y con puntero](07-telefono-y-puntero.md) | [#55](https://github.com/nicosmico/verteles/issues/55) | AFK | 02–06 | Sonnet (alto) + revisión |
+| 08 | [Lanzamiento v0.4.0 y prueba en el TV](08-lanzamiento-y-prueba-en-tv.md) | [#56](https://github.com/nicosmico/verteles/issues/56) | HITL | 01–07 | Principal + dueño del TV |
+| 09 | [Catálogo de Listas sugeridas de iptv-org (opcional)](09-catalogo-iptv-org-opcional.md) | [#57](https://github.com/nicosmico/verteles/issues/57) | AFK | 02 | Sonnet (alto) + revisión |
 
-**Orden:** 01 primero (sin él, una Lista grande puede trabar el televisor). Luego 02, la rebanada central. Después 03, 04 y 07 en paralelo; 05 y 06 tras 04; 08 al final de las funciones; 09 cierra. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.
+**Orden:** 01 primero (sin él, una Lista grande puede trabar el televisor). Luego 02, la rebanada central (agregar por URL y cambiar de Lista con el control). Después 03 (Favoritos globales), 04 (eliminar y actualizar) y 05 (Opciones del canal y Ocultar); 06 (Ajustes) tras 04 y 05; 07 (teléfono y puntero) al final de las funciones; 08 cierra con el lanzamiento y la prueba en el televisor. 09 (catálogo de iptv-org) es **opcional** y no bloquea el lanzamiento. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.
 
-Antes de empezar, el dueño responde las **preguntas abiertas** de la spec: algunas cambian los tickets (3 → ticket 03, 4 y 5 → ticket 07, 6 → ticket 05).
+**Estado (02-12-2026):** decisiones del dueño registradas en la spec; issues creadas; ningún ticket implementado todavía.

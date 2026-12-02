@@ -1,100 +1,118 @@
 # Spec — Fase 3: Mis Listas
 
-**Versión:** `v0.4.0` · **Estado:** borrador para revisión (02-12-2026)
+**Versión:** `v0.4.0` · **Estado:** decisiones del dueño registradas (02-12-2026) · listo para implementar
 
 ## Problema
 
-Hasta la fase 2, Verteles solo conoce una Lista: la de Chile, fija en el código. Quien vive en otro país, o quiere los Canales de otra Lista, no puede usar la app. Tampoco puede sacar de la vista los Canales que nunca mira (el Zapping pasa por todos), y en el Selector *Listas* y *Ajustes* siguen deshabilitados.
+Hasta la fase 2, Verteles solo conoce una Lista: la de Chile, fija en el código. Quien quiere los Canales de otra Lista no puede usar la app. Tampoco puede sacar de la vista los Canales que nunca mira (el Zapping pasa por todos), y en el Selector *Listas* y *Ajustes* siguen deshabilitados.
 
 ## Solución
 
 Que el espectador arme sus propias Listas, sin salir de la app y en las tres formas de uso (ADR-0012):
 
-- **Catálogo de Listas sugeridas**: una por país, de [iptv-org](https://github.com/iptv-org/iptv). Se elige un país y la Lista queda agregada.
-- **Agregar por URL**: pegar la dirección de cualquier M3U (teléfono y computador; ver "Fuera de alcance" para el televisor).
-- **Cambiar la Lista activa**, **eliminar** y **actualizar** Listas.
-- **Ocultar Canales** de una Lista, y devolverlos desde **Ajustes**.
-- **Favoritos** que sobreviven al cambio de Lista.
+- **Agregar una Lista por URL** en el televisor (con su teclado en pantalla o un teclado conectado), el teléfono y el computador. Sin catálogo por ahora: la app parte con la Lista de Chile y cada quien agrega la que quiera, sea o no de un país.
+- **Cambiar la Lista activa** (queda activa y sintoniza su Canal 1), **eliminar** y **actualizar** Listas.
+- **Favoritos globales**, uno solo para todas las Listas, claramente separado de la Lista activa.
+- **Opciones del canal** (Favorito, Ocultar) sin tecla de color, y **Ocultar Canales** con devolución desde **Ajustes**.
 
-Diseño: [`docs/design/guia-visual.md`](../design/guia-visual.md) (*Archivo ámbar*); las pantallas nuevas reutilizan el Panel, las filas y el foco del Selector.
+Diseño: [`docs/design/guia-visual.md`](../design/guia-visual.md) (*Archivo ámbar*) y las pantallas aprobadas en [`docs/design/fase-3/`](../design/fase-3/); reutilizan el Panel, las filas y el foco del Selector.
+
+### Pantallas aprobadas
+
+| Pantalla | Imagen |
+|---|---|
+| Televisor · Selector (★ Favoritos, divisor, Lista activa y sus Grupos, Listas y Ajustes) | [`01-tv-selector.png`](../design/fase-3/01-tv-selector.png) |
+| Televisor · Opciones del canal (▶ sobre un Canal) | [`01b-tv-canal-opciones.png`](../design/fase-3/01b-tv-canal-opciones.png) |
+| Televisor · Mis Listas (panel completo) | [`02-tv-listas.png`](../design/fase-3/02-tv-listas.png) |
+| Televisor · Opciones de una Lista (Actualizar, Eliminar) | [`02b-tv-listas-opciones.png`](../design/fase-3/02b-tv-listas-opciones.png) |
+| Televisor · Agregar lista (URL y nombre) | [`03-tv-agregar.png`](../design/fase-3/03-tv-agregar.png) |
+| Televisor · Agregar lista con error | [`04-tv-agregar-error.png`](../design/fase-3/04-tv-agregar-error.png) |
+| Televisor · Confirmar eliminar | [`05-tv-eliminar.png`](../design/fase-3/05-tv-eliminar.png) |
+| Televisor · Ajustes | [`06-tv-ajustes.png`](../design/fase-3/06-tv-ajustes.png) |
+| Televisor · Favoritos (con el nombre de la Lista bajo cada Canal) | [`10-tv-favoritos.png`](../design/fase-3/10-tv-favoritos.png) |
+| Teléfono · fila `LISTA: CHILE ▾` con ▲ ▼ y chip ★ Favoritos | [`07-phone-lista.png`](../design/fase-3/07-phone-lista.png) |
+| Teléfono · hoja de opciones del canal (pulsación larga) | [`07b-phone-canal-opciones.png`](../design/fase-3/07b-phone-canal-opciones.png) |
+| Teléfono · hoja de Listas | [`08-phone-sheet.png`](../design/fase-3/08-phone-sheet.png) |
+| Teléfono · Favoritos | [`09-phone-favoritos.png`](../design/fase-3/09-phone-favoritos.png) |
 
 ## Historias
 
-1. Como espectador, quiero agregar la Lista de mi país desde un catálogo, sin buscar ni escribir direcciones.
-2. Como espectador, quiero cambiar la Lista activa y que el Selector, el Zapping y los Números pasen a ser los de esa Lista.
-3. Como espectador, quiero agregar una Lista por su URL desde el teléfono o el computador.
-4. Como espectador, quiero eliminar una Lista que ya no uso y actualizarla cuando cambió.
+1. Como espectador, quiero agregar una Lista pegando o escribiendo su URL, también en el televisor.
+2. Como espectador, quiero que al elegir una Lista se active y empiece a reproducir su Canal 1.
+3. Como espectador, quiero eliminar una Lista que ya no uso y actualizarla cuando cambió.
+4. Como espectador, quiero tener un solo Favoritos para todas mis Listas y saber de qué Lista es cada Canal.
 5. Como espectador, quiero ocultar los Canales que no veo, para que el Selector y el Zapping no pasen por ellos, y poder devolverlos.
-6. Como espectador, quiero que mis Favoritos sigan ahí aunque cambie de Lista.
-7. Como espectador, quiero que el televisor no se trabe ni se ponga lento al agregar o abrir una Lista grande.
-8. Como espectador, quiero que todo esto se pueda hacer con el control remoto, con el dedo o con el mouse.
+6. Como espectador, quiero que el televisor no se trabe al agregar o abrir una Lista grande.
+7. Como espectador, quiero que todo esto se pueda hacer con el control remoto, con el dedo o con el mouse.
 
 ## Comportamiento
 
 | Situación | Comportamiento |
 |---|---|
-| *Listas* en el Selector | Se habilita. OK abre **Mis Listas**: un panel (mismo lugar y estilo que el Selector) con las Listas guardadas (la activa dice `ACTIVA`, con su cantidad de Canales) y, al final, la fila **Agregar Lista** |
-| OK sobre una Lista guardada | La activa y vuelve al Selector con esa Lista. El Canal que se estaba viendo sigue en pantalla hasta que se elija otro; el foco del Selector parte en el Canal 1 |
-| ▶ sobre una Lista guardada | Abre sus acciones: **Actualizar ahora** y **Eliminar** (con confirmación) |
-| **Agregar Lista** | Abre el **catálogo de países** (≈ 250, virtualizado): fila con nombre en español y código. OK sobre un país descarga y agrega su Lista, la activa y avisa "Lista de Chile agregada · 214 Canales" |
-| País ya agregado | La fila dice `AGREGADA`; OK la activa |
-| Descarga que falla | Aviso en el panel ("No se pudo descargar la Lista"); no se agrega nada. Reintentar con OK |
-| Descarga lenta | Fila con `DESCARGANDO…`; el video, el Selector y las teclas siguen respondiendo |
-| Agregar por URL (teléfono y puntero) | **Agregar Lista** ofrece, además del catálogo, un campo "Dirección de la Lista (M3U)". Valida que sea `http(s)` y que traiga al menos un Canal; el nombre se pide o se toma del host |
-| Agregar por URL en el televisor | No se ofrece: la fila no aparece y el panel dice "Para agregar una dirección, usa el teléfono o el computador" (las Listas viven en cada dispositivo; ver "Preguntas abiertas") |
-| Eliminar la Lista activa | Pasa a ser activa la primera de las otras. La última Lista no se puede eliminar |
-| Lista activa distinta | El Alcance del Zapping vuelve a *Todos* (los Grupos son de cada Lista). Si el Canal en pantalla no está en la Lista, ▲▼ parte desde su Canal 1 |
-| Favoritos | Siguen siendo los mismos al cambiar de Lista: se reproducen aunque su Lista no sea la activa. Se marcan igual que antes, desde cualquier Lista |
-| Ocultar un Canal (televisor) | Tecla **amarilla** sobre un Canal del Selector. Aviso "Canal oculto · Ajustes lo devuelve" |
-| Ocultar un Canal (teléfono y puntero) | Botón ⊘ en cada fila (en el puntero aparece al pasar el mouse, como la ★) |
-| Canal oculto | No aparece en el Selector ni en el Zapping ni se salta a él con los números; conserva su Número de canal (la numeración de la Lista no cambia) |
-| Ocultar el Canal en pantalla | Sigue en pantalla; el próximo Zapping parte desde su posición |
-| Ajustes | Se habilita. Contiene: **Canales ocultos** (por Lista, con botón para devolverlos), **Actualizar Listas ahora** y **Acerca de** (versión y Plataforma) |
-| Apertura de la app | Carga la Lista activa desde la copia guardada y la actualiza en segundo plano, como hoy. Las otras Listas no se tocan hasta activarlas o actualizarlas |
-| Primera apertura tras actualizar la app | La Lista de Chile sigue agregada y activa; nada se pierde |
+| Primera apertura | La app parte con la Lista de Chile agregada y activa. Quien ya tenía la app no pierde nada |
+| Columna de Grupos (televisor) | De arriba abajo: **★ Favoritos**, divisor, el **nombre de la Lista activa** como título pequeño con sus Grupos debajo (*Todos*, *Noticias*…), y al fondo **Listas** y **Ajustes** |
+| Teléfono | Una fila con `LISTA: CHILE ▾` a la izquierda y ▲ (Anterior) ▼ (Siguiente) compactos a la derecha; los botones grandes Anterior/Siguiente desaparecen. Bajo ella, los chips: **★ Favoritos**, un divisor vertical y los chips de la Lista activa |
+| Favoritos | Es **uno solo para todas las Listas** y no es parte de la Lista activa; la interfaz lo separa (divisor). Sus filas muestran el nombre de la Lista, pequeño, bajo el nombre del Canal |
+| Favorito y Lista | Cada Favorito recuerda su Lista: el mismo Canal en dos Listas son dos Favoritos. Sintonizar un Favorito no cambia la Lista activa |
+| *Listas* en el Selector | OK abre **Mis Listas**, que ocupa **todo el panel** del Selector (sin columna izquierda): las Listas guardadas (la activa dice `ACTIVA`, con su cantidad de Canales) y **+ Agregar lista**. ◀ vuelve al Selector; Back cierra todo y deja el video |
+| OK sobre una Lista | La hace activa y sintoniza **su Canal 1** de inmediato; el Alcance del Zapping vuelve a *Todos* |
+| Opciones de una Lista | ▶ sobre la fila las abre: **Actualizar** y **Eliminar**. ◀ las cierra (un paso atrás); Back cierra todo |
+| **Agregar lista** | Panel completo con el campo de URL y el nombre. En el televisor, el campo abre el **teclado en pantalla del televisor** (o un teclado conectado); en teléfono y computador, el teclado del sistema. El nombre se propone a partir de la URL y es editable |
+| URL no válida o inaccesible | Se muestra el error ("No se pudo descargar la lista" o "El archivo no es una lista M3U") y **no se guarda nada** |
+| Descarga lenta | La fila dice `DESCARGANDO…`; el video, el Selector y las teclas siguen respondiendo |
+| Eliminar una Lista | Siempre con **confirmación en panel completo**; dice cuántos **Favoritos** se van con ella y borra su copia, sus Canales ocultos y esos Favoritos. Cualquier Lista se puede eliminar, también Chile, **pero nunca la última**. Si era la activa, pasa a serlo la primera de las otras y sintoniza su Canal 1 |
+| Máximo de Listas | 10 |
+| Opciones del canal (televisor) | Con foco en un Canal, ▶ abre **★ Agregar a Favoritos / Quitar de Favoritos** y **Ocultar canal**. ◀ cierra el menú; Back cierra todo. No hay tecla amarilla. La **pulsación larga de OK** queda como atajo oculto para Favorito |
+| Opciones del canal (teléfono) | **Pulsación larga** sobre la fila abre una hoja inferior con Favoritos / Ocultar; la ★ sigue en cada fila. Con puntero, ★ y ⊘ aparecen al pasar el mouse |
+| Hoja de Listas (teléfono) | `LISTA ▾` abre una hoja inferior con las Listas, **+ Agregar lista** y las opciones de cada Lista |
+| Back (televisor) | **Cierra todo de una vez y deja el video** (Selector, Listas, Ajustes, menús de opciones, confirmación de eliminar), como la lista de canales propia del televisor. ◀ es el paso atrás dentro del menú: cierra las opciones, vuelve a los Grupos, o deja Listas/Ajustes y vuelve al Selector. **Excepción, Agregar lista**: Back primero cierra el teclado en pantalla (comportamiento del sistema) y luego cancela el formulario y vuelve a Listas, para no perder por accidente una URL a medio escribir. Todos los pies de pantalla del televisor dicen "Back Cerrar todo" (en el formulario, "Back Cancelar") |
+| Canal oculto | No aparece en el Selector ni en el Zapping ni se salta a él con los números. **Conserva su Número de canal** (quedan huecos). Se recupera en **Ajustes → Canales ocultos** |
+| Ocultar el Canal en pantalla | Sigue en pantalla; el próximo Zapping parte de su posición |
+| Ajustes | Panel completo. Contiene **Actualizar listas ahora**, **Canales ocultos** y **Acerca de** (versión y Plataforma) |
+| Actualización | Solo la Lista activa se actualiza al abrir la app; las demás, desde *Actualizar* (en sus opciones o en Ajustes) |
+| Contenido | La app **no filtra contenido para adultos**: cada quien es responsable de lo que carga |
 
 ## Decisiones de implementación
 
-- **Registro de Listas** (`domain/playlist/library.ts`, puro): la lista ordenada de Listas guardadas (`{ id, name, url, country? }`), la Lista activa y las operaciones agregar, eliminar y activar. El `id` es la URL. Se guarda en `Storage` (`playlists`, `activePlaylist`). Si no hay registro, es `[CHILE]` (migración sin pérdida). El texto de cada Lista sigue en `playlist:<url>` (como en la fase 1).
-- **Catálogo** (`domain/playlist/suggested.ts`): una tabla de códigos de país; la URL de cada una es `https://iptv-org.github.io/iptv/countries/<cc>.m3u` y el nombre en español sale de `Intl.DisplayNames` (Chromium ≥ 81, dentro del piso de ADR-0002). Va en un módulo que se carga al abrir *Agregar Lista*, fuera del JS inicial. **No se descarga el índice de iptv-org** (`index.country.m3u` junta todos los países y pesa varios MB). No se pudo confirmar en esta sesión el formato de `api/countries.json` ni la respuesta de un `<cc>.m3u` (la red está bloqueada para `iptv-org.github.io`); se confirma en el ticket 02 contra el archivo real, incluidas las cabeceras CORS que necesita la web (ADR-0004).
-- **Formato de las Listas de iptv-org**: traen `tvg-id`, `tvg-logo` y `group-title`, pero sus nombres no llevan la etiqueta `[CL]` de la Lista de Chile, así que el filtro por País de `importPlaylist` pasa a ser opcional (solo lo usa la Lista de Chile). Los nombres traen sufijos de calidad (`(720p)`) y de estado (`[Geo-blocked]`); el ticket 02 decide con datos reales si se muestran o se limpian.
-- **Parseo sin congelar el televisor** (ticket 01): `importPlaylist` pasa a una versión **por tandas** que cede el hilo cada ~200 entradas (`MessageChannel`/`setTimeout`, inyectado para testear). Se prefiere a un Web Worker: los Workers existen en Chromium 85, pero suman un segundo bundle al presupuesto de JS, copiar los Canales entre hilos tiene costo, y el televisor ya muestra el Canal con AVPlay detrás de la página. Si la medición en el TV con una Lista de miles de Canales no cumple los umbrales, se evalúa el Worker. Tope de tamaño de descarga (p. ej. 10 MB) para no llenar la memoria.
-- **Descargas**: la Lista activa se refresca al abrir, como hoy; las otras, al activarlas o desde *Actualizar*. Una descarga en curso se puede cancelar (`AbortController`).
-- **Favoritos entre Listas**: cada Favorito guarda su Identidad de canal y una copia mínima del Canal (nombre, logo, Fuentes), para reproducirlo sin cargar su Lista. La copia se actualiza cuando el Canal aparece en la Lista activa. Los Favoritos guardados en la fase 2 (solo claves) siguen valiendo y se completan al verse. Ver pregunta 3.
-- **Canales ocultos** (`domain/playlist/hidden.ts`, puro): conjunto de Identidades de canal por Lista, en `Storage` (`hidden:<id>`). Se aplican al armar el Selector y el Alcance del Zapping; el Número de canal no cambia (pregunta 4).
-- **Alcance del Zapping y último Canal**: al cambiar de Lista el Alcance vuelve a *Todos*; `lastChannel` sigue guardando el Canal entero (fase 1), así que la app reabre donde estaba aunque la Lista cambie.
-- **Teclas de color**: `Yellow` ya existe en `RemoteKey`. En el teclado, una tecla equivalente (a definir en el ticket 07, junto a F4/`?`).
-- **UI**: *Mis Listas* y el catálogo son vistas del mismo panel que el Selector, con `focusMap` y `VirtualList` (ADR-0008). Teléfono vertical: un botón con el nombre de la Lista sobre los chips de Grupos abre una hoja a pantalla completa con el mismo contenido; Ajustes, un ícono ⚙ al lado. Puntero y teléfono horizontal: *Listas* y *Ajustes* del panel, con mouse y dedo.
-- Presupuesto de JS inicial sin cambio (60 KiB gzip): el catálogo, Mis Listas y Ajustes se cargan al abrirlos.
+- **Registro de Listas** (`domain/playlist/library.ts`, puro): la lista ordenada de Listas guardadas (`{ id, name, url }`), la Lista activa y las operaciones agregar, eliminar, activar y renombrar el propuesto. El `id` es la URL. Se guarda en `Storage` (`playlists`, `activePlaylist`). Sin registro, es `[CHILE]` (migración sin pérdida). El texto de cada Lista sigue en `playlist:<url>` (como en la fase 1). Máximo 10.
+- **Nombre propuesto** (`domain/playlist/name.ts`, puro): sale del host y de la ruta de la URL; el usuario lo edita antes de guardar.
+- **Validación**: `http` o `https`; descarga con tope de tamaño (p. ej. 10 MB) y cancelación (`AbortController`); debe traer al menos un Canal. Los errores se dicen sin hablar de CORS (ADR-0004): "No se pudo descargar la lista" / "El archivo no es una lista M3U".
+- **Parseo sin congelar el televisor** (ticket 01): `importPlaylist` pasa a una versión **por tandas** que cede el hilo cada ~200 entradas (`MessageChannel`/`setTimeout`, inyectado para testear). Se prefiere a un Web Worker: suma un segundo bundle al presupuesto de JS, copiar los Canales entre hilos tiene costo, y el televisor ya muestra el Canal con AVPlay detrás de la página. Si la medición en el TV con miles de Canales no cumple los umbrales, se evalúa el Worker. El filtro por País pasa a ser opcional (solo lo usa la Lista de Chile).
+- **Favoritos globales** (`domain/favorites`): una sola lista ordenada de entradas `{ listaId, channelKey, copia mínima del Canal (nombre, logo, Fuentes) }`. La clave de un Favorito es (Lista, Identidad de canal). La copia permite reproducirlo sin cargar su Lista y se actualiza cuando el Canal aparece en la Lista activa. Los Favoritos de la fase 2 (solo claves) se migran a la Lista que había entonces (Chile) y se completan al verse. Eliminar una Lista elimina sus Favoritos.
+- **Canales ocultos** (`domain/playlist/hidden.ts`, puro): conjunto de Identidades de canal por Lista, en `Storage` (`hidden:<id>`). Se aplican al armar el Selector y el Alcance del Zapping; el Número de canal no cambia.
+- **Opciones del canal**: un menú pequeño dentro del panel, con foco explícito (ADR-0008); ▶ lo abre, ◀ lo cierra. La pulsación larga de OK reutiliza la detección de tecla sostenida; sin tecla amarilla. Back cierra todo y deja el video; ◀ es el paso atrás (excepción: en Agregar lista, Back cierra el teclado y luego cancela el formulario).
+- **Teclado en pantalla del televisor**: el campo de URL es un `<input>` real; en Tizen, enfocarlo y pulsar OK abre el teclado del televisor (o acepta un teclado conectado). El ticket 02 valida en el equipo que el `input` recibe foco con el control remoto y que el valor llega a la app; si el teclado no aparece, se deja constancia y se decide con el dueño.
+- **Alcance del Zapping y último Canal**: al cambiar de Lista el Alcance vuelve a *Todos*; `lastChannel` sigue guardando el Canal entero.
+- **UI**: *Mis Listas*, *Agregar lista*, la confirmación y *Ajustes* son vistas de panel completo con `focusMap` y `VirtualList` donde corresponda (ADR-0008). Teléfono: hojas inferiores. JS inicial sin cambio (60 KiB gzip): las vistas nuevas se cargan al abrirlas.
 
 ## Decisiones de testing
 
 Seams (TDD):
 
 - **Unit**:
-  - `library`: agregar, eliminar (activa, última, inexistente), activar, migración desde el estado sin registro.
-  - Parser por tandas: mismo resultado que el parser actual con Listas de ejemplo; cede el hilo con un planificador falso; filtro por País opcional; Lista de iptv-org de ejemplo (fixture).
+  - `library`: agregar, eliminar (activa, última, inexistente), activar, tope de 10, migración desde el estado sin registro.
+  - Parser por tandas: mismo resultado que el parser actual con Listas de ejemplo; cede el hilo con un planificador falso; filtro por País opcional.
+  - Nombre propuesto y validación de URL (esquema, vacía, repetida, sin Canales).
+  - `favorites`: clave (Lista, Canal); el mismo Canal en dos Listas son dos Favoritos; copia que se actualiza; borrar una Lista borra sus Favoritos y devuelve cuántos; migración de la fase 2.
   - `hidden`: ocultar, devolver, por Lista, efecto en Selector y Zapping, Número intacto.
-  - `favorites`: Favorito de otra Lista se resuelve con su copia; la copia se actualiza.
-  - Validación de URL (`http(s)`, vacía, sin Canales).
 - **E2E web** (con Listas de ejemplo servidas localmente, sin red):
-  - Agregar un país desde el catálogo, quedar activa, el Selector muestra sus Canales; recordarla al reabrir.
-  - Cambiar a otra Lista y volver; los Favoritos siguen.
-  - Eliminar una Lista; la última no se puede.
-  - Ocultar un Canal y devolverlo desde Ajustes.
-  - Teléfono vertical: la hoja de Listas, agregar por URL (válida e inválida), ocultar con ⊘.
+  - Agregar por URL (válida, inválida, caída), queda activa y sintoniza su Canal 1; se recuerda al reabrir.
+  - Cambiar de Lista; los Favoritos siguen y muestran su Lista.
+  - Eliminar con confirmación (con el conteo de Favoritos); la última no se puede.
+  - Opciones del canal con ▶ y ◀; Back cierra todo y deja el video; en Agregar lista, Back cierra el teclado y luego cancela; ocultar y devolver desde Ajustes.
+  - Teléfono vertical: `LISTA ▾`, hoja de Listas, pulsación larga, ★ Favoritos separado.
   - Puntero: Listas y Ajustes desde el panel.
-- **E2E Tizen**: *Listas* abre Mis Listas; agregar un país; tecla amarilla oculta; no hay campo de URL.
-- **En el televisor (HITL)**: agregar una Lista grande sin que se trabe el video ni las teclas, recorrer un país con miles de Canales manteniendo ▼, comodidad del catálogo con el control.
+- **E2E Tizen**: *Listas* abre Mis Listas; el campo de URL abre el teclado del televisor; ▶ abre las Opciones del canal.
+- **En el televisor (HITL)**: agregar una Lista grande sin que se trabe el video ni las teclas, recorrer sus Canales manteniendo ▼, escribir una URL con el teclado del televisor.
 
 ## Fuera de alcance
 
-- Escribir una URL con el control remoto: el teclado en pantalla es de la fase 8 (Buscar). Pasar Listas del teléfono al televisor con un **QR** está en "Después" del roadmap y no se adelanta. Mientras tanto, el televisor usa el catálogo.
-- Reordenar Listas o Canales (Números a gusto), renombrar Listas, carpetas.
+- **Catálogo de Listas sugeridas** de iptv-org: es el ticket opcional 09; no hace falta para el lanzamiento. Pasar Listas del teléfono al televisor con un QR sigue en "Después" del roadmap.
+- Reordenar Listas o Canales, carpetas, renombrar una Lista ya guardada.
 - Sincronizar Listas entre dispositivos (cada dispositivo guarda las suyas).
 - Listas con usuario y contraseña, Xtream Codes, EPG.
 - Combinar varias Listas en una sola vista.
-- Una Lista con Canales de varios países filtrados por el usuario (más allá del catálogo por país).
+- Filtrar contenido para adultos.
 
 ## Criterios de salida (televisor real)
 
@@ -103,23 +121,25 @@ Seams (TDD):
 | Agregar una Lista grande (miles de Canales) | Ningún cuadro > 100 ms mientras se descarga y se parsea; las teclas responden |
 | Abrir la app con la Lista activa guardada | Sin cambio frente a la fase 2 (apertura → video) |
 | Recorrer el Selector de esa Lista manteniendo ▼ | ≥ 50 FPS de promedio; ningún cuadro > 100 ms |
-| Catálogo de países | Se recorre manteniendo ▼ sin saltos |
-| Ocultar con la tecla amarilla y volver a verlo desde Ajustes | Funciona en el control real |
+| Escribir una URL con el teclado del televisor | Funciona con el control real |
+| Opciones del canal (▶), ◀, Back cierra todo y en el formulario cierra el teclado y cancela | Funcionan en el control real |
 | JS inicial | < 60 KiB gzip |
 
 ## Tickets
 
-Ver [`docs/tickets/fase-3/`](../tickets/fase-3/README.md). Issue de la fase: pendiente.
+Ver [`docs/tickets/fase-3/`](../tickets/fase-3/README.md). Issue de la fase: [#48](https://github.com/nicosmico/verteles/issues/48).
 
-## Preguntas abiertas para el dueño
+## Decisiones del dueño (02-12-2026)
 
-1. **¿Cómo se agregan Listas por URL si el televisor no puede escribir?** Recomiendo: el televisor usa solo el catálogo; teléfono y computador agregan por URL. Las Listas viven en cada dispositivo, así que lo agregado por URL en el teléfono **no** llega al televisor hasta el QR (roadmap, "Después").
-2. **¿Qué trae el catálogo?** Recomiendo un país por Lista con la URL de iptv-org y los nombres en español generados por el navegador, sin descargar ningún índice. Chile seguirá agregada por defecto con la Lista de Alplox; si además se agrega la de iptv-org, se muestra como "Chile · iptv-org".
-3. **¿Los Favoritos se ven desde cualquier Lista?** Recomiendo que sí: cada Favorito guarda una copia mínima del Canal y se reproduce aunque su Lista no sea la activa. La alternativa más simple (mostrar solo los que están en la Lista activa) hace que Favoritos parezca vacío al cambiar de Lista.
-4. **¿Qué pasa con los Números al ocultar un Canal?** Recomiendo que los Números **no cambien** (quedan huecos): lo que el espectador memorizó sigue valiendo y ocultar no mueve nada. Los números de un Canal oculto responden "no existe".
-5. **¿Con qué tecla se oculta un Canal en el televisor?** Recomiendo la tecla amarilla (la roja y la verde quedan libres para otras fases); en teléfono y puntero, un botón ⊘ en la fila. Se devuelven desde *Ajustes → Canales ocultos*. Sin confirmación al ocultar.
-6. **¿Se puede eliminar la Lista de Chile?** Recomiendo que sí (es una Lista como las demás), pero nunca la última. Se pide confirmación al eliminar.
-7. **¿Cuántas Listas y cuánto se refrescan?** Recomiendo un máximo de 10 Listas guardadas; solo la activa se refresca al abrir la app (las otras, al activarlas o con *Actualizar*), para no gastar red ni memoria en el televisor.
-8. **¿Qué lleva Ajustes en esta fase?** Recomiendo lo mínimo: Canales ocultos, Actualizar Listas ahora y Acerca de (versión y Plataforma). Idioma, calidad y otras opciones quedan para cuando haya una necesidad real.
-9. **¿Al cambiar de Lista, el Canal que se ve se corta?** Recomiendo que no: sigue en pantalla hasta que se elija otro (el Selector abre en el Canal 1 de la Lista nueva). La alternativa es sintonizar el Canal 1 de inmediato.
-10. **¿Hace falta filtrar contenido para adultos?** No pude confirmar en esta sesión si las Listas por país de iptv-org lo excluyen (el proyecto los separa en un archivo aparte). Recomiendo verificarlo en el ticket 02 con el archivo real y, si aparece, ocultar ese Grupo al agregar.
+1. **Agregar por URL en las tres formas de uso.** En el televisor, el campo abre el teclado en pantalla del propio televisor (o un teclado conectado).
+2. **Sin catálogo por ahora.** La app parte con la Lista de Chile y cada quien agrega cualquier Lista por URL (no necesariamente de un país). El catálogo de iptv-org pasa a ser el último ticket de la fase, opcional.
+3. **Un Favoritos global compartido por todas las Listas**, y la interfaz deja claro que no es parte de la Lista activa: en el televisor, la columna de Grupos es "★ Favoritos", un divisor, el nombre de la Lista activa como título pequeño con sus Grupos, y después Listas y Ajustes; en el teléfono, el chip ★ Favoritos va separado por un divisor vertical de los chips de la Lista. Las filas de Favoritos muestran el nombre de la Lista, pequeño, bajo el nombre del Canal. Cada Favorito recuerda su Lista (el mismo Canal en dos Listas son dos Favoritos). Eliminar una Lista elimina sus Favoritos y la confirmación dice cuántos.
+4. **Elegir una Lista la hace activa y sintoniza su Canal 1 de inmediato.**
+5. **Listas, Agregar lista, la confirmación de eliminar y Ajustes ocupan cada una todo el panel del Selector** (sin columna izquierda). ◀ vuelve al Selector. Opciones de una Lista (Actualizar, Eliminar): ▶ las abre; ◀ las cierra.
+6. **Opciones del canal en el televisor**: con foco en un Canal, ▶ abre "★ Agregar a / Quitar de Favoritos" y "Ocultar canal"; ◀ cierra. Sin tecla amarilla. La pulsación larga de OK queda como atajo oculto para Favorito.
+7. **Teléfono**: los botones grandes Anterior/Siguiente desaparecen; una fila con "LISTA: CHILE ▾" a la izquierda y ▲ (Anterior) ▼ (Siguiente) compactos a la derecha. La pulsación larga sobre un Canal abre una hoja inferior con Favoritos / Ocultar; la ★ sigue en cada fila. "LISTA ▾" abre una hoja inferior con las Listas, "+ Agregar lista" y las opciones de cada Lista.
+8. **Nombre de una Lista nueva**: propuesto desde la URL y editable. URL inválida o inaccesible: se muestra el error ("No se pudo descargar la lista" / "El archivo no es una lista M3U") y no se guarda.
+9. **Los Canales ocultos conservan su Número** (quedan huecos); se recuperan en Ajustes → Canales ocultos.
+10. **Cualquier Lista se puede eliminar, incluso Chile, pero nunca la última**, siempre con confirmación. Máximo 10 Listas. Solo la Lista activa se actualiza al abrir la app; Ajustes tiene "Actualizar listas ahora", "Canales ocultos" y "Acerca de".
+11. **Sin filtro de contenido para adultos**: cada usuario es responsable de lo que carga.
+12. **Back cierra todo y deja el video** (Selector, Listas, Ajustes, menús de opciones, confirmación de eliminar), como la lista de canales propia del televisor. **◀ es el paso atrás** dentro del menú (cerrar opciones, volver a los Grupos, salir de Listas o Ajustes al Selector). Esto reemplaza la última frase de la decisión 6 y el "Back vuelve al Selector" de la decisión 5. **Excepción, el formulario Agregar lista**: Back primero cierra el teclado en pantalla (comportamiento del sistema) y luego cancela el formulario y vuelve a Listas, para no perder por accidente una URL a medio escribir. Los pies de pantalla del televisor dicen "Back Cerrar todo" (en el formulario, "Back Cancelar").
