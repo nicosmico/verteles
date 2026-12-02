@@ -96,8 +96,12 @@ export function MyPlaylists(props: ListsProps) {
           Usar
         </span>
         <span class={styles.hint}>
-          <KeyCap>Back</KeyCap>
+          <KeyCap>◀</KeyCap>
           Volver
+        </span>
+        <span class={styles.hint}>
+          <KeyCap>Back</KeyCap>
+          Cerrar todo
         </span>
       </footer>
     </nav>
