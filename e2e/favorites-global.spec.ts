@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { listaOffline, playStreams, serveLista, serveLogos, storedLastChannel, storedValue } from './support';
+import { listaLoaded, listaOffline, playStreams, serveLista, serveLogos, storedLastChannel, storedValue, watchListaLoads } from './support';
 
 // Favoritos globales (docs/tickets/fase-3/03-favoritos-globales.md): one for every Lista, each with its Lista.
 const SPORTS_URL = 'https://lists.test/deportes.m3u';
@@ -30,6 +30,32 @@ async function openFavoritos(page: Page) {
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('ArrowUp');
   await expect(focusedGroup(page)).toHaveText('Favoritos');
+}
+
+/** What phase 2 left on the device: only the keys, all of the Lista de Chile. */
+async function seedPhase2Favorites(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('verteles');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(['24 horas [cl]', 'radio adn [cl]'], 'favorites');
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+        };
+      }),
+  );
+}
+
+/** Reloads and waits for the Lista: the heading shows from the saved last Channel, but OK does nothing before it. */
+async function reloadAndWaitForLista(page: Page) {
+  await watchListaLoads(page);
+  await page.reload();
+  await listaLoaded(page);
 }
 
 /** Adds the Deportes Lista from Mis Listas: it becomes the active one. */
@@ -142,22 +168,8 @@ test('a Favorito saves only a small copy, never the Lista', async ({ page }) => 
 });
 
 test('Favoritos saved by phase 2 (only keys) become Favoritos of Chile without loss', async ({ page }) => {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('verteles');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const tx = open.result.transaction('kv', 'readwrite');
-          tx.objectStore('kv').put(['24 horas [cl]', 'radio adn [cl]'], 'favorites');
-          tx.oncomplete = () => {
-            open.result.close();
-            resolve();
-          };
-        };
-      }),
-  );
-  await page.reload();
+  await seedPhase2Favorites(page);
+  await reloadAndWaitForLista(page);
   await expect(tuned(page)).toHaveText('24 horas');
 
   await openFavoritos(page);
@@ -169,23 +181,9 @@ test('Favoritos saved by phase 2 (only keys) become Favoritos of Chile without l
 });
 
 test('Favoritos of phase 2 get their copy from the Lista saved on the device, without waiting for the network', async ({ page }) => {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve, reject) => {
-        const open = indexedDB.open('verteles');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const tx = open.result.transaction('kv', 'readwrite');
-          tx.objectStore('kv').put(['24 horas [cl]', 'radio adn [cl]'], 'favorites');
-          tx.oncomplete = () => {
-            open.result.close();
-            resolve();
-          };
-        };
-      }),
-  );
+  await seedPhase2Favorites(page);
   await listaOffline(page);
-  await page.reload();
+  await reloadAndWaitForLista(page);
   await expect(tuned(page)).toHaveText('24 horas');
   await expect.poll(() => storedValue(page, 'favorites')).toMatchObject([{ copy: { name: '24 horas' } }, { copy: { name: 'Radio ADN' } }]);
 });
