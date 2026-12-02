@@ -115,6 +115,9 @@ export function ChannelSelector(props: Props) {
           <Show when={props.view.channels.length === 0 && props.view.groups[props.view.group]?.kind === 'favorites'}>
             <p class={styles.empty}>{emptyFavoritos(props.input)}</p>
           </Show>
+          <Show when={props.view.channels.length === 0 && props.view.groups[props.view.group]?.kind === 'all'}>
+            <p class={styles.empty}>Todos los canales de esta lista están ocultos. Recupéralos en Ajustes.</p>
+          </Show>
           <VirtualList
             label="Canales"
             items={props.view.channels}

@@ -677,6 +677,11 @@ export function TvScreen(props: Props) {
     props.onHideChannel(channel);
     showNotice("Canal oculto · Recupéralo en Ajustes");
   };
+  // Hiding the last visible Channel of the Grupo being zapped would leave CH± with nothing: back to the whole Lista.
+  createEffect(() => {
+    const scope = props.scope;
+    if (scope.list === "chile" && scope.group !== null && shown() && zapList()?.length === 0) props.onScope(ALL_CHANNELS);
+  });
   // Hidden or given back while the Selector is open: it shows the Lista as it is now.
   createEffect(() => {
     const next = shown();
@@ -731,7 +736,7 @@ export function TvScreen(props: Props) {
           : state()?.status === "unavailable"
             ? retryChannel()
             : openSelector(),
-    onLong: () => (numbers.pending() || panel() ? undefined : toggleFavoriteHere()),
+    onLong: () => (numbers.pending() || panel() || selectorView()?.menu ? undefined : toggleFavoriteHere()),
   });
 
   onCleanup(

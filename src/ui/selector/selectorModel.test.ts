@@ -359,6 +359,18 @@ describe('Selector de canales', () => {
       expect(model.press('Back')).toBe('close');
     });
 
+    it('pointer hover and picking a Grupo close the menu', () => {
+      const hovered = open('tvn [cl]');
+      hovered.press('Right');
+      hovered.focusRow(0);
+      expect(hovered.view().menu).toBeNull();
+
+      const picked = open('tvn [cl]');
+      picked.press('Right');
+      picked.selectGroup(1);
+      expect(picked.view().menu).toBeNull();
+    });
+
     it('moves between the options and OK chooses the one with focus', () => {
       const model = open('tvn [cl]');
       model.press('Right');

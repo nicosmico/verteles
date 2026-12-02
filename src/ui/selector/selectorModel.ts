@@ -175,6 +175,7 @@ export function createSelectorModel(options: Options) {
     selectGroup(index: number): SelectorAction {
       if (index === groups.length) return 'lists';
       if (index < 0 || index > groups.length) return 'none';
+      menu = null;
       focus.focus('groups', index);
       showGroup(index);
       keepGroupInView();
@@ -183,6 +184,7 @@ export function createSelectorModel(options: Options) {
 
     /** Pointer: focus follows the hovered row, so only one row is ever amber. */
     focusRow(index: number) {
+      menu = null;
       focus.focus('channels', index);
     },
 
