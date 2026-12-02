@@ -1,5 +1,6 @@
 import type { Channel } from '../../domain/playlist/channel';
 import { importPlaylistInChunks } from '../../domain/playlist/importPlaylist';
+import { isIptvOrgUrl } from '../../domain/playlist/iptvOrg';
 import { InvalidPlaylistError, MAX_PLAYLIST_BYTES, PlaylistTooLargeError } from '../../domain/playlist/limits';
 import type { FetchTextOptions, Storage } from '../../platform/types';
 import { yieldThread as yieldToBrowser } from './yieldThread';
@@ -97,7 +98,7 @@ export async function parseAndSave(
   // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
   if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
   const startedAt = now();
-  const channels = await importPlaylistInChunks(text, { country: playlist.country, yieldThread: options.yieldThread ?? yieldToBrowser, signal });
+  const channels = await importPlaylistInChunks(text, { country: playlist.country, iptvOrg: isIptvOrgUrl(playlist.url), yieldThread: options.yieldThread ?? yieldToBrowser, signal });
   const parseMs = now() - startedAt;
   options.onParsed?.(parseMs);
   throwIfAborted(signal);

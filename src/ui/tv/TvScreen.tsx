@@ -21,6 +21,8 @@ import type { Channel } from "../../domain/playlist/channel";
 import { activePlaylist, MAX_PLAYLISTS, type Library } from "../../domain/playlist/library";
 import { hiddenChannels, visibleChannels } from "../../domain/playlist/hidden";
 import { createAddFormModel, type FormView } from "../lists/addFormModel";
+import type { CatalogEntry } from "../../domain/playlist/countryCatalog";
+import type { CatalogAction, CatalogView } from "../lists/catalogModel";
 import { failureMessage, type ActivateOutcome, type AddOutcome } from "../lists/failureMessages";
 import { createListsModel, type ListsAction, type ListsView } from "../lists/listsModel";
 import { createSettingsModel, type SettingsAction, type SettingsView } from "../lists/settingsModel";
@@ -69,6 +71,10 @@ const loadListsViews = () => import("../lists/ListsViews");
 const MyPlaylists = lazy(() => loadListsViews().then((m) => ({ default: m.MyPlaylists })));
 const Settings = lazy(() => loadListsViews().then((m) => ({ default: m.Settings })));
 const AddPlaylist = lazy(() => loadListsViews().then((m) => ({ default: m.AddPlaylist })));
+// Listas sugeridas por país (the country codes, their model and their panel) load when the viewer opens it.
+const loadCatalog = () => import("../lists/catalog");
+const Catalog = lazy(() => loadCatalog().then((m) => ({ default: m.Catalog })));
+type CatalogModule = Awaited<ReturnType<typeof loadCatalog>>;
 // The phone's bottom sheets (Listas, Opciones del canal) are for fingers: the Tizen build leaves them out, and the web
 // build loads them on the first touch of what opens them.
 const loadSheets = () => import("../phone/PhoneSheets");
@@ -450,6 +456,8 @@ export function TvScreen(props: Props) {
     // Back during the opening phase of a delete (the next Lista loading) cancels it: nothing is deleted.
     if (opening() || working()?.what === "remove") props.onCancelActivate();
     form = null;
+    catalog = null;
+    setCatalogAdding(null);
     listsModel = null;
     settingsModel = null;
     setPanel(null);
@@ -476,7 +484,7 @@ export function TvScreen(props: Props) {
   });
 
   // Mis Listas and Agregar lista take the whole panel (the Selector's model stays behind, for ◀).
-  const [panel, setPanel] = createSignal<"lists" | "add" | "settings" | null>(null);
+  const [panel, setPanel] = createSignal<"lists" | "add" | "catalog" | "settings" | null>(null);
   let listsModel: ReturnType<typeof createListsModel> | null = null;
   let settingsModel: ReturnType<typeof createSettingsModel> | null = null;
   const [listsView, setListsView] = createSignal<ListsView | null>(null);
@@ -488,6 +496,13 @@ export function TvScreen(props: Props) {
   let form: ReturnType<typeof createAddFormModel> | null = null;
   const [formView, setFormView] = createSignal<FormView | null>(null);
   let adding: AbortController | null = null;
+  // Listas sugeridas por país: its model, the countries it lists, the one being downloaded and why one failed.
+  let catalogModule: CatalogModule | null = null;
+  let catalog: ReturnType<CatalogModule["createCatalogModel"]> | null = null;
+  const [catalogEntries, setCatalogEntries] = createSignal<readonly CatalogEntry[]>([]);
+  const [catalogView, setCatalogView] = createSignal<CatalogView | null>(null);
+  const [catalogAdding, setCatalogAdding] = createSignal<string | null>(null);
+  const [catalogMessage, setCatalogMessage] = createSignal<string | null>(null);
   const canAddList = () => props.library.playlists.length < MAX_PLAYLISTS;
 
   const openLists = (focusId?: string) => {
@@ -647,8 +662,59 @@ export function TvScreen(props: Props) {
     current.fail(failureMessage(outcome.reason));
     refreshForm();
   };
+  const openCatalog = async () => {
+    const loaded = await loadCatalog();
+    catalogModule = loaded;
+    // Closed (or left) while the module was loading.
+    if (panel() !== "add") return;
+    const entries = loaded.buildCatalog({
+      addedUrls: props.library.playlists.map((p) => p.url),
+      language: typeof navigator === "undefined" ? undefined : navigator.language,
+    });
+    catalog = loaded.createCatalogModel({ entries, visibleRows: rowSize().visibleRows });
+    setCatalogEntries(entries);
+    setCatalogView(catalog.view());
+    setCatalogMessage(null);
+    setCatalogAdding(null);
+    setPanel("catalog");
+  };
+  // ◀ in the catalog: one step back to Agregar lista (a download in progress is cancelled).
+  const leaveCatalog = () => {
+    adding?.abort();
+    adding = null;
+    catalog = null;
+    setCatalogAdding(null);
+    setPanel("add");
+  };
+  const addCountry = async (entry: CatalogEntry) => {
+    if (adding) return;
+    const controller = new AbortController();
+    adding = controller;
+    setCatalogMessage(null);
+    setCatalogAdding(entry.code);
+    const outcome = await props.onAddList(entry.url, entry.name, controller.signal);
+    // Cancelled, or everything closed, meanwhile.
+    if (adding !== controller) return;
+    adding = null;
+    setCatalogAdding(null);
+    if (outcome.ok) return reopenSelector();
+    setCatalogMessage(catalogModule?.catalogProblem(outcome.reason) ?? null);
+  };
+  const doCatalogAction = (action: CatalogAction | undefined) => {
+    if (action === "close") return closeSelector();
+    if (action === "back") return leaveCatalog();
+    if (typeof action === "object") void addCountry(action.pick);
+    if (catalog) setCatalogView(catalog.view());
+  };
+  const pressInCatalog = (key: RemoteKey) => {
+    // A country downloading: only Back and ◀ do anything (both cancel it).
+    if (catalogAdding() && key !== "Back" && key !== "Left") return;
+    if (catalogMessage()) setCatalogMessage(null);
+    doCatalogAction(catalog?.press(key));
+  };
   const pressInAdd = (key: RemoteKey) => {
     const action = form?.press(key);
+    if (action === "catalog") void openCatalog();
     if (action === "cancel") return cancelAdd();
     if (action === "submit") void submitAdd();
     refreshForm();
@@ -675,6 +741,7 @@ export function TvScreen(props: Props) {
   };
   const pressInPanel = (key: RemoteKey) => {
     if (panel() === "add") return pressInAdd(key);
+    if (panel() === "catalog") return pressInCatalog(key);
     if (panel() === "settings") return doSettingsAction(settingsModel?.press(key, !!refreshAll().running));
     if (panel() === "lists") {
       // What the last Actualizar or Eliminar said goes away with the next key.
@@ -1074,6 +1141,38 @@ export function TvScreen(props: Props) {
               if (!form?.view().busy) void submitAdd();
             }}
             onCancel={cancelAdd}
+            onCatalog={() => void openCatalog()}
+          />
+        )}
+      </Show>
+      <Show when={panel() === "catalog" && catalogView()}>
+        {(view) => (
+          <Catalog
+            entries={catalogEntries()}
+            view={view()}
+            rowHeight={rowSize().rowHeight}
+            visibleRows={rowSize().visibleRows}
+            adding={catalogAdding()}
+            problem={catalogMessage()}
+            onPick={pointerActions ? (index) => doCatalogAction(catalog?.pick(index)) : undefined}
+            onHover={
+              pointerActions
+                ? (index) => {
+                    catalog?.focusRow(index);
+                    if (catalog) setCatalogView(catalog.view());
+                  }
+                : undefined
+            }
+            onWheelRows={
+              pointerActions
+                ? (rows) => {
+                    catalog?.scrollBy(rows);
+                    if (catalog) setCatalogView(catalog.view());
+                  }
+                : undefined
+            }
+            onBack={pointerActions ? leaveCatalog : undefined}
+            onClose={pointerActions ? closeSelector : undefined}
           />
         )}
       </Show>

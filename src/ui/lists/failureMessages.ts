@@ -1,7 +1,7 @@
-import type { DownloadFailure } from '../playlist/downloadNewPlaylist';
+import type { NewDownloadFailure } from '../playlist/downloadNewPlaylist';
 import type { FormError } from './addFormModel';
 
-export type AddFailure = 'empty' | 'invalid' | 'duplicate' | 'full' | DownloadFailure;
+export type AddFailure = 'empty' | 'invalid' | 'duplicate' | 'full' | NewDownloadFailure;
 /** How opening a saved Lista ended: a superseded one was replaced or cancelled and shows nothing. */
 export type ActivateOutcome = 'opened' | 'failed' | 'superseded';
 export type AddOutcome = { ok: true } | { ok: false; reason: AddFailure };
@@ -22,6 +22,7 @@ export function failureMessage(reason: AddFailure): FormError {
     case 'too-large':
       return { title: 'La lista es demasiado grande', detail: 'El máximo es 10 MB.', field: 'url' };
     case 'download':
+    case 'not-found':
     case 'cancelled':
       return { title: 'No se pudo descargar la lista', detail: 'Revisa la dirección o tu conexión e inténtalo de nuevo.', field: 'url' };
   }
