@@ -19,6 +19,9 @@ export type SelectorGroup =
 /** What Opciones del canal offers: mark or unmark the Favorito, or hide the Channel. */
 export type ChannelOption = 'favorite' | 'hide';
 
+/** What Opciones del canal offers for a Channel listed in this kind of Grupo: Favoritos mixes Listas and keeps only its own option, so hiding is done from the Lista the Channel is in. */
+export const channelOptions = (kind: SelectorGroup['kind'] | undefined): ChannelOption[] => (kind === 'favorites' ? ['favorite'] : ['favorite', 'hide']);
+
 /** The small menu of the Channel with focus (TV: ▶ on its row). */
 export interface ChannelMenu {
   channel: Channel;
@@ -103,8 +106,7 @@ export function createSelectorModel(options: Options) {
     const channel = listed[index];
     return channel ? { tune: channel, scope: scopeOf(groups[group]) } : 'none';
   };
-  /** Favoritos mixes Listas and keeps only its own option: hiding is done from the Lista the Channel is in. */
-  const optionsOf = (): ChannelOption[] => (groups[group]?.kind === 'favorites' ? ['favorite'] : ['favorite', 'hide']);
+  const optionsOf = (): ChannelOption[] => channelOptions(groups[group]?.kind);
   /** *Listas* is the entry after the last Grupo. */
   const onLists = () => focus.current().zone === 'groups' && focus.current().index === groups.length;
   /** *Ajustes* is the entry after *Listas*. */
@@ -196,6 +198,28 @@ export function createSelectorModel(options: Options) {
 
     /** Pointer and touch: tunes the row at `index` of the listed Channels. */
     tuneRow,
+
+    /** Pointer and touch: opens Opciones del canal on the row at `index`, with focus on it. */
+    openMenuAt(index: number) {
+      const channel = listed[index];
+      if (!channel) return;
+      focus.focus('channels', index);
+      menu = { channel, items: optionsOf(), focused: 0 };
+    },
+
+    /** Pointer and touch: closes Opciones del canal, leaving the Selector as it is. */
+    closeMenu() {
+      menu = null;
+    },
+
+    /** Pointer and touch: the option at `index` of the open menu was chosen. */
+    pickOption(index: number): SelectorAction {
+      const option = menu?.items[index];
+      if (!menu || !option) return 'none';
+      const { channel } = menu;
+      menu = null;
+      return { option, channel };
+    },
 
     /** Wheel and drag: makes `row` the first visible one, within the list. */
     scrollTo(row: number) {

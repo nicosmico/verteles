@@ -115,32 +115,61 @@
   gap: var(--space-2);
 }
 
-/* ▲ Anterior (an outline) and ▼ Siguiente (amber), the way the list moves, labels in mono caps. */
+/* LISTA: nombre ▾ takes the width; ▲ (an outline) and ▼ (amber) are compact, the way the list moves. */
 [data-orientation='portrait'] .portraitZap button {
-  flex: 1;
-  gap: var(--space-1);
   height: var(--portrait-zap-h);
   border: 2px solid var(--color-line-strong);
   border-radius: 24px;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 28px;
-  font-weight: 500;
+}
+
+[data-orientation='portrait'] .portraitZap .listButton {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  font-size: 26px;
   letter-spacing: 2px;
   text-transform: uppercase;
 }
 
-[data-orientation='portrait'] .portraitZap svg {
-  width: 28px;
-  height: 22px;
+.listLabel {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-text-muted);
 }
 
-/* Siguiente is the main action: the one amber thing. */
+.listLabel b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.listButton svg {
+  flex-shrink: 0;
+  color: var(--color-accent);
+}
+
+/* 96 canvas px are 52 CSS px on a 390 px wide phone. */
+[data-orientation='portrait'] .portraitZap .step {
+  flex: none;
+  width: 96px;
+}
+
+[data-orientation='portrait'] .portraitZap svg.arrow,
+[data-orientation='portrait'] .portraitZap .step svg {
+  width: 32px;
+  height: 24px;
+}
+
+/* ▼ is the main action: the one amber thing. */
 [data-orientation='portrait'] .portraitZap .primary {
   border-color: transparent;
   background: var(--color-accent);
   color: var(--color-bg);
-  font-weight: 600;
 }
 
 /* Last, so it wins over the upright phone's own colors. The pointer's hover is the TV's focus: the control fills with amber, its icon in the Panel's color. */
@@ -151,7 +180,7 @@
     color: var(--color-bg);
   }
 
-  /* Siguiente is already amber: its hover is a cream inner border. */
+  /* ▼ is already amber: its hover is a cream inner border. */
   .portraitZap .primary:hover {
     box-shadow: inset 0 0 0 4px var(--color-text);
   }

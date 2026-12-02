@@ -31,6 +31,16 @@
   display: none;
 }
 
+/* Favoritos | the Lista's own Grupos. */
+.divider {
+  flex-shrink: 0;
+  align-self: center;
+  width: 2px;
+  height: 36px;
+  margin: 0 var(--space-1);
+  background: var(--color-line-strong);
+}
+
 .chip {
   position: relative;
   isolation: isolate;

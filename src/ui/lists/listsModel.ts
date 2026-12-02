@@ -96,6 +96,41 @@ export function createListsModel(options: { playlists: readonly SavedPlaylist[];
       return chosen ? { activate: chosen.id } : 'add';
     },
 
+    /** Pointer: opens the options of the Lista at `index` (+ Agregar lista has none). */
+    openOptions(index: number) {
+      const chosen = playlists[index];
+      if (!chosen) return;
+      confirm = null;
+      focus.focus('rows', index);
+      menu = { listId: chosen.id, focused: 0, canDelete };
+    },
+
+    /** Pointer: closes the options, or the confirmation, leaving the Listas as they are. */
+    closeOptions() {
+      menu = null;
+      confirm = null;
+    },
+
+    /** Pointer: the option picked, 0 Actualizar or 1 Eliminar (which asks first, and is not offered for the last Lista). */
+    pickOption(index: number): ListsAction {
+      const open = menu;
+      if (!open) return 'none';
+      if (index === 0) {
+        menu = null;
+        return { refresh: open.listId };
+      }
+      if (index === 1 && open.canDelete) confirm = { listId: open.listId, focused: 'cancel' };
+      return 'none';
+    },
+
+    /** Pointer: the answer to the confirmation of Eliminar. */
+    pickConfirm(answer: 'remove' | 'cancel'): ListsAction {
+      const open = confirm;
+      confirm = null;
+      menu = null;
+      return open && answer === 'remove' ? { remove: open.listId } : 'none';
+    },
+
     /** The action of a row picked with the pointer. */
     pick(index: number): ListsAction {
       menu = null;

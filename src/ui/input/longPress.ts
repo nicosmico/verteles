@@ -28,5 +28,10 @@ export function createLongPress(options: { clock: LongPressClock; holdMs: number
       cancelHold();
       if (was === 'pressed') onShort();
     },
+    /** The press stopped being one (a finger that moves is scrolling): neither short nor long. */
+    cancel() {
+      state = 'idle';
+      cancelHold();
+    },
   };
 }

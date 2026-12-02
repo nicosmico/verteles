@@ -332,7 +332,8 @@
 }
 
 .close,
-.star {
+.star,
+.more {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -357,20 +358,27 @@
 }
 
 .close svg,
-.star svg {
+.star svg,
+.more svg {
   width: 32px;
   height: 32px;
 }
 
-.star {
+.star,
+.more {
   width: 56px;
   height: 56px;
   opacity: 0;
 }
 
+.more {
+  color: var(--color-text-muted);
+}
+
 /* A Favorito always shows its ★; any other row, only under the mouse (focus follows it). */
 .star[data-favorite='true'],
-.channels [role='option'][aria-selected='true'] .star {
+.channels [role='option'][aria-selected='true'] .star,
+.channels [role='option'][aria-selected='true'] .more {
   opacity: 1;
 }
 
@@ -378,13 +386,15 @@
   color: var(--color-accent);
 }
 
-.channels [role='option'][aria-selected='true'] .star {
+.channels [role='option'][aria-selected='true'] .star,
+.channels [role='option'][aria-selected='true'] .more {
   color: var(--color-bg);
 }
 
 /* The remote has no pointer to aim: the buttons stay out of its way. */
 [data-input='remote'] .close,
-[data-input='remote'] .star {
+[data-input='remote'] .star,
+[data-input='remote'] .more {
   display: none;
 }
 
@@ -427,6 +437,11 @@
   margin-right: -20px;
 }
 
+/* A finger holds a row to open its options: no room for another button. */
+[data-input='touch'] .more {
+  display: none;
+}
+
 [data-input='touch'] .star svg,
 [data-input='touch'] .close svg {
   width: 56px;
@@ -454,4 +469,44 @@
 [data-input='touch'] .window {
   height: auto;
   overflow: visible;
+}
+
+/* With a pointer, Opciones del canal opens in the middle of the column over a backdrop (no row to measure). */
+.menuModal {
+  inset: 0;
+  height: auto;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menuBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.menuModal .menu {
+  position: relative;
+  right: auto;
+}
+
+[data-input='touch'] .menuItem {
+  height: var(--touch-tap);
+}
+
+.interactive .menuItem {
+  cursor: pointer;
+}
+
+[data-input='pointer'] .menuItem:hover {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+/* A mouse that has not hovered the menu yet has nothing to point at: no item is amber. */
+[data-input='pointer'] .menuModal .menuItem[aria-current='true']:not(:hover) {
+  background: transparent;
+  color: var(--color-text);
 }

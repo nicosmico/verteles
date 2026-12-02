@@ -44,6 +44,7 @@ import {
   type PointerActions,
 } from "../selector/ChannelSelector";
 import { PhoneChannelList } from "../selector/PhoneChannelList";
+import type { SheetRequest } from "../phone/PhoneSheets";
 import {
   createSelectorModel,
   type ChannelOption,
@@ -51,12 +52,13 @@ import {
   type SelectorView,
 } from "../selector/selectorModel";
 import { createLongPress } from "../input/longPress";
+import { consumeHeld } from "../input/rowHold";
 import { createNumberEntry } from "../remote/numberEntry";
 import { ChannelBanner } from "./ChannelBanner";
 import { NumberPanel } from "./NumberPanel";
 import { createBannerVisibility } from "./bannerVisibility";
 import { LAST_CHANNEL, type LastChannel } from "./lastChannel";
-import { Controls, PortraitZap } from "./Controls";
+import { Controls, PortraitListBar } from "./Controls";
 import { SoundPill } from "./SoundPill";
 import { KeyCap } from "../keycap/KeyCap";
 import { UpDownArrows } from "./icons";
@@ -67,6 +69,10 @@ const loadListsViews = () => import("../lists/ListsViews");
 const MyPlaylists = lazy(() => loadListsViews().then((m) => ({ default: m.MyPlaylists })));
 const Settings = lazy(() => loadListsViews().then((m) => ({ default: m.Settings })));
 const AddPlaylist = lazy(() => loadListsViews().then((m) => ({ default: m.AddPlaylist })));
+// The phone's bottom sheets (Listas, Opciones del canal) are for fingers: the Tizen build leaves them out, and the web
+// build loads them on the first touch of what opens them.
+const loadSheets = () => import("../phone/PhoneSheets");
+const PhoneSheets = __POINTER_UI__ ? lazy(loadSheets) : () => null;
 
 const SOURCE_TIMEOUT_MS = 8000;
 const BANNER_MS = 4000;
@@ -332,7 +338,7 @@ export function TvScreen(props: Props) {
     initialInputMode({
       platform: platform.name,
       coarsePointer:
-        platform.pointerInput && window.matchMedia("(pointer: coarse)").matches,
+        __POINTER_UI__ && platform.pointerInput && window.matchMedia("(pointer: coarse)").matches,
     }),
   );
   const [controlsVisible, setControlsVisible] = createSignal(false);
@@ -350,7 +356,7 @@ export function TvScreen(props: Props) {
   onCleanup(() => controls.hide());
 
   // A TV's remote may also move a pointer (air-mouse): only where the platform takes pointer input do we listen.
-  if (platform.pointerInput) {
+  if (__POINTER_UI__ && platform.pointerInput) {
     let lastX = NaN;
     let lastY = NaN;
     const onPointerMove = (event: PointerEvent) => {
@@ -456,6 +462,18 @@ export function TvScreen(props: Props) {
     closeSelector();
     openSelector();
   };
+
+  // A phone held upright has no panel: Listas and Opciones del canal open as bottom sheets.
+  const [sheet, setSheet] = createSignal<SheetRequest | null>(null);
+  const openSheet = (request: SheetRequest) => {
+    if (__POINTER_UI__) setSheet(request);
+  };
+  onMount(() => {
+    // Once the first screen is up, the sheets are fetched, so the first tap on LISTA ▾ does not wait.
+    if (!__POINTER_UI__) return;
+    const timer = setTimeout(() => void loadSheets(), 3000);
+    onCleanup(() => clearTimeout(timer));
+  });
 
   // Mis Listas and Agregar lista take the whole panel (the Selector's model stays behind, for ◀).
   const [panel, setPanel] = createSignal<"lists" | "add" | "settings" | null>(null);
@@ -671,7 +689,7 @@ export function TvScreen(props: Props) {
     act(selector);
     setSelectorView(selector.view());
   };
-  const pointerActions: PointerActions | null = platform.pointerInput
+  const pointerActions: PointerActions | null = __POINTER_UI__ && platform.pointerInput
     ? {
         isFavorite: isFavoriteChannel,
         onPickGroup(index) {
@@ -681,6 +699,8 @@ export function TvScreen(props: Props) {
           if (selector) setSelectorView(selector.view());
         },
         onPickRow(index) {
+          // The tap that ends a long press (Opciones del canal) is not a choice.
+          if (consumeHeld()) return;
           const action = selector?.tuneRow(index);
           if (typeof action !== "object" || !("tune" in action)) return;
           closeSelector();
@@ -694,6 +714,13 @@ export function TvScreen(props: Props) {
         onScrollRows: (rows) =>
           withSelector((model) => model.scrollTo(model.view().first + rows)),
         onToggleFavorite: (channel) => toggleFavorite(channel),
+        onOpenOptions: (index) => withSelector((model) => model.openMenuAt(index)),
+        onCloseOptions: () => withSelector((model) => model.closeMenu()),
+        onPickOption(index) {
+          const action = selector?.pickOption(index);
+          if (typeof action === "object" && "option" in action) chooseOption(action);
+          if (selector) setSelectorView(selector.view());
+        },
         onClose: closeSelector,
       }
     : null;
@@ -799,6 +826,11 @@ export function TvScreen(props: Props) {
 
   onCleanup(
     props.keys.listen(({ key, released }) => {
+      // A bottom sheet owns the keyboard: Esc closes it; everything else is for its fields.
+      if (sheet()) {
+        if (key === "Back" && !released) setSheet(null);
+        return;
+      }
       if (released) {
         // The form acts on OK when it is let go, so a held Enter never skips through its fields.
         if (key === "Ok") return panel() === "add" ? pressInAdd("Ok") : okPress.up();
@@ -862,6 +894,8 @@ export function TvScreen(props: Props) {
         )}
       </Show>
       {/* Remote and keyboard: no buttons, the key help. Pointer and touch: buttons, and no help for keys. */}
+      {/* Dropped from the Tizen build altogether. */}
+      {__POINTER_UI__ ? (
       <Show when={platform.pointerInput}>
         <Controls
           // The Selector covers part of the bar, and its own buttons take over.
@@ -875,7 +909,12 @@ export function TvScreen(props: Props) {
           muted={soundBlocked() || viewerMuted()}
           onToggleSound={() => setMuted(!(soundBlocked() || viewerMuted()))}
         />
-        <PortraitZap onPrevious={() => zap(-1)} onNext={() => zap(1)} />
+        <PortraitListBar
+          listName={activePlaylist(props.library).name}
+          onLists={() => openSheet({ kind: "lists" })}
+          onPrevious={() => zap(-1)}
+          onNext={() => zap(1)}
+        />
         <Show when={props.channels}>
           {(channels) => (
             <PhoneChannelList
@@ -887,10 +926,12 @@ export function TvScreen(props: Props) {
               current={currentChannel()}
               onTune={tuneFromList}
               onToggleFavorite={toggleFavorite}
+              onOptions={(channel, options) => openSheet({ kind: "channel", channel, options })}
             />
           )}
         </Show>
       </Show>
+      ) : null}
       <Show when={mode() === "remote"}>
         <div
           class={styles.pill}
@@ -956,6 +997,21 @@ export function TvScreen(props: Props) {
                   }
                 : undefined
             }
+            onOptions={
+              pointerActions
+                ? (index) => {
+                    // A Lista that is opening, updating or being deleted keeps its options closed.
+                    if (opening() || working()) return;
+                    listsModel?.openOptions(index);
+                    if (listsModel) setListsView(listsModel.view());
+                  }
+                : undefined
+            }
+            onCloseOptions={pointerActions ? () => doListsAction((listsModel?.closeOptions(), "none")) : undefined}
+            onPickOption={pointerActions ? (index) => doListsAction(listsModel?.pickOption(index)) : undefined}
+            onPickConfirm={pointerActions ? (answer) => doListsAction(listsModel?.pickConfirm(answer)) : undefined}
+            onBack={pointerActions ? () => setPanel(null) : undefined}
+            onClose={pointerActions ? closeSelector : undefined}
           />
         )}
       </Show>
@@ -983,6 +1039,8 @@ export function TvScreen(props: Props) {
                   }
                 : undefined
             }
+            onBack={pointerActions ? () => doSettingsAction(settingsModel?.press("Left")) : undefined}
+            onClose={pointerActions ? closeSelector : undefined}
             onPickHidden={pointerActions ? (index) => doSettingsAction(settingsModel?.pickHidden(index)) : undefined}
             onHoverHidden={
               pointerActions
@@ -1016,6 +1074,32 @@ export function TvScreen(props: Props) {
               if (!form?.view().busy) void submitAdd();
             }}
             onCancel={cancelAdd}
+          />
+        )}
+      </Show>
+      <Show when={__POINTER_UI__ && sheet()}>
+        {(request) => (
+          <PhoneSheets
+            request={request()}
+            library={props.library}
+            favoritesOf={(id) => countListFavorites(props.favorites, id)}
+            isFavorite={isFavoriteChannel}
+            hidden={hiddenNow()}
+            refresh={refreshAll()}
+            version={__APP_VERSION__}
+            platformLabel={platform.name === "tizen" ? "Tizen" : "Web"}
+            onClose={() => setSheet(null)}
+            onActivate={props.onActivateList}
+            onCancelActivate={props.onCancelActivate}
+            onAdd={props.onAddList}
+            onRefreshList={props.onRefreshList}
+            onRemove={props.onRemoveList}
+            onRefreshAll={() => void refreshEverything()}
+            onShowChannel={props.onShowChannel}
+            onChooseOption={(option, channel) => {
+              setSheet(null);
+              chooseOption({ option, channel });
+            }}
           />
         )}
       </Show>

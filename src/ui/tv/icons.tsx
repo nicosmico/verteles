@@ -109,3 +109,14 @@ export function HideIcon() {
     </svg>
   );
 }
+
+/** Three dots: the options of a row (pointer and touch). */
+export function MoreIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
+    </svg>
+  );
+}

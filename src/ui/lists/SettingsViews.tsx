@@ -3,7 +3,9 @@ import type { Channel } from '../../domain/playlist/channel';
 import { KeyCap } from '../keycap/KeyCap';
 import { VirtualList } from '../list/VirtualList';
 import { UpDownArrows } from '../tv/icons';
+import { ABOUT_LINE, shownVersion } from './aboutText';
 import { RefreshIcon } from './icons';
+import { BackButton, CloseButton } from './PanelButtons';
 import type { Notice } from './listNotices';
 import type { SettingsView } from './settingsModel';
 import styles from './Lists.module.css';
@@ -31,11 +33,10 @@ interface Props {
   onHoverEntry?(index: number): void;
   onPickHidden?(index: number): void;
   onHoverHidden?(index: number): void;
+  /** ‹ one step back, ✕ closes everything. */
+  onBack?(): void;
+  onClose?(): void;
 }
-
-const ABOUT_LINE = 'Verteles es un reproductor de IPTV; cada persona es responsable de las Listas que carga.';
-
-const shownVersion = (version: string) => (/^\d/.test(version) ? `v${version}` : version);
 
 function Hint(props: { keys: JSX.Element; children: JSX.Element }) {
   return (
@@ -56,8 +57,10 @@ export function Settings(props: Props) {
   return (
     <nav aria-label="Ajustes" class={styles.panel} classList={{ [styles.interactive as string]: !!props.onPickEntry }}>
       <header class={styles.header}>
+        <Show when={props.onBack}>{(back) => <BackButton onBack={back()} />}</Show>
         <span>{title()}</span>
-        <span>{screen() === 'hidden' ? props.listName : shownVersion(props.version)}</span>
+        <span class={styles.headerCount}>{screen() === 'hidden' ? props.listName : shownVersion(props.version)}</span>
+        <Show when={props.onClose}>{(close) => <CloseButton onClose={close()} />}</Show>
       </header>
 
       <Show when={screen() === 'menu'}>

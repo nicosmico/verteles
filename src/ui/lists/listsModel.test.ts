@@ -149,3 +149,58 @@ describe('Opciones de una Lista (Actualizar, Eliminar)', () => {
     expect(model.pick(2)).toEqual({ activate: three[2]!.id });
   });
 });
+
+describe('Mis Listas con puntero', () => {
+  const start = (playlists = three) => createListsModel({ playlists, activeId: playlists[0]!.id, canAdd: true });
+
+  it('opens the options of the Lista it is asked for', () => {
+    const model = start();
+    model.openOptions(1);
+    expect(model.view().options).toEqual({ listId: three[1]!.id, focused: 0, canDelete: true });
+    expect(model.view().focused).toBe(1);
+  });
+
+  it('+ Agregar lista has no options', () => {
+    const model = start();
+    model.openOptions(3);
+    expect(model.view().options).toBeNull();
+  });
+
+  it('closes the options', () => {
+    const model = start();
+    model.openOptions(0);
+    model.closeOptions();
+    expect(model.view().options).toBeNull();
+  });
+
+  it('Actualizar asks to refresh and closes the options', () => {
+    const model = start();
+    model.openOptions(1);
+    expect(model.pickOption(0)).toEqual({ refresh: three[1]!.id });
+    expect(model.view().options).toBeNull();
+  });
+
+  it('Eliminar opens the confirmation, focused on Cancelar, and the last Lista cannot be deleted', () => {
+    const model = start();
+    model.openOptions(1);
+    expect(model.pickOption(1)).toBe('none');
+    expect(model.view().confirm).toEqual({ listId: three[1]!.id, focused: 'cancel' });
+    const only = start([three[0]!]);
+    only.openOptions(0);
+    only.pickOption(1);
+    expect(only.view().confirm).toBeNull();
+  });
+
+  it('the confirmation can be answered with the pointer', () => {
+    const model = start();
+    model.openOptions(2);
+    model.pickOption(1);
+    expect(model.pickConfirm('remove')).toEqual({ remove: three[2]!.id });
+    expect(model.view().confirm).toBeNull();
+    expect(model.view().options).toBeNull();
+    model.openOptions(2);
+    model.pickOption(1);
+    expect(model.pickConfirm('cancel')).toBe('none');
+    expect(model.view().confirm).toBeNull();
+  });
+});

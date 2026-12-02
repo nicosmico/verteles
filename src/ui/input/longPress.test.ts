@@ -69,3 +69,24 @@ describe('holding a key', () => {
     expect(events).toEqual([]);
   });
 });
+
+describe('cancelling a press', () => {
+  it('a finger that moves away before the hold time is neither short nor long', () => {
+    const { clock, press, events } = setup();
+    press.down();
+    clock.advance(300);
+    press.cancel();
+    clock.advance(2000);
+    press.up();
+    expect(events).toEqual([]);
+  });
+
+  it('can be pressed again afterwards', () => {
+    const { clock, press, events } = setup();
+    press.down();
+    press.cancel();
+    press.down();
+    clock.advance(800);
+    expect(events).toEqual(['long']);
+  });
+});

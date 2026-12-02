@@ -2,10 +2,11 @@ import { For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
 import { channelRef } from '../../domain/favorites/favorites';
 import { KeyCap } from '../keycap/KeyCap';
+import { consumeHeld, createRowHold } from '../input/rowHold';
 import { createFrameMeter } from '../list/frameMeter';
 import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
-import { CloseIcon, HideIcon, LeftArrow, RightArrow, Star, UpDownArrows } from '../tv/icons';
+import { CloseIcon, HideIcon, LeftArrow, MoreIcon, RightArrow, Star, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './ChannelSelector.module.css';
@@ -31,6 +32,11 @@ export interface PointerActions {
   onHoverRow(index: number): void;
   onScrollRows(rows: number): void;
   onToggleFavorite(channel: Channel): void;
+  /** Opciones del canal on a row: its ⋯ button or a right click. */
+  onOpenOptions(index: number): void;
+  onCloseOptions(): void;
+  /** The option at this position of the open menu. */
+  onPickOption(index: number): void;
   onClose(): void;
 }
 
@@ -134,12 +140,21 @@ export function ChannelSelector(props: Props) {
             onWheelRows={props.pointer?.onScrollRows}
             // With a pointer (the web) the browser scrolls the list; the TV moves it by focus.
             native={!!props.pointer}
-            renderRow={(channel) => (
-              <Row channel={channel} watching={channelRef(channel.listId ?? props.listId, channel.key) === props.current} pointer={props.pointer} />
+            renderRow={(channel, index) => (
+              <Row channel={channel} index={index} watching={channelRef(channel.listId ?? props.listId, channel.key) === props.current} pointer={props.pointer} />
             )}
           />
           <Show when={props.view.menu}>
-            {(menu) => <OptionsMenu menu={menu()} row={props.view.focused - props.view.first} rows={props.visibleRows} rowHeight={props.rowHeight} favorite={props.isFavorite(menu().channel)} />}
+            {(menu) => (
+              <OptionsMenu
+                menu={menu()}
+                row={props.view.focused - props.view.first}
+                rows={props.visibleRows}
+                rowHeight={props.rowHeight}
+                favorite={props.isFavorite(menu().channel)}
+                pointer={props.pointer}
+              />
+            )}
           </Show>
         </div>
       </div>
@@ -222,23 +237,26 @@ function emptyFavoritos(input: InputMode | undefined): string {
  * Opciones del canal: a small menu beside the focused row, under it or (near the bottom) above it. Placed by
  * the row's position, never by measuring the DOM (ADR-0008).
  */
-function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowHeight: number; favorite: boolean }) {
+function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowHeight: number; favorite: boolean; pointer?: PointerActions }) {
   const below = () => props.row < props.rows - 3;
   const labels = (option: 'favorite' | 'hide') => (option === 'hide' ? 'Ocultar canal' : props.favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos');
+  // With a pointer the browser scrolls the list, so a row's place is not known without measuring: the menu
+  // opens in the middle of the column, over a backdrop that a click on closes.
   return (
-    <div class={styles.menuArea} style={{ height: `${props.rows * props.rowHeight}px` }}>
+    <div class={styles.menuArea} classList={{ [styles.menuModal as string]: !!props.pointer }} style={props.pointer ? undefined : { height: `${props.rows * props.rowHeight}px` }}>
+      <Show when={props.pointer}>{(pointer) => <div class={styles.menuBackdrop} data-testid="menu-backdrop" onClick={() => !consumeHeld() && pointer().onCloseOptions()} />}</Show>
       <div
         role="menu"
         aria-label="Opciones del canal"
         class={styles.menu}
-        style={below() ? { top: `${props.row * props.rowHeight + 14}px` } : { bottom: `${(props.rows - props.row - 1) * props.rowHeight + 14}px` }}
+        style={props.pointer ? undefined : below() ? { top: `${props.row * props.rowHeight + 14}px` } : { bottom: `${(props.rows - props.row - 1) * props.rowHeight + 14}px` }}
       >
         <div class={styles.menuTitle}>
           {String(props.menu.channel.number).padStart(3, '0')} · {props.menu.channel.name}
         </div>
         <For each={props.menu.items}>
           {(option, at) => (
-            <div role="menuitem" class={styles.menuItem} aria-current={at() === props.menu.focused}>
+            <div role="menuitem" class={styles.menuItem} aria-current={at() === props.menu.focused} onClick={() => props.pointer?.onPickOption(at())}>
               {option === 'hide' ? <HideIcon /> : <Star filled={props.favorite} />}
               {labels(option)}
             </div>
@@ -249,10 +267,24 @@ function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowH
   );
 }
 
-function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActions }) {
+function Row(props: { channel: Channel; index: number; watching: boolean; pointer?: PointerActions }) {
   const logo = createChannelLogo(() => props.channel.logo);
+  // A finger that stays on the row opens its options (touch); the mouse has ⋯ and the right click. Not on a TV.
+  const hold = props.pointer ? createRowHold(() => props.pointer?.onOpenOptions(props.index)) : null;
   return (
-    <div class={styles.row}>
+    <div
+      class={styles.row}
+      onPointerDown={hold?.onPointerDown}
+      onPointerMove={hold?.onPointerMove}
+      onPointerUp={hold?.onPointerUp}
+      onPointerCancel={hold?.onPointerCancel}
+      onContextMenu={(event) => {
+        // A right click (or the system's own long press) is the same as ⋯.
+        if (!props.pointer) return;
+        event.preventDefault();
+        props.pointer.onOpenOptions(props.index);
+      }}
+    >
       <span class={styles.number}>{String(props.channel.number).padStart(3, '0')}</span>
       <span class={styles.logo} aria-hidden="true">
         <Show when={logo.src()} fallback={initial(props.channel.name)}>
@@ -278,6 +310,24 @@ function Row(props: { channel: Channel; watching: boolean; pointer?: PointerActi
             favorite={pointer().isFavorite(props.channel)}
             onToggle={() => pointer().onToggleFavorite(props.channel)}
           />
+        )}
+      </Show>
+      <Show when={props.pointer}>
+        {(pointer) => (
+          <button
+            type="button"
+            tabIndex={-1}
+            class={styles.more}
+            aria-label="Opciones del canal"
+            title="Opciones del canal"
+            aria-haspopup="menu"
+            onClick={(event) => {
+              event.stopPropagation();
+              pointer().onOpenOptions(props.index);
+            }}
+          >
+            <MoreIcon />
+          </button>
         )}
       </Show>
     </div>
