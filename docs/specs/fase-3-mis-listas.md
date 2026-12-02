@@ -10,7 +10,7 @@ Hasta la fase 2, Verteles solo conoce una Lista: la de Chile, fija en el código
 
 Que el espectador arme sus propias Listas, sin salir de la app y en las tres formas de uso (ADR-0012):
 
-- **Agregar una Lista por URL** en el televisor (con su teclado en pantalla o un teclado conectado), el teléfono y el computador. Sin catálogo por ahora: la app parte con la Lista de Chile y cada quien agrega la que quiera, sea o no de un país.
+- **Agregar una Lista por URL** en el televisor (con su teclado en pantalla o un teclado conectado), el teléfono y el computador. La app parte con la Lista de Chile y cada quien agrega la que quiera, sea o no de un país; desde `v0.4.1`, **Listas sugeridas por país** (iptv-org) ofrece una Lista por país sin escribir la URL.
 - **Cambiar la Lista activa** (queda activa y sintoniza su Canal 1), **eliminar** y **actualizar** Listas.
 - **Favoritos globales**, uno solo para todas las Listas, claramente separado de la Lista activa.
 - **Opciones del canal** (Favorito, Ocultar) sin tecla de color, y **Ocultar Canales** con devolución desde **Ajustes**.
@@ -107,12 +107,30 @@ Seams (TDD):
 
 ## Fuera de alcance
 
-- **Catálogo de Listas sugeridas** de iptv-org: es el ticket opcional 09; no hace falta para el lanzamiento. Pasar Listas del teléfono al televisor con un QR sigue en "Después" del roadmap.
+- Filtrar contenido para adultos del catálogo de iptv-org (decisión del dueño: no se filtra). Pasar Listas del teléfono al televisor con un QR sigue en "Después" del roadmap.
 - Reordenar Listas o Canales, carpetas, renombrar una Lista ya guardada.
 - Sincronizar Listas entre dispositivos (cada dispositivo guarda las suyas).
 - Listas con usuario y contraseña, Xtream Codes, EPG.
 - Combinar varias Listas en una sola vista.
 - Filtrar contenido para adultos.
+
+## Formato de iptv-org (confirmado 02-12-2026)
+
+Listas sugeridas por país (ticket 09). Lo que se confirmó contra los archivos reales y cómo lo usa la app:
+
+- **URL por país**: `https://iptv-org.github.io/iptv/countries/<cc>.m3u`, con `cc` en minúscula (ISO 3166 alpha-2; iptv-org usa `uk` para el Reino Unido y tiene Kosovo, `xk`). Los mismos archivos están en `raw.githubusercontent.com/iptv-org/iptv/gh-pages/countries/<cc>.m3u`. GitHub Pages responde `Access-Control-Allow-Origin: *`, así que la web los descarga directo (ADR-0004). La app usa la URL de `iptv-org.github.io`.
+- **Índice de países**: la API de iptv-org trae 250 países (`name` en inglés, `code` en mayúscula, `languages`, `flag`). No se descarga: los 250 códigos van dentro del módulo del catálogo y los nombres salen en español de `Intl.DisplayNames(['es'], { type: 'region' })` (si el navegador no lo tiene, se muestra el código). Orden alfabético por nombre en español; si `navigator.language` trae región (`es-CL`), ese país va primero como "Sugerida".
+- **Archivos** (`cl.m3u`: 220 entradas, 45 KB; `us.m3u`: 1512 entradas, 340 KB): `#EXTINF:-1 tvg-id="13C.cl@SD" tvg-logo="https://…png" group-title="Culture",13C (1080p)` y luego la URL. A veces traen `http-referrer` y `http-user-agent`: se ignoran, porque ni los navegadores ni AVPlay pueden fijar esas cabeceras de forma fiable; un Canal que las exija puede no reproducir.
+- **Nombres**: llevan sufijos de calidad `(1080p)`, `(720p)`, `(576p)`, `(480p)`, `(360p)` y banderas `[Geo-blocked]`, `[Not 24/7]`, `[Not 24/7;Geo-blocked]`. Varias entradas pueden compartir nombre con calidades distintas.
+- **Grupos** (`group-title`): categorías en inglés (General, News, Sports, Movies, Music, Kids, Undefined…). Si trae varias separadas por `;`, se usa la primera.
+- **Países sin Lista**: el archivo puede no existir (404) o venir vacío. La app dice "Este país no tiene canales en el catálogo" y no agrega nada.
+
+Tratamiento al importar (solo Listas con host `iptv-org.github.io`; la Lista de Chile queda igual):
+
+- El nombre del Canal se muestra sin los sufijos de calidad ni las banderas.
+- Identidad de canal: el `tvg-id` sin el `@SD`/`@HD`/`@FHD`/`@UHD`/`@4K` final (o el nombre limpio si no hay `tvg-id`). Así el mismo Canal en varias calidades es **un** Canal con varias Fuentes (ADR-0009), ordenadas de mejor calidad a peor y con las `[Geo-blocked]` al final.
+- Los Grupos se traducen (News → Noticias, Sports → Deportes, Movies → Películas, Music → Música, Kids → Infantil, Entertainment → Entretenimiento, Documentary → Documentales, Religious → Religión, Undefined → Otros…); lo desconocido queda como viene.
+- No se filtra contenido para adultos (decisión del dueño).
 
 ## Criterios de salida (televisor real)
 
@@ -132,7 +150,7 @@ Ver [`docs/tickets/fase-3/`](../tickets/fase-3/README.md). Issue de la fase: [#4
 ## Decisiones del dueño (02-12-2026)
 
 1. **Agregar por URL en las tres formas de uso.** En el televisor, el campo abre el teclado en pantalla del propio televisor (o un teclado conectado).
-2. **Sin catálogo por ahora.** La app parte con la Lista de Chile y cada quien agrega cualquier Lista por URL (no necesariamente de un país). El catálogo de iptv-org pasa a ser el último ticket de la fase, opcional.
+2. **Sin catálogo por ahora.** La app parte con la Lista de Chile y cada quien agrega cualquier Lista por URL (no necesariamente de un país). El catálogo de iptv-org pasó a ser el último ticket de la fase (09); el dueño lo pidió para `v0.4.1`.
 3. **Un Favoritos global compartido por todas las Listas**, y la interfaz deja claro que no es parte de la Lista activa: en el televisor, la columna de Grupos es "★ Favoritos", un divisor, el nombre de la Lista activa como título pequeño con sus Grupos, y después Listas y Ajustes; en el teléfono, el chip ★ Favoritos va separado por un divisor vertical de los chips de la Lista. Las filas de Favoritos muestran el nombre de la Lista, pequeño, bajo el nombre del Canal. Cada Favorito recuerda su Lista (el mismo Canal en dos Listas son dos Favoritos). Eliminar una Lista elimina sus Favoritos y la confirmación dice cuántos.
 4. **Elegir una Lista la hace activa y sintoniza su Canal 1 de inmediato.**
 5. **Listas, Agregar lista, la confirmación de eliminar y Ajustes ocupan cada una todo el panel del Selector** (sin columna izquierda). ◀ vuelve al Selector. Opciones de una Lista (Actualizar, Eliminar): ▶ las abre; ◀ las cierra.
