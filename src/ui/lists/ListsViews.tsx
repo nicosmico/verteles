@@ -4,7 +4,8 @@ import { MAX_PLAYLISTS } from '../../domain/playlist/library';
 import { KeyCap } from '../keycap/KeyCap';
 import { UpDownArrows } from '../tv/icons';
 import type { FormFocus, FormView } from './addFormModel';
-import { CheckIcon, KeyboardIcon, PlusIcon, WarningIcon } from './icons';
+import { CheckIcon, KeyboardIcon, PlusIcon, RefreshIcon, TrashIcon, WarningIcon } from './icons';
+import { deleteQuestion, type Notice } from './listNotices';
 import type { ListsView } from './listsModel';
 import styles from './Lists.module.css';
 
@@ -17,6 +18,11 @@ interface ListsProps {
   opening: string | null;
   /** Why the last Lista could not be opened. */
   problem: string | null;
+  /** A Lista being updated or deleted, and what the viewer is told once it ends. */
+  working: { id: string; what: 'refresh' | 'remove' } | null;
+  notice: Notice | null;
+  /** How many Favoritos the Lista in the confirmation takes with it. */
+  confirmFavorites: number;
   /** Pointer and touch only. */
   onPick?(index: number): void;
   onHover?(index: number): void;
@@ -25,41 +31,84 @@ interface ListsProps {
 /** Mis Listas (docs/design/fase-3/02): the whole Selector panel, a column of Listas and + Agregar lista. */
 export function MyPlaylists(props: ListsProps) {
   const addAt = () => props.playlists.length;
+  // The confirmation takes over from the options.
+  const options = () => (props.view.confirm ? null : props.view.options);
+  const optionsAt = () => {
+    const open = options();
+    return open ? props.playlists.findIndex((p) => p.id === open.listId) : -1;
+  };
+  // Anchored to its row; the lowest rows open it upward, so it never covers the footer.
+  const menuStyle = () => {
+    const at = optionsAt();
+    return at < 5 ? { top: `${at * 96}px` } : { bottom: `${(props.playlists.length - 1 - at) * 96}px` };
+  };
+  const confirmList = () => props.playlists.find((p) => p.id === props.view.confirm?.listId);
+  const metaOf = (playlist: SavedPlaylist) => {
+    if (props.opening === playlist.id) return 'Abriendo…';
+    if (props.working?.id === playlist.id) return props.working.what === 'refresh' ? 'Actualizando…' : 'Eliminando…';
+    return null;
+  };
   return (
     <nav aria-label="Mis Listas" class={styles.panel} classList={{ [styles.interactive as string]: !!props.onPick }}>
-      <header class={styles.header}>
+      <header class={styles.header} classList={{ [styles.dimmed as string]: !!props.view.confirm }}>
         <span>Mis listas</span>
         <span>
           {props.playlists.length} de {MAX_PLAYLISTS}
         </span>
       </header>
 
-      <div class={styles.body}>
-        <ul role="listbox" aria-label="Listas" class={styles.rows}>
-          <For each={props.playlists}>
-            {(playlist, index) => (
-              <li
-                role="option"
-                aria-selected={props.view.focused === index()}
-                class={styles.row}
-                onClick={() => props.onPick?.(index())}
-                onMouseEnter={() => props.onHover?.(index())}
+      <div class={styles.body} classList={{ [styles.dimmed as string]: !!props.view.confirm, [styles.withOptions as string]: !!options() }}>
+        <div class={styles.list}>
+          <ul role="listbox" aria-label="Listas" class={styles.rows}>
+            <For each={props.playlists}>
+              {(playlist, index) => (
+                <li
+                  role="option"
+                  aria-selected={props.view.focused === index()}
+                  class={styles.row}
+                  onClick={() => props.onPick?.(index())}
+                  onMouseEnter={() => props.onHover?.(index())}
+                >
+                  <span class={styles.check}>
+                    <Show when={playlist.id === props.activeId}>
+                      <CheckIcon />
+                    </Show>
+                  </span>
+                  <span class={styles.listName}>{playlist.name}</span>
+                  <span class={styles.meta}>
+                    <Show when={metaOf(playlist)} fallback={<Meta playlist={playlist} active={playlist.id === props.activeId} />}>
+                      {(text) => text()}
+                    </Show>
+                  </span>
+                </li>
+              )}
+            </For>
+          </ul>
+
+          <Show when={options()}>
+            {(menu) => (
+              <div
+                role="menu"
+                aria-label={`Opciones de ${props.playlists[optionsAt()]?.name ?? ''}`}
+                class={styles.menu}
+                style={menuStyle()}
               >
-                <span class={styles.check}>
-                  <Show when={playlist.id === props.activeId}>
-                    <CheckIcon />
-                  </Show>
-                </span>
-                <span class={styles.listName}>{playlist.name}</span>
-                <span class={styles.meta}>
-                  <Show when={props.opening === playlist.id} fallback={<Meta playlist={playlist} active={playlist.id === props.activeId} />}>
-                    Abriendo…
-                  </Show>
-                </span>
-              </li>
+                <p class={styles.menuTitle}>{props.playlists[optionsAt()]?.name}</p>
+                <div role="menuitem" class={styles.menuItem} data-focused={menu().focused === 0}>
+                  <RefreshIcon />
+                  Actualizar
+                </div>
+                <div role="menuitem" class={styles.menuItem} data-focused={menu().focused === 1} aria-disabled={!menu().canDelete}>
+                  <TrashIcon />
+                  Eliminar
+                </div>
+                <Show when={!menu().canDelete}>
+                  <p class={styles.menuReason}>No se puede eliminar la última lista</p>
+                </Show>
+              </div>
             )}
-          </For>
-        </ul>
+          </Show>
+        </div>
 
         <Show
           when={props.canAdd}
@@ -82,27 +131,116 @@ export function MyPlaylists(props: ListsProps) {
             {props.problem}
           </p>
         </Show>
+        <Show when={props.notice}>
+          {(notice) => (
+            <p class={notice().tone === 'error' ? styles.problem : styles.noticeOk} role={notice().tone === 'error' ? 'alert' : 'status'}>
+              {notice().text}
+            </p>
+          )}
+        </Show>
       </div>
 
+      <Show when={props.view.confirm && confirmList()}>
+        {(list) => {
+          const question = () => deleteQuestion(list().name, props.confirmFavorites);
+          return (
+            <div role="alertdialog" aria-label="Eliminar lista" class={styles.confirm}>
+              <header class={styles.confirmHeader}>
+                <span>Eliminar lista</span>
+                <span class={styles.confirmName}>{list().name}</span>
+              </header>
+              <div class={styles.confirmBody}>
+                <h2 class={styles.confirmTitle}>{question().title}</h2>
+                <Show when={question().detail}>{(detail) => <p class={styles.confirmDetail}>{detail()}</p>}</Show>
+                <div class={styles.buttons}>
+                  <div role="button" class={`${styles.choice} ${styles.danger}`} data-focused={props.view.confirm?.focused === 'remove'}>
+                    Eliminar
+                  </div>
+                  <div role="button" class={styles.choice} data-focused={props.view.confirm?.focused === 'cancel'}>
+                    Cancelar
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        }}
+      </Show>
+
       <footer class={styles.footer}>
-        <span class={styles.hint}>
-          <KeyCap>
-            <UpDownArrows />
-          </KeyCap>
-          Recorrer
-        </span>
-        <span class={styles.hint}>
-          <KeyCap>OK</KeyCap>
-          Usar
-        </span>
-        <span class={styles.hint}>
-          <KeyCap>◀</KeyCap>
-          Volver
-        </span>
-        <span class={styles.hint}>
-          <KeyCap>Back</KeyCap>
-          Cerrar todo
-        </span>
+        <Show
+          when={props.view.confirm}
+          fallback={
+            <Show
+              when={props.view.options}
+              fallback={
+                <>
+                  <span class={styles.hint}>
+                    <KeyCap>
+                      <UpDownArrows />
+                    </KeyCap>
+                    Recorrer
+                  </span>
+                  <span class={styles.hint}>
+                    <KeyCap>OK</KeyCap>
+                    Usar
+                  </span>
+                  <Show when={props.view.focused < props.playlists.length}>
+                    <span class={styles.hint}>
+                      <KeyCap>▶</KeyCap>
+                      Opciones
+                    </span>
+                  </Show>
+                  <span class={styles.hint}>
+                    <KeyCap>◀</KeyCap>
+                    Volver
+                  </span>
+                  <span class={styles.hint}>
+                    <KeyCap>Back</KeyCap>
+                    Cerrar todo
+                  </span>
+                </>
+              }
+            >
+              <span class={styles.hint}>
+                <KeyCap>
+                  <UpDownArrows />
+                </KeyCap>
+                Recorrer
+              </span>
+              <span class={styles.hint}>
+                <KeyCap>OK</KeyCap>
+                Elegir
+              </span>
+              <span class={styles.hint}>
+                <KeyCap>◀</KeyCap>
+                Cerrar
+              </span>
+              <span class={styles.hint}>
+                <KeyCap>Back</KeyCap>
+                Cerrar todo
+              </span>
+            </Show>
+          }
+        >
+          <span class={styles.hint}>
+            <KeyCap>
+              <UpDownArrows />
+            </KeyCap>
+            Elegir
+          </span>
+          <span class={styles.hint}>
+            <KeyCap>OK</KeyCap>
+            Confirmar
+          </span>
+          <span class={styles.hint}>
+            <KeyCap>◀</KeyCap>
+            Cancelar
+          </span>
+          <span class={styles.hint}>
+            <KeyCap>Back</KeyCap>
+            Cerrar todo
+          </span>
+        </Show>
       </footer>
     </nav>
   );
@@ -113,8 +251,10 @@ function Meta(props: { playlist: SavedPlaylist; active: boolean }) {
   return (
     <>
       <Show when={props.active}>
-        <span class={styles.active}>Activa</span>
-        <Show when={count()}> · </Show>
+        <span class={styles.activeTag}>
+          <span class={styles.active}>Activa</span>
+          <Show when={count()}> · </Show>
+        </span>
       </Show>
       {count()}
     </>

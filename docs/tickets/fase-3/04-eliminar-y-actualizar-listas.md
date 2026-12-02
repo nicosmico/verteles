@@ -15,7 +15,7 @@ Demo: eliminar la Lista activa y ver cómo la app pasa a otra; actualizar y ver 
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): eliminar (activa, no activa, última, Chile, inexistente); Favoritos y ocultos de la Lista se van; actualizar sin cambios y con cambios.
-- [ ] E2E teclado: ▶ → Eliminar → confirmación con el conteo de Favoritos → confirmar; ◀ cierra las opciones y Back cierra todo y deja el video; Actualizar con aviso.
-- [ ] La última Lista no ofrece Eliminar.
-- [ ] Al eliminar no queda texto huérfano en `Storage`.
+- [x] Unit (TDD): eliminar (activa, no activa, última, Chile, inexistente); Favoritos y ocultos de la Lista se van; actualizar sin cambios y con cambios.
+- [x] E2E teclado: ▶ → Eliminar → confirmación con el conteo de Favoritos → confirmar; ◀ cierra las opciones y Back cierra todo y deja el video; Actualizar con aviso.
+- [x] La última Lista no ofrece Eliminar.
+- [x] Al eliminar no queda texto huérfano en `Storage`.

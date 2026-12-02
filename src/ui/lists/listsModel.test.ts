@@ -40,3 +40,112 @@ describe('Mis Listas', () => {
     expect(model.press('Right')).toBe('none');
   });
 });
+
+describe('Opciones de una Lista (Actualizar, Eliminar)', () => {
+  const open = (playlists = three, at = 1) => {
+    const model = createListsModel({ playlists, activeId: playlists[0]!.id, canAdd: true });
+    for (let i = 0; i < at; i++) model.press('Down');
+    expect(model.press('Right')).toBe('none');
+    return model;
+  };
+
+  it('▶ on a Lista opens its options, focused on Actualizar', () => {
+    const model = open();
+    expect(model.view().options).toEqual({ listId: three[1]!.id, focused: 0, canDelete: true });
+  });
+
+  it('▶ on + Agregar lista opens nothing', () => {
+    const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: true });
+    for (let i = 0; i < 3; i++) model.press('Down');
+    model.press('Right');
+    expect(model.view().options).toBeNull();
+  });
+
+  it('▶ opens nothing while a Lista is working (opening, updating or deleting)', () => {
+    const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: true });
+    model.press('Right', true);
+    expect(model.view().options).toBeNull();
+  });
+
+  it('▼ ▲ move between the two options, and OK on Actualizar asks to refresh it', () => {
+    const model = open();
+    model.press('Down');
+    expect(model.view().options?.focused).toBe(1);
+    model.press('Up');
+    expect(model.view().options?.focused).toBe(0);
+    expect(model.press('Ok')).toEqual({ refresh: three[1]!.id });
+    expect(model.view().options).toBeNull();
+  });
+
+  it('◀ closes the options (one step back); Back closes everything', () => {
+    const model = open();
+    expect(model.press('Left')).toBe('none');
+    expect(model.view().options).toBeNull();
+    expect(model.press('Left')).toBe('back');
+    const again = open();
+    expect(again.press('Back')).toBe('close');
+  });
+
+  it('the rows stay where they were while the options are open', () => {
+    const model = open();
+    model.press('Right');
+    expect(model.view().focused).toBe(1);
+  });
+
+  it('OK on Eliminar opens the confirmation, with Cancelar focused', () => {
+    const model = open();
+    model.press('Down');
+    expect(model.press('Ok')).toBe('none');
+    expect(model.view().confirm).toEqual({ listId: three[1]!.id, focused: 'cancel' });
+  });
+
+  it('Cancelar, and ◀, go back to the Listas without deleting; Back closes everything', () => {
+    const toConfirm = () => {
+      const model = open();
+      model.press('Down');
+      model.press('Ok');
+      return model;
+    };
+    const byOk = toConfirm();
+    expect(byOk.press('Ok')).toBe('none');
+    expect(byOk.view().confirm).toBeNull();
+    expect(byOk.view().options).toBeNull();
+
+    const byLeft = toConfirm();
+    expect(byLeft.press('Left')).toBe('none');
+    expect(byLeft.view().confirm).toBeNull();
+
+    expect(toConfirm().press('Back')).toBe('close');
+  });
+
+  it('▲ ▼ ▶ switch between Cancelar and Eliminar, and OK on Eliminar asks to delete', () => {
+    const model = open();
+    model.press('Down');
+    model.press('Ok');
+    model.press('Up');
+    expect(model.view().confirm?.focused).toBe('remove');
+    model.press('Right');
+    expect(model.view().confirm?.focused).toBe('cancel');
+    model.press('Down');
+    expect(model.view().confirm?.focused).toBe('remove');
+    expect(model.press('Ok')).toEqual({ remove: three[1]!.id });
+  });
+
+  it('with only one Lista saved, Eliminar is not offered and cannot be reached', () => {
+    const model = open([three[0]!], 0);
+    expect(model.view().options).toEqual({ listId: three[0]!.id, focused: 0, canDelete: false });
+    model.press('Down');
+    expect(model.view().options?.focused).toBe(0);
+    expect(model.view().confirm).toBeNull();
+  });
+
+  it('can start with the focus on a given Lista (after one is deleted)', () => {
+    const model = createListsModel({ playlists: three, activeId: three[0]!.id, canAdd: true, focusId: three[2]!.id });
+    expect(model.view().focused).toBe(2);
+  });
+
+  it('the pointer picking a row while options are open closes them first', () => {
+    const model = open();
+    expect(model.pick(2)).toEqual({ activate: three[2]!.id });
+  });
+});

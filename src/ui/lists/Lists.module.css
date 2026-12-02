@@ -131,6 +131,172 @@
   color: var(--color-danger);
 }
 
+/* ---- Opciones de una Lista (docs/design/fase-3/02b) ---- */
+.list {
+  position: relative;
+}
+
+.withOptions .activeTag {
+  display: none;
+}
+
+.withOptions .rows,
+.withOptions .divider,
+.withOptions .add {
+  width: 59%;
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  width: 38%;
+  box-sizing: border-box;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 18px;
+  background: var(--color-bg);
+}
+
+.menuTitle {
+  margin: 0 0 4px;
+  padding: 0 8px 12px;
+  border-bottom: 2px solid var(--color-line);
+  font-size: 20px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menuItem {
+  height: 72px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 26px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.menuItem[data-focused='true'] {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.menuItem[aria-disabled='true'] {
+  color: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+.menuReason {
+  margin: 0;
+  padding: 0 16px 4px;
+  font-family: var(--font-family);
+  font-size: 20px;
+  color: var(--color-text-muted);
+}
+
+.noticeOk {
+  composes: note;
+  color: var(--color-accent);
+}
+
+/* ---- Eliminar: the Lista dims and the question takes the middle of the panel (docs/design/fase-3/05) ---- */
+.dimmed {
+  opacity: 0.35;
+}
+
+.confirm {
+  position: absolute;
+  left: var(--safe-x);
+  right: var(--space-6);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 2px solid var(--color-line-strong);
+  border-radius: 22px;
+  background: var(--color-bg);
+}
+
+.confirmHeader {
+  composes: header;
+  padding: 18px 28px;
+  border-bottom: 2px solid var(--color-line);
+}
+
+.confirmName {
+  max-width: 50%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+}
+
+.confirmBody {
+  padding: 32px 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+.confirmDetail {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: 30px;
+  color: var(--color-text-soft);
+}
+
+.choice {
+  height: 84px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 40px;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 16px;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+}
+
+.choice[data-focused='true'] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-bg);
+}
+
+.danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.danger[data-focused='true'] {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-bg);
+}
+
 /* ---- Agregar lista ---- */
 .title {
   margin: 0;

@@ -53,23 +53,7 @@ interface Options {
 export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
   const { playlist, storage, signal, maxBytes = MAX_PLAYLIST_BYTES, now = () => performance.now(), onParsed } = options;
   const key = `playlist:${playlist.url}`;
-  const download = async () => {
-    throwIfAborted(signal);
-    const controller = new AbortController();
-    const cancel = () => controller.abort();
-    signal?.addEventListener('abort', cancel);
-    const timer = setTimeout(cancel, options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS);
-    let text: string;
-    try {
-      text = await options.fetchText(playlist.url, { signal: controller.signal, maxBytes });
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', cancel);
-    }
-    throwIfAborted(signal);
-    if (text.length > maxBytes) throw new PlaylistTooLargeError(maxBytes);
-    return text;
-  };
+  const download = () => downloadPlaylistText({ url: playlist.url, fetchText: options.fetchText, signal, maxBytes, timeoutMs: options.timeoutMs });
   const parse = async (text: string) => {
     // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
     if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
@@ -104,6 +88,35 @@ export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
   const { channels, parseMs } = await parse(text);
   await save(text);
   return { channels, source: 'network', parseMs, refreshed: Promise.resolve(null) };
+}
+
+/**
+ * Downloads a Lista's text: cancellable, capped in size and given up on after a timeout, so a hung
+ * connection never waits forever. Rejects when cancelled (AbortError), too large or unreachable.
+ */
+export async function downloadPlaylistText(options: {
+  url: string;
+  fetchText(url: string, options?: FetchTextOptions): Promise<string>;
+  signal?: AbortSignal;
+  maxBytes?: number;
+  timeoutMs?: number;
+}): Promise<string> {
+  const { url, signal, maxBytes = MAX_PLAYLIST_BYTES } = options;
+  throwIfAborted(signal);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal?.addEventListener('abort', cancel);
+  const timer = setTimeout(cancel, options.timeoutMs ?? DOWNLOAD_TIMEOUT_MS);
+  let text: string;
+  try {
+    text = await options.fetchText(url, { signal: controller.signal, maxBytes });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+  throwIfAborted(signal);
+  if (text.length > maxBytes) throw new PlaylistTooLargeError(maxBytes);
+  return text;
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
