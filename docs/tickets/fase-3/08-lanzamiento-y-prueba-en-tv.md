@@ -8,8 +8,8 @@ Publicar `v0.4.0` con el workflow Release, instalarla en el televisor con `npm r
 
 ## Criterios de aceptación
 
-- [ ] Release v0.4.0 publicado (web + build de Tizen).
-- [ ] **HITL:**
+- [x] Release v0.4.0 publicado (web + build de Tizen). (Probado en el televisor con v0.4.2 y v0.4.3.)
+- [x] **HITL** (03-12-2026, todo funciona; ver resultados):
   - agregar una Lista grande por URL no traba el video ni las teclas (ningún cuadro > 100 ms);
   - recorrer su Selector con ▼ mantenido da ≥ 50 FPS;
   - el campo de URL abre el teclado en pantalla del televisor y se puede escribir una dirección;
@@ -20,4 +20,4 @@ Publicar `v0.4.0` con el workflow Release, instalarla en el televisor con `npm r
   - Ocultar y Ajustes → Canales ocultos devuelve;
   - Favoritos global muestra su Lista y sigue al cambiar de Lista;
   - la apertura de la app no es más lenta que en la fase 2.
-- [ ] `docs/specs/fase-3-resultados.md` escrito y roadmap actualizado.
+- [x] [`docs/specs/fase-3-resultados.md`](../../specs/fase-3-resultados.md) escrito y roadmap actualizado.

@@ -18,9 +18,9 @@ Avance: [issue #28](https://github.com/nicosmico/verteles/issues/28) · Spec: [`
 
 **Orden:** 01 primero, porque todo se construye sobre el estilo nuevo. Después, 02 y 04 en paralelo; luego 03 y, al final, 05. **AFK:** lo cierra un agente. **HITL:** necesita al dueño del televisor. Todo trabajo delegado pasa por la skill `code-review` antes del merge.
 
-## Estado (02-12-2026)
+## Estado (03-12-2026)
 
-Todos los tickets mergeados salvo 06. La fase no tuvo release propio: `v0.3.0` se saltó y todo sale en `v0.4.0`. La prueba final en el televisor (06) se hace junto con el ticket 08 de la fase 3.
+✅ Fase cerrada. Todos los tickets listos; el 06 se probó en el televisor junto con la fase 3. Sin release propio: `v0.3.0` se saltó y todo salió en `v0.4.x`. Resultados: [`fase-2-resultados.md`](../../specs/fase-2-resultados.md).
 
 ## Estado anterior (29-11-2026)
 
