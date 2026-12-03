@@ -163,7 +163,7 @@
   min-width: 0;
 }
 
-/* Opciones del canal: over the end of the focused row, reaching a little onto the video (01b-tv-canal-opciones). */
+/* Opciones del canal: floating just outside the panel's right edge, over the video, beside the focused row; the panel never reflows. */
 .menuArea {
   position: absolute;
   left: 0;
@@ -174,7 +174,7 @@
 
 .menu {
   position: absolute;
-  right: -200px;
+  left: calc(100% + var(--space-6) + 16px);
   width: 430px;
   box-sizing: border-box;
   padding: 14px;
@@ -511,7 +511,7 @@
 
 .menuModal .menu {
   position: relative;
-  right: auto;
+  left: auto;
 }
 
 [data-input='touch'] .menuItem {
