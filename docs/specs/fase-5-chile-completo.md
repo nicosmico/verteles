@@ -1,6 +1,6 @@
-# Spec — Fase 4: Chile completo
+# Spec — Fase 5: Chile completo
 
-**Versión:** `v0.5.0` · **Estado:** borrador para revisión (02-12-2026) · faltan las decisiones del dueño (ver *Preguntas abiertas*)
+**Versión:** `v0.6.0` · **Estado:** borrador para revisión (02-12-2026) · faltan las decisiones del dueño (ver *Preguntas abiertas*)
 
 ## Problema
 
@@ -67,7 +67,7 @@ Normalización: minúsculas, sin tildes, sin `(n)`, calidad ni banderas, sin `[C
 | Situación | Comportamiento |
 |---|---|
 | Primera apertura (instalación nueva) | La Lista activa es *Chile* y baja `chile.m3u`; si no puede, usa la Lista de Alplox filtrada por `[CL]` como hasta hoy |
-| Actualización de la app (instala `v0.5.0`) | *Chile* sigue siendo la misma Lista: sus Favoritos, Canales ocultos y el último Canal se conservan. Se descarga el archivo nuevo; mientras tanto se ve lo ya guardado |
+| Actualización de la app (instala `v0.6.0`) | *Chile* sigue siendo la misma Lista: sus Favoritos, Canales ocultos y el último Canal se conservan. Se descarga el archivo nuevo; mientras tanto se ve lo ya guardado |
 | Canal con varias Fuentes | Se prueban en orden: primero la que ya funcionó en este dispositivo, luego el orden del archivo (las que respondieron al job primero) |
 | Todas fallan | *Canal no disponible*, como hoy |
 | Número de canal | El Canal conserva su número entre actualizaciones; un Canal nuevo recibe el siguiente libre; uno que desaparece deja su número reservado (hueco, como un Canal oculto) |
@@ -204,17 +204,17 @@ Seams (TDD):
 
 ## Tickets
 
-Ver [`docs/tickets/fase-4/`](../tickets/fase-4/README.md). Issue de la fase: pendiente.
+Ver [`docs/tickets/fase-5/`](../tickets/fase-5/README.md). Issue de la fase: pendiente.
 
 ## Preguntas abiertas para el dueño
 
 1. **Numeración inicial: ¿se respetan los números de Alplox o se reasignan una vez con los Principales primero?**
    Hay un choque entre dos cosas pedidas: hoy TVN es el 88, Mega el 49 y Chilevisión el 21, así que poner los Principales primero obliga a mover números.
    - *Opción A*: los 106 números de hoy quedan fijos, los nuevos al final; los Principales se quedan donde están.
-   - *Opción B*: una sola reasignación en `v0.5.0` (Principales primero, el resto en su orden actual, nuevos al final), y desde ahí no cambia nunca más.
+   - *Opción B*: una sola reasignación en `v0.6.0` (Principales primero, el resto en su orden actual, nuevos al final), y desde ahí no cambia nunca más.
    **Recomiendo B.** El número no se guarda en ningún lado (Favoritos, ocultos y último Canal van por clave), todavía no hay usuarios reales, y los números de Alplox ya se corren solos cuando agregan un Canal. Si prefieres A, el ticket 02 siembra la tabla con los números de hoy.
    Para el orden de los Principales, propongo usar el dial de Santiago (TVN en el 7, Mega en el 9, Chilevisión en el 11, Canal 13 en el 13…); lo debes confirmar tú, no lo verifiqué.
-2. **¿Se incluye Free-TV?** Aporta 10 Canales que nadie más tiene (NTV, 13 Prime…), pero no encontré archivo de licencia. **Recomiendo incluirlo apagable** (`activa` en `fuentes.json`) y que confirmes la licencia en el repositorio antes de publicar `v0.5.0`; si no es clara, se apaga y se pierden esos 10.
+2. **¿Se incluye Free-TV?** Aporta 10 Canales que nadie más tiene (NTV, 13 Prime…), pero no encontré archivo de licencia. **Recomiendo incluirlo apagable** (`activa` en `fuentes.json`) y que confirmes la licencia en el repositorio antes de publicar `v0.6.0`; si no es clara, se apaga y se pierden esos 10.
 3. **¿Qué se hace con las ≈ 27 señales de pago de Latinoamérica del archivo de iptv-org** (Disney, ESPN, TNT, Nickelodeon…)? **Recomiendo dejarlas al final**, con su Grupo, sin filtrarlas (coherente con la decisión de la fase 3); si molestan, se agregan a `excluir`.
 4. **¿Dónde vive la numeración?** **Recomiendo** `data/chile/numeracion.json` versionado en `main`: el job lo actualiza solo cuando aparece un Canal nuevo (commit del bot, sin disparar otros workflows). Si `main` exige PR, el job deja el archivo en `gh-pages/chile/` y tú lo copias de vez en cuando.
 5. **¿Aceptas que `https://nicosmico.github.io/verteles/chile/chile.m3u` sea una dirección para siempre?** Queda grabada en los televisores instalados; si algún día la web se muda a Firebase, esa ruta de GitHub Pages debe seguir viva (o la app cae en el respaldo de Alplox). **Recomiendo que sí**, y escribirlo en el ADR-0013.
