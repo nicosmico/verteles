@@ -215,9 +215,12 @@ function GroupRow(props: { view: SelectorView; index: number; pointer?: PointerA
   return (
     <div
       role="option"
-      aria-selected={props.view.column === 'groups' && !props.view.listsFocused && props.index === props.view.group}
+      aria-selected={props.view.column === 'groups' && !props.view.listsFocused && !props.view.settingsFocused && props.index === props.view.group}
       class={styles.group}
-      classList={{ [styles.active as string]: props.index === props.view.group, [styles.favorites as string]: props.index === 0 }}
+      // The Grupo whose Channels are listed is marked only while focus is in the Channels column (where you came
+      // from); on the Grupos column the focused entry is the only one that looks selected.
+      data-active={props.view.column === 'channels' && props.index === props.view.group}
+      classList={{ [styles.favorites as string]: props.index === 0 }}
       onClick={() => props.pointer?.onPickGroup(props.index)}
     >
       <Show when={props.index === 0}>

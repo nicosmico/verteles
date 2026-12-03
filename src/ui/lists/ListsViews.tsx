@@ -61,7 +61,7 @@ export function MyPlaylists(props: ListsProps) {
   };
   // The footer hints for what the keys do now: the confirmation, the options of a Lista, or the Listas.
   const hints = (): ReadonlyArray<readonly [string, string]> => {
-    if (props.view.confirm) return [['arrows', 'Elegir'], ['OK', 'Confirmar'], ['◀', 'Cancelar'], ['Back', 'Cerrar todo']];
+    if (props.view.confirm) return [['◀▶', 'Elegir'], ['OK', 'Confirmar'], ['Back', 'Cancelar']];
     if (props.view.options) return [['arrows', 'Recorrer'], ['OK', 'Elegir'], ['◀', 'Cerrar'], ['Back', 'Cerrar todo']];
     return [
       ['arrows', 'Recorrer'],
@@ -86,7 +86,7 @@ export function MyPlaylists(props: ListsProps) {
         {(close) => <div class={styles.backdrop} data-testid="options-backdrop" onClick={() => close()()} />}
       </Show>
 
-      <div class={styles.body} classList={{ [styles.dimmed as string]: !!props.view.confirm, [styles.withOptions as string]: !!options() }}>
+      <div class={styles.body} classList={{ [styles.dimmed as string]: !!props.view.confirm }}>
         <div class={styles.list}>
           <ul role="listbox" aria-label="Listas" class={styles.rows}>
             <For each={props.playlists}>
