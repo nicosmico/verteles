@@ -195,20 +195,12 @@
   position: relative;
 }
 
-.withOptions .activeTag {
-  display: none;
-}
-
-.withOptions .rows,
-.withOptions .divider,
-.withOptions .entries {
-  width: 59%;
-}
-
+/* The options float outside the panel's right edge, over the video: the panel never reflows. */
 .menu {
   position: absolute;
-  right: 0;
-  width: 38%;
+  left: calc(100% + var(--space-6) + 16px);
+  width: 430px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   box-sizing: border-box;
   padding: 16px;
   display: flex;

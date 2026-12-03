@@ -72,6 +72,31 @@ test('the Grupos column filters the Channels; Zapping still walks the whole List
   await expect(page.getByTestId('banner-number')).toHaveText('003');
 });
 
+test.describe('on the TV (Tizen user agent)', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36' });
+  const marked = (page: Page) => groups(page).locator('[data-active="true"]');
+
+  test('only one entry of the Grupos column looks selected: the active-group marker shows only from the Channels column', async ({ page }) => {
+    await page.keyboard.press('Enter');
+    await expect(selector(page)).toBeVisible();
+    // Focus in Channels: the Grupo they come from is marked.
+    await expect(marked(page)).toHaveText('Todos');
+
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowDown');
+    await expect(focusedGroup(page)).toHaveText('Noticias');
+    await expect(marked(page)).toHaveCount(0);
+
+    // Past the last Grupo: Listas, then Ajustes. Never two entries lit.
+    for (let i = 0; i < 14; i++) await page.keyboard.press('ArrowDown'); // clamped on Ajustes, the last entry
+    await expect(focusedGroup(page)).toHaveText('Ajustes');
+    await expect(marked(page)).toHaveCount(0);
+    await page.keyboard.press('ArrowUp');
+    await expect(focusedGroup(page)).toHaveText('Listas');
+    await expect(marked(page)).toHaveCount(0);
+  });
+});
+
 test('holding Down walks the list while only a few rows are in the DOM', async ({ page }) => {
   await page.keyboard.press('Enter');
   for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowDown');

@@ -48,10 +48,11 @@ export function createListsModel(options: { playlists: readonly SavedPlaylist[];
   };
 
   const pressInConfirm = (key: RemoteKey, current: ConfirmView): ListsAction => {
-    if (key === 'Back') return 'close';
-    // ◀ cancels: Eliminar is never one key away from where the dialog opened.
-    if (key === 'Left') return ((confirm = null), (menu = null), 'none');
+    // Back is Cancelar: a destructive question never closes everything, it goes back to the Listas.
+    if (key === 'Back') return ((confirm = null), (menu = null), 'none');
+    // The buttons sit side by side, [Eliminar] [Cancelar]: ◀ ▶ move between them (Up and Down too).
     if (key === 'Up' || key === 'Down') confirm = { ...current, focused: current.focused === 'cancel' ? 'remove' : 'cancel' };
+    else if (key === 'Left') confirm = { ...current, focused: 'remove' };
     else if (key === 'Right') confirm = { ...current, focused: 'cancel' };
     else if (key === 'Ok') {
       confirm = null;

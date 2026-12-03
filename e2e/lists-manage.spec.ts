@@ -139,7 +139,7 @@ test('Eliminar asks in a full-panel confirmation with the Favoritos count, focus
   await expect(tuned(page)).toHaveText('24 horas');
 });
 
-test('without Favoritos the confirmation leaves that sentence out; ◀ cancels and Back closes everything', async ({ page }) => {
+test('without Favoritos the confirmation leaves that sentence out; ◀ ▶ move between the buttons and Back is Cancelar', async ({ page }) => {
   await addSports(page);
   await openMyLists(page);
   await optionsOf(page, 1, 0); // Chile, not the active one
@@ -147,21 +147,59 @@ test('without Favoritos the confirmation leaves that sentence out; ◀ cancels a
   await page.keyboard.press('Enter');
   await expect(confirm(page)).toContainText('¿Eliminar Chile?');
   await expect(confirm(page)).not.toContainText('Favorito');
-  await expect(mine(page)).toContainText('Cerrar todo');
+  await expect(mine(page)).toContainText('Cancelar');
 
+  // ◀ moves to Eliminar and keeps the question open; ▶ goes back to Cancelar.
   await page.keyboard.press('ArrowLeft');
+  await expect(confirm(page).getByRole('button', { name: 'Eliminar' })).toHaveAttribute('data-focused', 'true');
+  await page.keyboard.press('ArrowRight');
+  await expect(confirm(page).getByRole('button', { name: 'Cancelar' })).toHaveAttribute('data-focused', 'true');
+
+  // Back is Cancelar: back to Mis Listas, nothing deleted, the video stays covered by the panel.
+  await page.keyboard.press('Escape');
   await expect(confirm(page)).toHaveCount(0);
   await expect(mine(page)).toBeVisible();
   expect(await storedValue(page, 'playlists')).toHaveLength(2);
-
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
-  await expect(confirm(page)).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(confirm(page)).toHaveCount(0);
-  await expect(mine(page)).toHaveCount(0);
   await expect(tuned(page)).toHaveText('Deportes Uno');
+});
+
+test.describe('on the TV (Tizen user agent)', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.5 TV Safari/537.36' });
+
+  test('▶ opens the options as an overlay: the panel and its rows do not move or resize', async ({ page }) => {
+    await addSports(page);
+    await openMyLists(page);
+    const rows = mine(page).getByRole('option');
+    const boxes = async () => ({ panel: await mine(page).boundingBox(), rows: await Promise.all([0, 1].map((i) => rows.nth(i).boundingBox())) });
+    const shots = '/tmp/claude-0/-home-user-verteles/4c77cf80-8534-56d1-914f-c3e73fd2d785/scratchpad/selector-fix';
+    await page.screenshot({ path: `${shots}/listas-options-before.png` });
+    const before = await boxes();
+
+    await page.keyboard.press('ArrowRight');
+    await expect(menu(page)).toBeVisible();
+    await page.screenshot({ path: `${shots}/listas-options-after.png` });
+
+    expect(await boxes()).toEqual(before);
+    // Outside the panel's right edge, over the video.
+    const panel = before.panel!;
+    expect((await menu(page).boundingBox())!.x).toBeGreaterThanOrEqual(panel.x + panel.width);
+  });
+
+  test('options → Eliminar → ◀ moves focus to Eliminar → OK deletes the Lista', async ({ page }) => {
+    await addSports(page);
+    await openMyLists(page);
+    await optionsOf(page, 1, 0); // Chile, not the active one
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(confirm(page).getByRole('button', { name: 'Cancelar' })).toHaveAttribute('data-focused', 'true');
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(confirm(page).getByRole('button', { name: 'Eliminar' })).toHaveAttribute('data-focused', 'true');
+    await page.keyboard.press('Enter');
+
+    await expect(mine(page)).toContainText('Chile eliminada');
+    expect(await storedValue(page, 'playlists')).toHaveLength(1);
+  });
 });
 
 test('deleting a Lista that is not the active one leaves the video and the active Lista alone', async ({ page }) => {

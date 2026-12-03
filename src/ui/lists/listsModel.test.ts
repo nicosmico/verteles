@@ -109,7 +109,7 @@ describe('Opciones de una Lista (Actualizar, Eliminar)', () => {
     expect(model.view().confirm).toEqual({ listId: three[1]!.id, focused: 'cancel' });
   });
 
-  it('Cancelar, and ◀, go back to the Listas without deleting; Back closes everything', () => {
+  it('Cancelar, and Back, go back to the Listas without deleting', () => {
     const toConfirm = () => {
       const model = open();
       model.press('Down');
@@ -121,11 +121,25 @@ describe('Opciones de una Lista (Actualizar, Eliminar)', () => {
     expect(byOk.view().confirm).toBeNull();
     expect(byOk.view().options).toBeNull();
 
-    const byLeft = toConfirm();
-    expect(byLeft.press('Left')).toBe('none');
-    expect(byLeft.view().confirm).toBeNull();
+    const byBack = toConfirm();
+    expect(byBack.press('Back')).toBe('none');
+    expect(byBack.view().confirm).toBeNull();
+    expect(byBack.view().options).toBeNull();
+  });
 
-    expect(toConfirm().press('Back')).toBe('close');
+  it('◀ reaches Eliminar and ▶ goes back to Cancelar, without closing the confirmation', () => {
+    const model = open();
+    model.press('Down');
+    model.press('Ok');
+    expect(model.view().confirm?.focused).toBe('cancel');
+    expect(model.press('Left')).toBe('none');
+    expect(model.view().confirm?.focused).toBe('remove');
+    expect(model.press('Left')).toBe('none');
+    expect(model.view().confirm?.focused).toBe('remove');
+    expect(model.press('Right')).toBe('none');
+    expect(model.view().confirm?.focused).toBe('cancel');
+    model.press('Left');
+    expect(model.press('Ok')).toEqual({ remove: three[1]!.id });
   });
 
   it('▲ ▼ ▶ switch between Cancelar and Eliminar, and OK on Eliminar asks to delete', () => {

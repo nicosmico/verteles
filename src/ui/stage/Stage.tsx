@@ -1,5 +1,6 @@
 import { createSignal, onCleanup, type ParentProps } from 'solid-js';
 import styles from './Stage.module.css';
+import { shouldRefit, type Viewport } from './refit';
 
 /** Landscape (TV, computer, phone on its side): the 1920×1080 canvas the TV uses. */
 const LANDSCAPE_WIDTH = 1920;
@@ -23,10 +24,28 @@ interface Layout {
  */
 export function Stage(props: ParentProps) {
   const [layout, setLayout] = createSignal(fit());
+  let fitted: Viewport = { width: window.innerWidth, height: window.innerHeight };
 
-  const onResize = () => setLayout(fit());
+  const refit = () => {
+    fitted = { width: window.innerWidth, height: window.innerHeight };
+    setLayout(fit());
+  };
+  const onResize = () => {
+    const next = { width: window.innerWidth, height: window.innerHeight };
+    // Tizen build only: the TV's keyboard covers the bottom half instead of shrinking the app.
+    const inputFocused = !__POINTER_UI__ && isTextField(document.activeElement);
+    if (shouldRefit({ previous: fitted, next, inputFocused, keyboardOverlay: !__POINTER_UI__ })) refit();
+  };
+  // The field lost focus (the keyboard is closing): fit to whatever size the window has now.
+  const onFocusOut = () => {
+    if (!__POINTER_UI__) setTimeout(() => (fitted.height !== window.innerHeight || fitted.width !== window.innerWidth) && !isTextField(document.activeElement) && refit(), 0);
+  };
   window.addEventListener('resize', onResize);
-  onCleanup(() => window.removeEventListener('resize', onResize));
+  window.addEventListener('focusout', onFocusOut);
+  onCleanup(() => {
+    window.removeEventListener('resize', onResize);
+    window.removeEventListener('focusout', onFocusOut);
+  });
 
   return (
     <div data-viewport data-fullscreen-root class={styles.viewport}>
@@ -40,6 +59,10 @@ export function Stage(props: ParentProps) {
       </div>
     </div>
   );
+}
+
+function isTextField(element: Element | null): boolean {
+  return !!element && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA');
 }
 
 function fit(): Layout {
