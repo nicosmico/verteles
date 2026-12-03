@@ -13,7 +13,7 @@ export interface CatalogView {
 }
 
 /**
- * Listas sugeridas por país without the DOM: one long column over the focus map (ADR-0008), scrolled as little as
+ * Explorar listas (the Listas sugeridas por país) without the DOM: one long column over the focus map (ADR-0008), scrolled as little as
  * possible. OK picks a country that is not added yet; ◀ is one step back (to Mis Listas), Back closes everything.
  */
 export function createCatalogModel(options: { entries: readonly CatalogEntry[]; visibleRows: number }) {

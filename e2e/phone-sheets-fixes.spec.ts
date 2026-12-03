@@ -61,7 +61,7 @@ test.describe('a phone held upright', () => {
     expect(buttons!.y).toBeGreaterThan(0);
   });
 
-  test('with text typed, a tap outside or Esc keeps Agregar lista; Cancelar still goes back', async ({ page }) => {
+  test('with text typed, a tap outside or Esc keeps Agregar por URL; Cancelar still goes back', async ({ page }) => {
     await start(page);
     await openAdd(page);
     await page.getByLabel('URL', { exact: true }).fill('https://lists.test/a.m3u');
