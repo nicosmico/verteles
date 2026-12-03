@@ -35,7 +35,7 @@ export default defineConfig({
       name: 'iphone',
       testMatch: /phone[\w-]*\.spec\.ts$/,
       grepInvert: /@chromium-only/,
-      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}` },
+      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
     },
   ],
   webServer: {
