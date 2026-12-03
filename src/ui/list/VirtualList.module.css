@@ -38,6 +38,8 @@
 }
 
 .row {
+  /* Safari only fires a click on a div that looks clickable; Solid listens on the document, not on the row. */
+  cursor: pointer;
   position: absolute;
   top: 0;
   left: 0;

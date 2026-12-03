@@ -91,7 +91,7 @@ test('the ★ Favoritos chip is set apart from the Lista’s own Grupos by a div
   await expect(page.getByRole('group', { name: 'Grupos de canales' }).locator('[role=presentation]')).toHaveCount(1);
 });
 
-test('LISTA ▾ opens a sheet with the Listas, + Agregar lista and Ajustes; a tap outside, a swipe down and Back close it', { tag: '@chromium-only' }, async ({ page }) => {
+test('LISTA ▾ opens a sheet with the Listas, Explorar listas, Agregar por URL and Ajustes; a tap outside, a swipe down and Back close it', { tag: '@chromium-only' }, async ({ page }) => {
   await listButton(page).tap();
 
   await expect(sheet(page)).toBeVisible();
@@ -129,7 +129,7 @@ test('LISTA ▾ opens a sheet with the Listas, + Agregar lista and Ajustes; a ta
   await expect(sheet(page)).toHaveCount(0);
 });
 
-test('+ Agregar lista takes a URL with the system keyboard; the new Lista plays its Channel 1 under the video', async ({ page }) => {
+test('Agregar por URL takes a URL with the system keyboard; the new Lista plays its Channel 1 under the video', async ({ page }) => {
   await listButton(page).tap();
   await sheet(page).getByRole('button', { name: 'Agregar por URL' }).tap();
 
