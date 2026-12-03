@@ -362,3 +362,28 @@ test('on a TV, Listas opens Mis Listas and the URL field is a real input with fo
   await expect(channel(page)).toHaveText('Deportes Uno');
   await expect(page.getByRole('navigation', { name: 'Selector de canales' }).getByTestId('list-title')).toHaveText('Deportes');
 });
+
+test('on a TV, the options of a Channel float outside the Selector panel, over the video: the panel and its rows do not move', async ({ page }) => {
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('24 horas');
+  const OK = 13;
+  const DOWN = 40;
+  const RIGHT = 39;
+  await pressKeyCode(page, OK);
+  const panel = page.getByRole('navigation', { name: 'Selector de canales' });
+  await pressKeyCode(page, DOWN);
+  const rows = panel.getByRole('listbox', { name: 'Canales' }).getByRole('option');
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+  const boxes = async () => ({ panel: await panel.boundingBox(), rows: await Promise.all([0, 1, 2].map((i) => rows.nth(i).boundingBox())) });
+  const before = await boxes();
+
+  await pressKeyCode(page, RIGHT);
+  const menu = panel.getByRole('menu', { name: 'Opciones del canal' });
+  await expect(menu).toBeVisible();
+  await page.screenshot({ path: '/tmp/claude-0/-home-user-verteles/4c77cf80-8534-56d1-914f-c3e73fd2d785/scratchpad/selector-fix/channel-options.png' });
+
+  expect(await boxes()).toEqual(before);
+  const box = (await menu.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(before.panel!.x + before.panel!.width);
+  expect(box.x + box.width).toBeLessThanOrEqual(1920);
+});
