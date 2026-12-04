@@ -6,11 +6,11 @@ on:
   workflow_dispatch:
     inputs:
       playlist:
-        description: URL of the M3U to probe (default: the Lista de Chile the app ships with)
+        description: 'URL of the M3U to probe (default: the Lista de Chile the app ships with)'
         default: https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u
         required: true
       country:
-        description: Only Channels tagged [CC] (empty: all of them)
+        description: 'Only Channels tagged [CC] (empty: all of them)'
         default: CL
         required: false
 
