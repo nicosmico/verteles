@@ -33,6 +33,8 @@ export function allowsOrigin(allowOrigin, origin = ORIGIN) {
 
 export function classify(result) {
   if (result.status === null || result.status < 200 || result.status >= 300) return 'unreachable';
+  // A master playlist whose variant playlist sends no CORS cannot be played by hls.js either.
+  if (result.corsVariant === false) return 'okWithoutCors';
   return allowsOrigin(result.allowOrigin) ? 'okWithCors' : 'okWithoutCors';
 }
 
@@ -52,26 +54,82 @@ export function summarize(results) {
   return { global, channels: [...byChannel.values()] };
 }
 
-/** GETs the manifest as the web app would (with its Origin) and records what a browser could see. */
-export async function probe({ channel, url }, timeoutMs = TIMEOUT_MS) {
-  const result = { channel, url, status: null, error: null, allowOrigin: null, contentType: null, manifest: false };
-  try {
-    const response = await fetch(url, {
-      headers: { Origin: ORIGIN },
-      signal: AbortSignal.timeout(timeoutMs),
-      redirect: 'follow',
-    });
-    result.status = response.status;
-    result.allowOrigin = response.headers.get('access-control-allow-origin');
-    result.contentType = response.headers.get('content-type');
-    if (response.body) {
-      const reader = response.body.getReader();
-      const { value } = await reader.read();
-      result.manifest = value !== undefined && new TextDecoder().decode(value.slice(0, 16)).includes('#EXTM3U');
-      await reader.cancel();
+const MAX_BODY_BYTES = 64 * 1024;
+
+/** GETs a URL with the page Origin, reading at most the first 64 KB of the body. */
+async function fetchText(url, timeoutMs) {
+  const response = await fetch(url, { headers: { Origin: ORIGIN }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+  let text = '';
+  if (response.body) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    while (bytes < MAX_BODY_BYTES) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      bytes += value.length;
+      text += decoder.decode(value, { stream: true });
     }
+    await reader.cancel();
+  }
+  return {
+    status: response.status,
+    url: response.url || url,
+    allowOrigin: response.headers.get('access-control-allow-origin'),
+    contentType: response.headers.get('content-type'),
+    text,
+  };
+}
+
+/** The first variant playlist of a master playlist (the line after the first #EXT-X-STREAM-INF), resolved against `base`; null for a media playlist. */
+export function firstVariantUrl(text, base) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const at = lines.findIndex((l) => l.startsWith('#EXT-X-STREAM-INF'));
+  if (at < 0) return null;
+  const uri = lines.slice(at + 1).find((l) => l && !l.startsWith('#'));
+  if (!uri) return null;
+  try {
+    return new URL(uri, base).href;
+  } catch {
+    return null;
+  }
+}
+
+const isOk = (status) => status !== null && status >= 200 && status < 300;
+const errorName = (error) =>
+  error instanceof Error ? (error.name === 'TimeoutError' ? 'timeout' : (error.cause?.code ?? error.message)) : String(error);
+
+/**
+ * GETs the manifest as the web app would (with its Origin) and records what a browser could see. For a master
+ * playlist it also probes the first variant playlist, which hls.js loads right after (CORS applies there too).
+ */
+export async function probe({ channel, url }, timeoutMs = TIMEOUT_MS) {
+  const result = {
+    channel, url, status: null, error: null, allowOrigin: null, contentType: null, manifest: false,
+    corsManifest: false, variantUrl: null, variantStatus: null, corsVariant: null,
+  };
+  let text = '';
+  try {
+    const first = await fetchText(url, timeoutMs);
+    result.status = first.status;
+    result.allowOrigin = first.allowOrigin;
+    result.contentType = first.contentType;
+    text = first.text;
+    result.manifest = text.trimStart().startsWith('#EXTM3U');
+    result.corsManifest = isOk(first.status) && allowsOrigin(first.allowOrigin);
+    result.variantUrl = result.manifest ? firstVariantUrl(text, first.url) : null;
   } catch (error) {
-    result.error = error instanceof Error ? (error.name === 'TimeoutError' ? 'timeout' : (error.cause?.code ?? error.message)) : String(error);
+    result.error = errorName(error);
+    return result;
+  }
+  if (result.variantUrl) {
+    try {
+      const variant = await fetchText(result.variantUrl, timeoutMs);
+      result.variantStatus = variant.status;
+      result.corsVariant = isOk(variant.status) && allowsOrigin(variant.allowOrigin);
+    } catch {
+      result.corsVariant = false;
+    }
   }
   return result;
 }
@@ -93,6 +151,12 @@ async function mapLimit(items, limit, run) {
 const line = (name, c) =>
   `${name.padEnd(40)} total ${String(c.total).padStart(3)}  con CORS ${String(c.okWithCors).padStart(3)}  sin CORS ${String(c.okWithoutCors).padStart(3)}  inalcanzables ${String(c.unreachable).padStart(3)}`;
 
+async function fetchList(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS * 3) });
+  if (!res.ok) throw new Error(`No se pudo bajar la Lista: HTTP ${res.status}`);
+  return res.text();
+}
+
 async function main(argv) {
   const args = argv.slice(2);
   const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
@@ -101,7 +165,7 @@ async function main(argv) {
     console.error('Uso: node scripts/probe-sources.mjs <ruta o URL del M3U> [--country CL] [--out probe-sources.json]');
     process.exit(2);
   }
-  const m3u = /^https?:\/\//.test(source) ? await (await fetch(source)).text() : readFileSync(source, 'utf8');
+  const m3u = /^https?:\/\//.test(source) ? await fetchList(source) : readFileSync(source, 'utf8');
   const entries = parseEntries(m3u, option('--country'));
   console.log(`Probando ${entries.length} Fuentes (GET con Origin ${ORIGIN}, ${TIMEOUT_MS / 1000} s de límite)…`);
   const results = await mapLimit(entries, CONCURRENCY, probe);

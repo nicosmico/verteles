@@ -60,7 +60,7 @@ test('when the browser cannot play HLS itself and every Source blocks CORS, the 
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'Este canal no se puede ver en el navegador' })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('Funciona en la app del televisor.')).toBeVisible();
+  await expect(page.getByText('Probablemente funciona en la app del televisor.')).toBeVisible();
   await expect(page.getByText('Probamos su fuente')).toHaveCount(0);
   await expect(page.getByTestId('unavailable-card').getByText('Reintentar')).toBeVisible();
 });

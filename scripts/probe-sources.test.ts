@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allowsOrigin, classify, parseEntries, summarize, type ProbeResult } from './probe-sources.mjs';
+import { allowsOrigin, classify, firstVariantUrl, parseEntries, summarize, type ProbeResult } from './probe-sources.mjs';
 
 const M3U = `#EXTM3U
 #EXTINF:-1 tvg-name="TVN" group-title="news", TVN (1) [CL]
@@ -52,5 +52,19 @@ describe('summarize', () => {
       { channel: 'TVN [CL]', total: 2, okWithCors: 1, okWithoutCors: 1, unreachable: 0 },
       { channel: 'Mega [CL]', total: 2, okWithCors: 0, okWithoutCors: 0, unreachable: 2 },
     ]);
+  });
+});
+
+describe('firstVariantUrl', () => {
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nlow/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2000\nhigh/index.m3u8\n';
+  it('is the first variant of a master playlist, resolved against the manifest URL', () => {
+    expect(firstVariantUrl(master, 'https://a.example/live/master.m3u8')).toBe('https://a.example/live/low/index.m3u8');
+  });
+  it('is null for a media playlist', () => {
+    expect(firstVariantUrl('#EXTM3U\n#EXTINF:6,\nseg1.ts\n', 'https://a.example/x.m3u8')).toBeNull();
+  });
+  it('counts a master whose variant has no CORS as without CORS', () => {
+    expect(classify(result({ allowOrigin: '*', corsVariant: false }))).toBe('okWithoutCors');
+    expect(classify(result({ allowOrigin: '*', corsVariant: true }))).toBe('okWithCors');
   });
 });

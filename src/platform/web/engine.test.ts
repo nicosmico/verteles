@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseEngine, isAppleBrowser, looksBlockedByBrowser, nativeFallbackAfter } from './engine';
+import { chooseEngine, isAppleBrowser, hostOf, looksBlockedByBrowser, nativeErrorBlocked, nativeFallbackAfter } from './engine';
 
 describe('chooseEngine', () => {
   it('uses the browser own HLS first on Apple browsers, which handle it best (and lack MSE on older iPhones)', () => {
@@ -35,13 +35,32 @@ describe('looksBlockedByBrowser', () => {
 });
 
 describe('nativeFallbackAfter', () => {
-  it('retries the same Source with the browser own HLS when hls.js was blocked and the browser can play HLS', () => {
-    expect(nativeFallbackAfter({ blocked: true, canPlayNative: true, usedNative: false })).toBe(true);
+  it('retries the same Source with the browser own HLS when hls.js failed before the first frame and the browser can play HLS', () => {
+    expect(nativeFallbackAfter({ failedBeforeFirstFrame: true, canPlayNative: true, usedNative: false })).toBe(true);
   });
-  it('does not when native was already the one that failed, the browser cannot, or the failure was not a block', () => {
-    expect(nativeFallbackAfter({ blocked: true, canPlayNative: true, usedNative: true })).toBe(false);
-    expect(nativeFallbackAfter({ blocked: true, canPlayNative: false, usedNative: false })).toBe(false);
-    expect(nativeFallbackAfter({ blocked: false, canPlayNative: true, usedNative: false })).toBe(false);
+  it('does not when native was already the one that failed, the browser cannot, or the video had already played', () => {
+    expect(nativeFallbackAfter({ failedBeforeFirstFrame: true, canPlayNative: true, usedNative: true })).toBe(false);
+    expect(nativeFallbackAfter({ failedBeforeFirstFrame: true, canPlayNative: false, usedNative: false })).toBe(false);
+    expect(nativeFallbackAfter({ failedBeforeFirstFrame: false, canPlayNative: true, usedNative: false })).toBe(false);
+  });
+});
+
+describe('nativeErrorBlocked', () => {
+  it('is not a decode or unsupported-source error: those are not CORS', () => {
+    expect(nativeErrorBlocked(3)).toBe(false);
+    expect(nativeErrorBlocked(4)).toBe(false);
+  });
+  it('is any other native failure (network, aborted, unknown)', () => {
+    expect(nativeErrorBlocked(2)).toBe(true);
+    expect(nativeErrorBlocked(1)).toBe(true);
+    expect(nativeErrorBlocked(undefined)).toBe(true);
+  });
+});
+
+describe('hostOf', () => {
+  it('is the host of the URL, or null when it is not one', () => {
+    expect(hostOf('https://a.example.com:8080/x.m3u8')).toBe('a.example.com:8080');
+    expect(hostOf('nope')).toBeNull();
   });
 });
 

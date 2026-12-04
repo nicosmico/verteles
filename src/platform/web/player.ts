@@ -1,7 +1,7 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent, SourceFailure } from '../../domain/playback/tuner';
 import type { Player } from '../types';
-import { chooseEngine, isAppleBrowser, looksBlockedByBrowser, nativeFallbackAfter } from './engine';
+import { chooseEngine, hostOf, isAppleBrowser, looksBlockedByBrowser, nativeErrorBlocked, nativeFallbackAfter } from './engine';
 import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_MAX_BEHIND_LIVE_SEC, watchLiveEdge } from './liveEdge';
 import { watchForStrayPause } from './liveResume';
 import { setNowPlaying } from './nowPlaying';
@@ -10,8 +10,9 @@ import { createVideoPresentation } from './videoPresentation';
 /**
  * HTML5 video. Apple browsers (Safari, iPhone) get the URL directly; the rest use hls.js (light build: no DRM,
  * subtitles or alternate audio), loaded on first use and reused across Zappings so channel changes skip its setup.
- * Many stream servers send no CORS headers, which hls.js (XHR) cannot get past: when a Source fails that way and
- * the browser plays HLS itself, the same Source is retried natively, which loads media without CORS.
+ * Many stream servers send no CORS headers, which hls.js (XHR) cannot get past, and hls.js may also fail on a stream
+ * the browser decodes fine: when a Source fails before its first frame and the browser plays HLS itself, the same
+ * Source is retried natively (which loads media without CORS). Hosts found blocked go straight to native afterwards.
  */
 export function createWebPlayer(container: HTMLElement): Player {
   const video = document.createElement('video');
@@ -27,6 +28,8 @@ export function createWebPlayer(container: HTMLElement): Player {
   let nativeAfterBlock = false;
   let playedThisLoad = false;
   let hls: Hls | null = null;
+  // Hosts whose requests hls.js could not make (no CORS), for the session: the next loads skip the wasted attempt.
+  const blockedHosts = new Set<string>();
   let onEvent: ((event: PlayerEvent, failure?: SourceFailure) => void) | null = null;
   let soundBlocked = false;
   const blockedListeners = new Set<(blocked: boolean) => void>();
@@ -47,7 +50,9 @@ export function createWebPlayer(container: HTMLElement): Player {
   video.addEventListener('stalled', () => {
     if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) emit('stalled');
   });
-  video.addEventListener('error', () => emit('error', nativeAfterBlock ? 'blocked' : undefined));
+  video.addEventListener('error', () =>
+    emit('error', nativeAfterBlock && nativeErrorBlocked(video.error?.code) ? 'blocked' : undefined),
+  );
 
   const play = () =>
     video.play().catch((error: DOMException) => {
@@ -99,6 +104,9 @@ export function createWebPlayer(container: HTMLElement): Player {
   });
 
   const useNative = (url: string, afterBlock: boolean) => {
+    // hls.js is attached to the video: let go of it before the browser takes the video over.
+    hls?.destroy();
+    hls = null;
     usingNative = true;
     nativeAfterBlock = afterBlock;
     video.src = url;
@@ -117,8 +125,9 @@ export function createWebPlayer(container: HTMLElement): Player {
       instance.on(HlsJs.Events.ERROR, (_, data) => {
         // A request that gets no answer before the first frame is a stream without CORS: no retry of hls.js will
         // change that, so decide now instead of after its backoff (the tuner gives each Source a few seconds).
+        const early = !playedThisLoad;
         const blocked =
-          !playedThisLoad &&
+          early &&
           looksBlockedByBrowser({
             type: data.type,
             details: data.details,
@@ -129,7 +138,12 @@ export function createWebPlayer(container: HTMLElement): Player {
         // A fatal error leaves hls.js unusable: start fresh on the next load.
         instance.destroy();
         if (hls === instance) hls = null;
-        if (nativeFallbackAfter({ blocked, canPlayNative, usedNative: usingNative })) return useNative(currentUrl, true);
+        const host = hostOf(currentUrl);
+        if (blocked && host) blockedHosts.add(host);
+        // Any fatal failure before the first frame may be hls.js's alone; only a blocked request counts as `blocked`.
+        if (nativeFallbackAfter({ failedBeforeFirstFrame: early, canPlayNative, usedNative: usingNative })) {
+          return useNative(currentUrl, blocked);
+        }
         emit('error', blocked ? 'blocked' : undefined);
       });
       hls = instance;
@@ -156,8 +170,11 @@ export function createWebPlayer(container: HTMLElement): Player {
       nativeAfterBlock = false;
       liveEdgeWatcher.start();
       setNowPlaying(channelName);
+      const host = hostOf(url);
       if (engine === 'native') {
         useNative(url, false);
+      } else if (canPlayNative && host && blockedHosts.has(host)) {
+        useNative(url, true);
       } else {
         void useHls(url, handler);
       }
