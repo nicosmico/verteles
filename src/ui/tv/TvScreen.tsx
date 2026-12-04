@@ -959,6 +959,7 @@ export function TvScreen(props: Props) {
             <Show when={current().status === "unavailable"}>
               <UnavailableCard
                 sources={current().channel.sources.length}
+                blockedByBrowser={current().blockedByBrowser === true}
                 onRetry={retryChannel}
                 remote={mode() === "remote"}
               />
@@ -1247,6 +1248,8 @@ export function TvScreen(props: Props) {
 
 function UnavailableCard(props: {
   sources: number;
+  /** Every Source was refused by the browser (no CORS): the Channel plays on the TV app, not here. */
+  blockedByBrowser: boolean;
   onRetry(): void;
   /** Remote and keyboard: the button shows focused and OK presses it; it is not a tap target. */
   remote: boolean;
@@ -1270,9 +1273,11 @@ function UnavailableCard(props: {
         <path d="M8 21h8" />
         <path d="M4 4l16 16" />
       </svg>
-      <h2 class={styles.cardTitle}>Canal no disponible</h2>
+      <h2 class={styles.cardTitle}>
+        {props.blockedByBrowser ? "Este canal no se puede ver en el navegador" : "Canal no disponible"}
+      </h2>
       <p class={styles.cardText}>
-        {tried()}
+        {props.blockedByBrowser ? "Funciona en la app del televisor." : tried()}
         <br />
         Prueba con otro canal.
       </p>
