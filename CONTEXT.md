@@ -127,7 +127,7 @@ El panel superpuesto que se abre con OK para elegir Canal, con una columna de Gr
 _Avoid_: sidebar, lista de canales, guía
 
 **Canal no disponible** (`unavailable`):
-El estado de un Canal cuando ninguna de sus Fuentes se puede reproducir en la Plataforma actual, sin importar la causa.
+El estado de un Canal cuando ninguna de sus Fuentes se puede reproducir en la Plataforma actual, sin importar la causa. En la web, si todas fallaron porque el navegador las bloquea (el servidor no envía CORS), la tarjeta dice «Este canal no se puede ver en el navegador» y «Funciona en la app del televisor.»
 _Avoid_: error de stream, canal caído
 
 **Diagnóstico** (`Diagnostics`):

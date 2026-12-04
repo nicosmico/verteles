@@ -168,6 +168,15 @@ Cuando un Canal llega a su primer cuadro con una Fuente, la app la recuerda (cla
 - `domain/playlist/chileMerge.ts` es TypeScript puro y corre en Node; la app **no lo importa** (cada build incluye solo lo que usa).
 - Todo corre en ES2020 donde corre en el televisor (solo el cambio de `tvg-chno` y las Fuentes recordadas).
 
+### Streams sin CORS en la web
+
+Hecho medido por el dueño: en el televisor se ven muchos Canales que en la web salen *no disponible*. Las 247 Fuentes de la Lista de Chile son `https` (no es contenido mixto): los servidores de los streams **no envían `Access-Control-Allow-Origin`**, así que hls.js (XHR) no puede cargarlos desde la página. Tizen no tiene ese límite. Decisión (aprobada, relacionada con ADR-0004, que sigue sin proxy):
+
+- **Respaldo con el HLS del navegador.** Si hls.js falla una Fuente con un error de red *parecido a CORS* (la petición del manifiesto o de un segmento termina con estado 0 mientras `navigator.onLine` es `true`, antes del primer cuadro) y el navegador reproduce HLS (`canPlayType('application/vnd.apple.mpegurl')`), se reintenta **la misma Fuente** con `video.src = url`, que carga el medio sin CORS; solo si eso falla se pasa a la siguiente. En Safari y en todos los navegadores de iOS el HLS propio va primero; en el resto, hls.js va primero (sabe dónde está el vivo). Tizen no cambia.
+- **Mensaje claro.** El sintonizador anota por Fuente *por qué* falló (`blocked` si el navegador la bloqueó, nada si fue 404, timeout o sin red). Si todas las Fuentes de un Canal fallaron como `blocked`, la tarjeta dice «Este canal no se puede ver en el navegador» y «Funciona en la app del televisor.» en lugar de «Canal no disponible». Sigue el botón Reintentar.
+- **Medirlo.** `scripts/probe-sources.mjs` (y el workflow manual `probe-sources`) hace `GET` de cada manifiesto con `Origin: https://nicosmico.github.io` y cuenta las Fuentes que responden con CORS, sin CORS e inalcanzables, por Canal y en total. Los runners están fuera de Chile: una Fuente con bloqueo geográfico se ve inalcanzable.
+- **En el job diario**, la prueba de «Probar las Fuentes» guarda además por Fuente `cors: true|false` (si manda `Access-Control-Allow-Origin` con `*` o con el origen de la web) en `chile.json`. La web prueba primero las Fuentes con `cors: true` (se acompaña de la regla `https` antes que `http`); el televisor ignora el dato y sigue el orden normal. Es un criterio de orden, nunca elimina una Fuente.
+
 ## Decisiones de testing
 
 Seams (TDD):
@@ -179,6 +188,7 @@ Seams (TDD):
   - **compatibilidad de claves**: cada uno de los 106 Canales de la fixture de Alplox sale con la misma clave que le da hoy el importador;
   - ponderación de la prueba (falla seguida, 403/451 no castiga, nunca elimina) con un probador falso;
   - revisión de cordura (caída del 80 %, Canal de la tabla sin Fuentes).
+- **Unit** (web, hecho): el tipo de falla por Fuente en el sintonizador, la elección de motor, la detección de error parecido a CORS y la decisión del respaldo nativo; **E2E web** (hecho): un manifiesto que el navegador bloquea para hls.js se reproduce con el HLS propio, y sin HLS propio la tarjeta dice que funciona en el televisor.
 - **Unit** (app): el importador respeta `tvg-chno`; migración del registro (mismo `id`, nueva `url`, con `respaldo`); Fuente recordada (se prueba primero, se olvida si falla, tope).
 - **E2E web** (Listas de ejemplo servidas localmente, sin red): Chile baja `chile.m3u`; con ese archivo caído usa el respaldo; un usuario con el estado de `v0.4.x` conserva Favorito, Canal oculto y último Canal tras la migración; una Fuente caída pasa a la siguiente y en la segunda sintonización se prueba primero la que funcionó.
 - **Job**: corrida de prueba con `workflow_dispatch` y revisión de `chile.m3u` y `chile.json`; comprobar que un despliegue de la web no borra `chile/`.
