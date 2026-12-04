@@ -1,16 +1,17 @@
 import type Hls from 'hls.js';
-import type { PlayerEvent } from '../../domain/playback/tuner';
+import type { PlayerEvent, SourceFailure } from '../../domain/playback/tuner';
 import type { Player } from '../types';
+import { chooseEngine, isAppleBrowser, looksBlockedByBrowser, nativeFallbackAfter } from './engine';
 import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_MAX_BEHIND_LIVE_SEC, watchLiveEdge } from './liveEdge';
 import { watchForStrayPause } from './liveResume';
 import { setNowPlaying } from './nowPlaying';
 import { createVideoPresentation } from './videoPresentation';
 
 /**
- * HTML5 video. Browsers that play HLS natively (Safari, iPhone) get the URL
- * directly; the rest use hls.js (light build: no DRM, subtitles or alternate
- * audio), loaded on first use and reused across Zappings so channel changes
- * skip its setup.
+ * HTML5 video. Apple browsers (Safari, iPhone) get the URL directly; the rest use hls.js (light build: no DRM,
+ * subtitles or alternate audio), loaded on first use and reused across Zappings so channel changes skip its setup.
+ * Many stream servers send no CORS headers, which hls.js (XHR) cannot get past: when a Source fails that way and
+ * the browser plays HLS itself, the same Source is retried natively, which loads media without CORS.
  */
 export function createWebPlayer(container: HTMLElement): Player {
   const video = document.createElement('video');
@@ -19,9 +20,14 @@ export function createWebPlayer(container: HTMLElement): Player {
   container.appendChild(video);
   const presentation = createVideoPresentation(container, video);
 
-  const playsHlsNatively = video.canPlayType('application/vnd.apple.mpegurl') !== '';
+  const canPlayNative = video.canPlayType('application/vnd.apple.mpegurl') !== '';
+  const engine = chooseEngine({ canPlayNative, apple: isAppleBrowser(navigator.userAgent) });
+  // Where this load is being played, and whether it is native only because hls.js was blocked.
+  let usingNative = false;
+  let nativeAfterBlock = false;
+  let playedThisLoad = false;
   let hls: Hls | null = null;
-  let onEvent: ((event: PlayerEvent) => void) | null = null;
+  let onEvent: ((event: PlayerEvent, failure?: SourceFailure) => void) | null = null;
   let soundBlocked = false;
   const blockedListeners = new Set<(blocked: boolean) => void>();
   const setSoundBlocked = (blocked: boolean) => {
@@ -30,15 +36,18 @@ export function createWebPlayer(container: HTMLElement): Player {
     blockedListeners.forEach((listener) => listener(blocked));
   };
 
-  const emit = (event: PlayerEvent) => onEvent?.(event);
+  const emit = (event: PlayerEvent, failure?: SourceFailure) => onEvent?.(event, failure);
   // The first frame, and again each time data returns after a stall: the tuner tells them apart.
-  video.addEventListener('playing', () => emit('playing'));
+  video.addEventListener('playing', () => {
+    playedThisLoad = true;
+    emit('playing');
+  });
   video.addEventListener('waiting', () => emit('stalled'));
   // `stalled` also fires while data is merely slow to arrive and playback goes on: only a starved video is stalled.
   video.addEventListener('stalled', () => {
     if (video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) emit('stalled');
   });
-  video.addEventListener('error', () => emit('error'));
+  video.addEventListener('error', () => emit('error', nativeAfterBlock ? 'blocked' : undefined));
 
   const play = () =>
     video.play().catch((error: DOMException) => {
@@ -81,28 +90,51 @@ export function createWebPlayer(container: HTMLElement): Player {
       },
     },
     intervalMs: 5000,
-    maxBehindSec: playsHlsNatively ? NATIVE_MAX_BEHIND_LIVE_SEC : MAX_BEHIND_LIVE_SEC,
+    get maxBehindSec() {
+      return usingNative ? NATIVE_MAX_BEHIND_LIVE_SEC : MAX_BEHIND_LIVE_SEC;
+    },
     behindSec: () => behindLive(video, hlsLiveInfo()),
     isActive: () => onEvent !== null && !video.paused,
     goLive,
   });
 
-  const useHls = async (url: string, handler: (event: PlayerEvent) => void) => {
+  const useNative = (url: string, afterBlock: boolean) => {
+    usingNative = true;
+    nativeAfterBlock = afterBlock;
+    video.src = url;
+    play();
+  };
+
+  let currentUrl = '';
+
+  const useHls = async (url: string, handler: typeof onEvent) => {
     const { default: HlsJs } = await import('hls.js/light');
     if (onEvent !== handler) return; // A newer load() took over while hls.js was loading.
-    if (!HlsJs.isSupported()) return handler('error');
+    if (!HlsJs.isSupported()) return emit('error');
     if (!hls) {
       const instance = new HlsJs();
       instance.attachMedia(video);
       instance.on(HlsJs.Events.ERROR, (_, data) => {
-        if (!data.fatal) return;
+        // A request that gets no answer before the first frame is a stream without CORS: no retry of hls.js will
+        // change that, so decide now instead of after its backoff (the tuner gives each Source a few seconds).
+        const blocked =
+          !playedThisLoad &&
+          looksBlockedByBrowser({
+            type: data.type,
+            details: data.details,
+            responseCode: data.response?.code,
+            online: navigator.onLine,
+          });
+        if (!data.fatal && !blocked) return;
         // A fatal error leaves hls.js unusable: start fresh on the next load.
         instance.destroy();
         if (hls === instance) hls = null;
-        emit('error');
+        if (nativeFallbackAfter({ blocked, canPlayNative, usedNative: usingNative })) return useNative(currentUrl, true);
+        emit('error', blocked ? 'blocked' : undefined);
       });
       hls = instance;
     }
+    currentUrl = url;
     hls.loadSource(url);
     play();
   };
@@ -119,11 +151,13 @@ export function createWebPlayer(container: HTMLElement): Player {
     presentation,
     load(url, handler, channelName) {
       onEvent = handler;
+      playedThisLoad = false;
+      usingNative = false;
+      nativeAfterBlock = false;
       liveEdgeWatcher.start();
       setNowPlaying(channelName);
-      if (playsHlsNatively) {
-        video.src = url;
-        play();
+      if (engine === 'native') {
+        useNative(url, false);
       } else {
         void useHls(url, handler);
       }

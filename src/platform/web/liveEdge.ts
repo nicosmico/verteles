@@ -48,12 +48,13 @@ export function behindLive(video: LiveEdgeVideo, hls: HlsLiveInfo | null): numbe
 export function watchLiveEdge(options: {
   clock: { setTimer(run: () => void, ms: number): () => void };
   intervalMs: number;
-  maxBehindSec: number;
+  /** Read at each check: it changes when playback moves from hls.js to the browser's own HLS. */
+  readonly maxBehindSec: number;
   behindSec(): number;
   isActive(): boolean;
   goLive(): void;
 }): { start(): void; stop(): void } {
-  const { clock, intervalMs, maxBehindSec } = options;
+  const { clock, intervalMs } = options;
   let cancel: (() => void) | null = null;
   const stop = () => {
     cancel?.();
@@ -63,7 +64,7 @@ export function watchLiveEdge(options: {
     cancel = clock.setTimer(check, intervalMs);
   };
   const check = () => {
-    if (options.isActive() && options.behindSec() > maxBehindSec) options.goLive();
+    if (options.isActive() && options.behindSec() > options.maxBehindSec) options.goLive();
     schedule();
   };
   return {

@@ -6,10 +6,16 @@ import type { Channel } from '../playlist/channel';
  */
 export type PlayerEvent = 'playing' | 'stalled' | 'error';
 
+/**
+ * Why a Source broke, when the Player knows: `blocked` is the browser refusing to load it (the stream server sends
+ * no CORS headers, so it works on the TV app but never in a browser). Anything else is unknown (404, offline, timeout).
+ */
+export type SourceFailure = 'blocked';
+
 /** The part of a platform Player the tuner drives. */
 export interface TunerPlayer {
   /** Starts loading `url`; events about this load are reported to `onEvent`. `channelName` is for the system's now-playing display. */
-  load(url: string, onEvent: (event: PlayerEvent) => void, channelName?: string): void;
+  load(url: string, onEvent: (event: PlayerEvent, failure?: SourceFailure) => void, channelName?: string): void;
   stop(): void;
 }
 
@@ -27,6 +33,8 @@ export interface TunerState {
   sourceIndex: number;
   /** Time from tuning to the first frame, once playing; null after a recovery (not a first frame). */
   firstFrameMs: number | null;
+  /** On `unavailable`: every Source failed because the browser blocked it, so the Channel works only on the TV app. */
+  blockedByBrowser?: boolean;
 }
 
 export interface TunerOptions {
@@ -61,13 +69,22 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
       // When playback broke after playing, within the last RECOVERY_WINDOW_MS: a Source that plays and breaks over and
       // over ends as Canal no disponible instead of looping. A new tune (also Reintentar) starts with none.
       let recoveries: number[] = [];
+      // How each Source of the current pass failed, by index; a Source that timed out has no entry.
+      let blocked = new Set<number>();
 
       // `recovering`: playback broke after it was playing, so while the Sources are tried again the Banner says Sin señal.
       const tryFrom = (sourceIndex: number, recovering: boolean) => {
         const url = channel.sources[sourceIndex];
         if (url === undefined) {
           player.stop();
-          onChange({ channel, status: 'unavailable', sourceIndex: channel.sources.length - 1, firstFrameMs: null });
+          const blockedByBrowser = channel.sources.length > 0 && blocked.size === channel.sources.length;
+          onChange({
+            channel,
+            status: 'unavailable',
+            sourceIndex: channel.sources.length - 1,
+            firstFrameMs: null,
+            blockedByBrowser,
+          });
           return;
         }
         onChange({ channel, status: recovering ? 'lost' : 'connecting', sourceIndex, firstFrameMs: null });
@@ -90,13 +107,14 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
           cancelStall();
         };
         let buffering = false;
-        player.load(url, (event) => {
+        player.load(url, (event, failure) => {
           if (current !== attempt || phase === 'done') return;
           if (phase === 'connecting') {
             if (event === 'stalled') return;
             cancelTimeout();
             if (event === 'error') {
               phase = 'done';
+              if (failure === 'blocked') blocked.add(sourceIndex);
               return tryFrom(sourceIndex + 1, recovering);
             }
             phase = 'playing';
@@ -120,6 +138,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             finish();
             const at = clock.now();
             recoveries = recoveries.filter((time) => at - time < RECOVERY_WINDOW_MS);
+            blocked = new Set();
             if (recoveries.length >= MAX_RECOVERIES) return tryFrom(channel.sources.length, true);
             recoveries.push(at);
             tryFrom(0, true);

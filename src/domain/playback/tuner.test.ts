@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../playlist/channel';
-import { createTuner, type PlayerEvent, type TunerState } from './tuner';
+import { createTuner, type PlayerEvent, type SourceFailure, type TunerState } from './tuner';
 
 function channel(name: string, ...sources: string[]): Channel {
   return { key: name.toLowerCase(), number: 1, name, logo: null, group: null, country: 'CL', sources };
@@ -8,10 +8,10 @@ function channel(name: string, ...sources: string[]): Channel {
 
 /** A player that records what it was asked to load and lets the test answer for it. */
 function fakePlayer() {
-  const loads: Array<{ url: string; emit: (event: PlayerEvent) => void }> = [];
+  const loads: Array<{ url: string; emit: (event: PlayerEvent, failure?: SourceFailure) => void }> = [];
   return {
     loads,
-    load(url: string, onEvent: (event: PlayerEvent) => void) {
+    load(url: string, onEvent: (event: PlayerEvent, failure?: SourceFailure) => void) {
       loads.push({ url, emit: onEvent });
     },
     stop() {},
@@ -240,6 +240,48 @@ describe('tuner', () => {
       first.emit('stalled');
       first.emit('error');
       expect(player.loads).toHaveLength(2);
+    });
+  });
+
+  describe('Channels the browser blocks', () => {
+    it('is blockedByBrowser when every Source failed because the browser blocked it', () => {
+      const { player, tuner, current } = setup();
+      tuner.tune(channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8'));
+
+      player.last.emit('error', 'blocked');
+      player.last.emit('error', 'blocked');
+
+      expect(current()).toMatchObject({ status: 'unavailable', blockedByBrowser: true });
+    });
+
+    it('is not blockedByBrowser when any Source failed for another reason', () => {
+      const { player, tuner, current } = setup();
+      tuner.tune(channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8'));
+
+      player.last.emit('error', 'blocked');
+      player.last.emit('error');
+
+      expect(current()).toMatchObject({ status: 'unavailable', blockedByBrowser: false });
+    });
+
+    it('counts a Source that only timed out as another reason', () => {
+      const { player, clock, tuner, current } = setup();
+      tuner.tune(channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8'));
+
+      player.last.emit('error', 'blocked');
+      clock.advance(8000);
+
+      expect(current()).toMatchObject({ status: 'unavailable', blockedByBrowser: false });
+    });
+
+    it('forgets the blocked Sources of an earlier tune', () => {
+      const { player, tuner, current } = setup();
+      tuner.tune(channel('Mega', 'https://a/mega.m3u8'));
+      player.last.emit('error', 'blocked');
+      tuner.tune(channel('Mega', 'https://a/mega.m3u8'));
+      player.last.emit('error');
+
+      expect(current()).toMatchObject({ status: 'unavailable', blockedByBrowser: false });
     });
   });
 });
