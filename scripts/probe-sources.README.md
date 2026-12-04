@@ -1,6 +1,6 @@
 # probe-sources
 
-Mide qué Fuentes de una Lista podría reproducir un navegador: hace un `GET` del manifiesto de cada Fuente con `Origin: https://nicosmico.github.io` (el de la web) y 10 s de límite, y anota si responde (estado), si manda `access-control-allow-origin` (y con qué valor) y el `content-type`.
+Mide qué Fuentes de una Lista podría reproducir un navegador: hace un `GET` del manifiesto de cada Fuente con `Origin: https://nicosmico.github.io` (el de la web) y 10 s de límite, y, si es una lista maestra, también el primer manifiesto de variante (hls.js lo pide enseguida y también necesita CORS). Anota si responde (estado), si manda `access-control-allow-origin` (y con qué valor) y el `content-type`.
 
 ```
 node scripts/probe-sources.mjs <ruta o URL del M3U> [--country CL] [--out probe-sources.json]
@@ -10,7 +10,7 @@ Node 20 o más, sin dependencias. Imprime el resumen por Canal y el total (total
 
 Cómo se leen los números:
 
-- **Con CORS**: responde 2xx y permite el origen de la web (`*` o `https://nicosmico.github.io`). hls.js la puede cargar.
+- **Con CORS**: responde 2xx y permite (en el JSON: `corsManifest` y `corsVariant`) el origen de la web (`*` o `https://nicosmico.github.io`). hls.js la puede cargar.
 - **Sin CORS**: responde 2xx pero no permite el origen. En el televisor funciona; en el navegador solo con el HLS propio del navegador (ver la spec de la fase 5).
 - **Inalcanzable**: no responde, da error o un estado que no es 2xx.
 

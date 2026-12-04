@@ -40,9 +40,27 @@ export function looksBlockedByBrowser(failure: HlsFailure): boolean {
 }
 
 /**
- * The browser's own HLS loads media without CORS, so a Source hls.js could not load may still play: retry the
- * same Source before moving to the next one.
+ * The browser's own HLS loads media without CORS and has its own demuxers, so a Source hls.js could not start (blocked,
+ * codec, bad manifest, append error...) may still play: retry the same Source before moving to the next one. Only
+ * before the first frame: once it has played, a failure is the stream's, not the engine's.
  */
-export function nativeFallbackAfter(options: { blocked: boolean; canPlayNative: boolean; usedNative: boolean }): boolean {
-  return options.blocked && options.canPlayNative && !options.usedNative;
+export function nativeFallbackAfter(options: { failedBeforeFirstFrame: boolean; canPlayNative: boolean; usedNative: boolean }): boolean {
+  return options.failedBeforeFirstFrame && options.canPlayNative && !options.usedNative;
+}
+
+const MEDIA_ERR_DECODE = 3;
+const MEDIA_ERR_SRC_NOT_SUPPORTED = 4;
+
+/** A native attempt that failed to decode or to understand the stream is not the browser refusing to load it. */
+export function nativeErrorBlocked(code: number | undefined): boolean {
+  return code !== MEDIA_ERR_DECODE && code !== MEDIA_ERR_SRC_NOT_SUPPORTED;
+}
+
+/** The host of a stream URL, or null if it is not a URL. */
+export function hostOf(url: string): string | null {
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
 }

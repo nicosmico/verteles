@@ -11,6 +11,13 @@ export interface ProbeResult extends ProbeEntry {
   contentType: string | null;
   /** The body starts with #EXTM3U. */
   manifest: boolean;
+  /** The manifest answered 2xx and allows the web origin. */
+  corsManifest?: boolean;
+  /** First variant playlist of a master playlist, when it is one. */
+  variantUrl?: string | null;
+  variantStatus?: number | null;
+  /** The variant playlist answered 2xx and allows the web origin; null when the manifest has no variants. */
+  corsVariant?: boolean | null;
 }
 export interface ProbeSummary {
   total: number;
@@ -23,4 +30,5 @@ export function parseEntries(m3u: string, country?: string | null): ProbeEntry[]
 export function allowsOrigin(allowOrigin: string | null, origin?: string): boolean;
 export function classify(result: ProbeResult): 'okWithCors' | 'okWithoutCors' | 'unreachable';
 export function summarize(results: ProbeResult[]): { global: ProbeSummary; channels: Array<ProbeSummary & { channel: string }> };
+export function firstVariantUrl(text: string, base: string): string | null;
 export function probe(entry: ProbeEntry, timeoutMs?: number): Promise<ProbeResult>;

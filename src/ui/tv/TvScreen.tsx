@@ -1277,7 +1277,7 @@ function UnavailableCard(props: {
         {props.blockedByBrowser ? "Este canal no se puede ver en el navegador" : "Canal no disponible"}
       </h2>
       <p class={styles.cardText}>
-        {props.blockedByBrowser ? "Funciona en la app del televisor." : tried()}
+        {props.blockedByBrowser ? "Probablemente funciona en la app del televisor." : tried()}
         <br />
         Prueba con otro canal.
       </p>
