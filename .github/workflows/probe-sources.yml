@@ -1,0 +1,49 @@
+name: Probe sources
+
+# Manual: measures which Sources of a Lista answer and send CORS headers (scripts/probe-sources.README.md).
+# GitHub runners are outside Chile: geo-blocked Sources look unreachable here.
+on:
+  workflow_dispatch:
+    inputs:
+      playlist:
+        description: URL of the M3U to probe (default: the Lista de Chile the app ships with)
+        default: https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u
+        required: true
+      country:
+        description: Only Channels tagged [CC] (empty: all of them)
+        default: CL
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Probe every Source
+        env:
+          PLAYLIST: ${{ inputs.playlist }}
+          COUNTRY: ${{ inputs.country }}
+        run: |
+          set -o pipefail
+          node scripts/probe-sources.mjs "$PLAYLIST" ${COUNTRY:+--country "$COUNTRY"} --out probe-sources.json | tee probe-summary.txt
+      - name: Summary
+        run: |
+          {
+            echo '## Probe sources'
+            echo
+            echo 'Runners are outside Chile: geo-blocked Sources look unreachable.'
+            echo
+            echo '```'
+            cat probe-summary.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: probe-sources
+          path: probe-sources.json
