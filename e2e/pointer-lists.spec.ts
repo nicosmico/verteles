@@ -145,7 +145,7 @@ test('⋯ on a Channel row opens its options: Ocultar takes it off, a right clic
   await row(page, 'Radio ADN').getByRole('button', { name: 'Opciones del canal' }).click();
 
   await expect(menu(page)).toContainText('002 · Radio ADN');
-  await expect(menu(page).getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal']);
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal', 'Formato de imagen: Original']);
 
   // A click outside closes the menu and leaves the Selector open.
   await page.getByTestId('menu-backdrop').click({ position: { x: 5, y: 5 } });

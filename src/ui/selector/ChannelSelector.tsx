@@ -1,17 +1,18 @@
 import { For, onCleanup, onMount, Show } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
+import { formatLabel, type ImageFormat } from '../../domain/picture/imageFormat';
 import { channelRef } from '../../domain/favorites/favorites';
 import { KeyCap } from '../keycap/KeyCap';
 import { consumeHeld, createRowHold } from '../input/rowHold';
 import { createFrameMeter } from '../list/frameMeter';
 import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
-import { CloseIcon, HideIcon, LeftArrow, MoreIcon, RightArrow, Star, UpDownArrows } from '../tv/icons';
+import { CloseIcon, FormatIcon, HideIcon, LeftArrow, MoreIcon, RightArrow, Star, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './ChannelSelector.module.css';
 import type { InputMode } from '../input/inputMode';
-import { GROUP_ROW_HEIGHT, type ChannelMenu, type SelectorView } from './selectorModel';
+import { GROUP_ROW_HEIGHT, type ChannelMenu, type ChannelOption, type SelectorView } from './selectorModel';
 
 /** Rows of the Channels column: the TV's, and a finger's (44 CSS px on a phone on its side is about 130 canvas px). */
 export const TV_ROWS = { rowHeight: 88, visibleRows: 9 };
@@ -47,6 +48,8 @@ interface Props {
   pointer?: PointerActions;
   /** Whether a Channel is a Favorito now: Opciones del canal says Agregar or Quitar. */
   isFavorite(channel: Channel): boolean;
+  /** The Formato de imagen of a Channel: Opciones del canal shows it. */
+  formatOf(channel: Channel): ImageFormat;
   /** How the Selector is being used now: the hint for an empty Favoritos follows it. */
   input?: InputMode;
   listName: string;
@@ -155,6 +158,7 @@ export function ChannelSelector(props: Props) {
                 rows={props.visibleRows}
                 rowHeight={props.rowHeight}
                 favorite={props.isFavorite(menu().channel)}
+                format={props.formatOf(menu().channel)}
                 pointer={props.pointer}
               />
             )}
@@ -243,9 +247,10 @@ function emptyFavoritos(input: InputMode | undefined): string {
  * Opciones del canal: a small menu beside the focused row, under it or (near the bottom) above it. Placed by
  * the row's position, never by measuring the DOM (ADR-0008).
  */
-function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowHeight: number; favorite: boolean; pointer?: PointerActions }) {
+function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowHeight: number; favorite: boolean; format: ImageFormat; pointer?: PointerActions }) {
   const below = () => props.row < props.rows - 3;
-  const labels = (option: 'favorite' | 'hide') => (option === 'hide' ? 'Ocultar canal' : props.favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos');
+  const labels = (option: ChannelOption) =>
+    option === 'hide' ? 'Ocultar canal' : option === 'format' ? `Formato de imagen: ${formatLabel(props.format)}` : props.favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos';
   // With a pointer the browser scrolls the list, so a row's place is not known without measuring: the menu
   // opens in the middle of the column, over a backdrop that a click on closes.
   return (
@@ -263,7 +268,7 @@ function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowH
         <For each={props.menu.items}>
           {(option, at) => (
             <div role="menuitem" class={styles.menuItem} aria-current={at() === props.menu.focused} onClick={() => props.pointer?.onPickOption(at())}>
-              {option === 'hide' ? <HideIcon /> : <Star filled={props.favorite} />}
+              {option === 'hide' ? <HideIcon /> : option === 'format' ? <FormatIcon /> : <Star filled={props.favorite} />}
               {labels(option)}
             </div>
           )}

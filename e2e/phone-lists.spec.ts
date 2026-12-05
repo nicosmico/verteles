@@ -228,7 +228,7 @@ test('holding a Channel row opens its options in a sheet; Ocultar takes it off t
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page)).toContainText('Canal 002');
   await expect(sheet(page)).toContainText('Radio ADN');
-  await expect(sheet(page).getByRole('button')).toHaveText(['Agregar a Favoritos', 'Ocultar canal']);
+  await expect(sheet(page).getByRole('button')).toHaveText(['Agregar a Favoritos', 'Ocultar canal', 'Formato de imagen: Original']);
   await expectFinger(sheet(page).getByRole('button', { name: 'Ocultar canal' }));
   // Holding did not tune the Channel, and lifting the finger did not close the sheet.
   await expect(tuned(page)).toHaveText('24 horas');
@@ -270,7 +270,7 @@ test('in Favoritos a row shows its Lista small, and its options only offer Quita
 
   await expect(row(page, 'Deportes Dos').getByTestId('row-list')).toHaveText('Deportes');
   await hold(page, row(page, 'Deportes Dos'));
-  await expect(sheet(page).getByRole('button')).toHaveText(['Quitar de Favoritos']);
+  await expect(sheet(page).getByRole('button')).toHaveText(['Quitar de Favoritos', 'Formato de imagen: Original']);
 });
 
 test('a plain tap on a row still tunes it, and a scroll does not open options', { tag: '@chromium-only' }, async ({ page }) => {
