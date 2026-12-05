@@ -22,7 +22,7 @@ Cada fase se trabaja así: **spec → tickets → TDD** (ver `AGENTS.md`).
 
 **Análisis de mejoras (al final):** tiempo hasta el primer cuadro al abrir y al hacer Zapping. La app pide el Canal a los ~0,6 s; el resto (1,4–3,3 s en el televisor) es de AVPlay y del servidor del Canal. Probar el *buffering* inicial de AVPlay (`setBufferingParam`) y medir en el televisor. Ver [resultados de la fase 1](specs/fase-1-resultados.md).
 
-**Después:** ordenar Listas (y con eso los Números de canal), EPG, pistas de audio y subtítulos, aspect ratio manual, calidad manual, agregar Listas con un QR desde el celular, publicación en Firebase, y una sección de aviso legal en la app: Verteles es solo un reproductor de IPTV y cada persona es responsable de las Listas que carga.
+**Después:** ordenar Listas (y con eso los Números de canal), EPG, pistas de audio y subtítulos, ~~aspect ratio manual~~ (hecho: Formato de imagen, [spec](specs/formato-de-imagen.md)), calidad manual, agregar Listas con un QR desde el celular, publicación en Firebase, y una sección de aviso legal en la app: Verteles es solo un reproductor de IPTV y cada persona es responsable de las Listas que carga.
 
 ## Modelo de control remoto (base para las fases 1, 2 y 9)
 

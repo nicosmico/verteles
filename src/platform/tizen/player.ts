@@ -1,8 +1,16 @@
 import type { PlayerEvent } from '../../domain/playback/tuner';
+import type { ImageFormat } from '../../domain/picture/imageFormat';
 import type { Player } from '../types';
 import type { SamsungGlobals } from './samsung';
 import { watchForHome } from './homeResume';
 import { read } from './systemInfo';
+
+// Formato de imagen as AVPlay display methods: Zoom is its cropped full screen (fills keeping proportions).
+const METHOD: Readonly<Record<ImageFormat, string>> = {
+  original: 'PLAYER_DISPLAY_MODE_LETTER_BOX',
+  stretch: 'PLAYER_DISPLAY_MODE_FULL_SCREEN',
+  zoom: 'PLAYER_DISPLAY_MODE_CROPPED_FULL_SCREEN',
+};
 
 /**
  * Samsung AVPlay: hardware playback on a video plane behind the web page, so
@@ -19,6 +27,15 @@ export function createTizenPlayer(container: HTMLElement): Player {
   // Each load gets an id; callbacks from an older load are dropped.
   let currentLoad = 0;
 
+  // A mode the model lacks must not fail the Channel: fall back to letterbox (Original).
+  const show = (av: NonNullable<ReturnType<typeof avplay>>) => {
+    try {
+      av.setDisplayMethod(METHOD[format]);
+    } catch {
+      read(() => av.setDisplayMethod(METHOD.original));
+    }
+  };
+
   const reset = () => {
     read(() => avplay()?.stop());
     read(() => avplay()?.close());
@@ -26,6 +43,7 @@ export function createTizenPlayer(container: HTMLElement): Player {
 
   // True from load() until the app's own stop(): what Home releases and the return brings back.
   let tuned = false;
+  let format: ImageFormat = 'original';
   const returnListeners = new Set<() => void>();
 
   const stop = () => {
@@ -56,7 +74,7 @@ export function createTizenPlayer(container: HTMLElement): Player {
       try {
         av.open(url);
         av.setDisplayRect(0, 0, 1920, 1080);
-        av.setDisplayMethod('PLAYER_DISPLAY_MODE_LETTER_BOX');
+        show(av);
         let shownFrame = false;
         av.setListener({
           // The first playback-time tick is the closest AVPlay gets to "first frame shown".
@@ -84,6 +102,12 @@ export function createTizenPlayer(container: HTMLElement): Player {
     onReturn(listener) {
       returnListeners.add(listener);
       return () => returnListeners.delete(listener);
+    },
+    // Applied now if a Channel is open, and by each load after it. A model without the mode keeps what it had.
+    setFormat(next) {
+      format = next;
+      const av = avplay();
+      if (av) show(av);
     },
     onSoundBlockedChange: () => () => {},
     setMuted() {},

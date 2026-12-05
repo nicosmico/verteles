@@ -16,11 +16,11 @@ export type SelectorGroup =
   | { kind: 'all'; label: 'Todos' }
   | { kind: 'group'; id: string; label: string };
 
-/** What Opciones del canal offers: mark or unmark the Favorito, or hide the Channel. */
-export type ChannelOption = 'favorite' | 'hide';
+/** What Opciones del canal offers: mark or unmark the Favorito, hide the Channel, or cycle the Formato de imagen. */
+export type ChannelOption = 'favorite' | 'format' | 'hide';
 
 /** What Opciones del canal offers for a Channel listed in this kind of Grupo: Favoritos mixes Listas and keeps only its own option, so hiding is done from the Lista the Channel is in. */
-export const channelOptions = (kind: SelectorGroup['kind'] | undefined): ChannelOption[] => (kind === 'favorites' ? ['favorite'] : ['favorite', 'hide']);
+export const channelOptions = (kind: SelectorGroup['kind'] | undefined): ChannelOption[] => (kind === 'favorites' ? ['favorite', 'format'] : ['favorite', 'hide', 'format']);
 
 /** The small menu of the Channel with focus (TV: ▶ on its row). */
 export interface ChannelMenu {
@@ -217,7 +217,8 @@ export function createSelectorModel(options: Options) {
       const option = menu?.items[index];
       if (!menu || !option) return 'none';
       const { channel } = menu;
-      menu = null;
+      // Formato de imagen cycles in place: the menu stays open to show the new value (and to cycle again).
+      if (option !== 'format') menu = null;
       return { option, channel };
     },
 
@@ -277,7 +278,7 @@ export function createSelectorModel(options: Options) {
     else if (key === 'Ok') {
       const option = menu.items[menu.focused];
       const { channel } = menu;
-      menu = null;
+      if (option !== 'format') menu = null;
       if (option) return { option, channel };
     }
     return 'none';
