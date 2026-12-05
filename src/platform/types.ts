@@ -1,6 +1,7 @@
 // Contracts every platform adapter implements (ADR-0005).
 // The UI imports an adapter only through the `@platform` alias, resolved at build time.
 import type { TunerPlayer } from '../domain/playback/tuner';
+import type { ImageFormat } from '../domain/picture/imageFormat';
 import type { RemoteKey } from '../domain/remote/remoteKey';
 
 export type PlatformName = 'web' | 'tizen';
@@ -68,6 +69,8 @@ export interface Player extends TunerPlayer {
    * sound stays blocked.
    */
   setMuted(muted: boolean): void;
+  /** Formato de imagen: how the video fills the screen. Kept across loads; set it before tuning a Channel. */
+  setFormat(format: ImageFormat): void;
   /**
    * Fires when the app comes back from the background (Home on a TV) having released playback:
    * tune the current Channel again. Absent where the browser resumes by itself. Returns a function that stops listening.

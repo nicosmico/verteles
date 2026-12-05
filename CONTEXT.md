@@ -74,13 +74,17 @@ Un Canal que el usuario sacó de la vista de una Lista: no aparece en el Selecto
 _Avoid_: borrado, bloqueado
 
 **Opciones del canal** (`ChannelOptions`):
-El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos y Ocultar canal. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra, OK elige, Back cierra todo; la pulsación larga de OK es un atajo oculto para Favorito, que no aparece en la ayuda de teclas). Dentro de Favoritos solo ofrece *Quitar de Favoritos*; en el teléfono vertical se abre con pulsación larga sobre la fila, en una Hoja inferior (la ★ sigue en la fila). Con el puntero se abre con el ⋯ de la fila (al pasar el mouse) o con clic derecho, en un menú en el centro de la columna que se cierra al hacer clic fuera; en el teléfono horizontal, con pulsación larga. No hay tecla de color.
+El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos, *Formato de imagen: <valor>* (OK o un toque lo cambia sin cerrar el menú) y Ocultar canal. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra, OK elige, Back cierra todo; la pulsación larga de OK es un atajo oculto para Favorito, que no aparece en la ayuda de teclas). Dentro de Favoritos no ofrece Ocultar canal (ofrece Favorito y Formato de imagen); en el teléfono vertical se abre con pulsación larga sobre la fila, en una Hoja inferior (la ★ sigue en la fila). Con el puntero se abre con el ⋯ de la fila (al pasar el mouse) o con clic derecho, en un menú en el centro de la columna que se cierra al hacer clic fuera; en el teléfono horizontal, con pulsación larga. La tecla verde del control remoto es un atajo para el *Formato de imagen* del Canal en pantalla.
 _Avoid_: menú contextual, tecla amarilla
 
 **País** (`country`):
 El código de país de un Canal, tomado de la etiqueta final de su nombre en el M3U (por ejemplo `[CL]`).
 
 ### Reproducción
+
+**Formato de imagen** (`ImageFormat`):
+Cómo el video de un Canal llena la pantalla: **Original** (como llega la señal, con franjas si no calza; es lo normal), **Estirar** (llena de borde a borde deformando la imagen: arregla el contenido 16:9 que llega apretado en 4:3) y **Zoom** (llena conservando las proporciones y recortando los bordes). Se recuerda **por Canal** (por Lista e Identidad de canal, en `format:<id>`; un Favorito de otra Lista usa el de su Lista) y se aplica cada vez que se sintoniza; sin elección es Original. Se cambia en Opciones del canal o con la **tecla verde** del control remoto (F2 en el teclado), que lo cicla para el Canal en pantalla y avisa "Formato: Estirar".
+_Avoid_: aspect ratio, relación de aspecto, pantalla ancha
 
 **Zapping** (`zap`):
 Pasar al Canal anterior o siguiente dentro del Alcance del Zapping, dando la vuelta al llegar al final, sin salir de la pantalla completa.

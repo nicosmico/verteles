@@ -175,7 +175,8 @@
 .menu {
   position: absolute;
   left: calc(100% + var(--space-6) + 16px);
-  width: 430px;
+  /* Wide enough for "Formato de imagen: Original" on one line. */
+  width: 560px;
   box-sizing: border-box;
   padding: 14px;
   display: flex;
@@ -212,6 +213,11 @@
   text-transform: uppercase;
   color: var(--color-text);
   white-space: nowrap;
+}
+
+/* The icon never gives way to a long label. */
+.menuItem svg {
+  flex: none;
 }
 
 /* Focus: amber, like a row. */
