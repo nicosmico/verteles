@@ -1,4 +1,5 @@
 import type { Channel } from '../playlist/channel';
+import type { SourceMemory } from './sourceMemory';
 
 /**
  * What a Player reports about the Source it is loading: `playing` (the first frame, and again when data
@@ -44,6 +45,10 @@ export interface TunerOptions {
   sourceTimeoutMs: number;
   /** How long playback must stall before the Banner says Cargando…, so a short blip never flashes. */
   stallDelayMs?: number;
+  /** Remembers which Source worked for each Channel, so the next tune tries it first. */
+  memory?: SourceMemory;
+  /** The key of a Channel in `memory` (its Lista and Identidad de canal). Required with `memory`. */
+  memoryRef?: (channel: Channel) => string;
   onChange(state: TunerState): void;
 }
 
@@ -56,7 +61,7 @@ const RECOVERY_WINDOW_MS = 60_000;
  * A Source that errors or shows no frame within `sourceTimeoutMs` is skipped;
  * when none plays, the Channel is "Canal no disponible".
  */
-export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500, onChange }: TunerOptions) {
+export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500, memory, memoryRef, onChange }: TunerOptions) {
   // Each tune() starts a new attempt; anything from an older attempt is ignored.
   let attempt = 0;
   let cancelPending = () => {};
@@ -66,6 +71,9 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
       const current = ++attempt;
       cancelPending();
       const startedAt = clock.now();
+      // The Source that played last time goes first; the rest keep the Lista's order.
+      const ref = memory && memoryRef ? memoryRef(channel) : null;
+      const sources = memory && ref !== null ? memory.order(ref, channel.sources) : channel.sources;
       // When playback broke after playing, within the last RECOVERY_WINDOW_MS: a Source that plays and breaks over and
       // over ends as Canal no disponible instead of looping. A new tune (also Reintentar) starts with none.
       let recoveries: number[] = [];
@@ -74,14 +82,14 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
 
       // `recovering`: playback broke after it was playing, so while the Sources are tried again the Banner says Sin señal.
       const tryFrom = (sourceIndex: number, recovering: boolean) => {
-        const url = channel.sources[sourceIndex];
+        const url = sources[sourceIndex];
         if (url === undefined) {
           player.stop();
-          const blockedByBrowser = channel.sources.length > 0 && blocked.size === channel.sources.length;
+          const blockedByBrowser = sources.length > 0 && blocked.size === sources.length;
           onChange({
             channel,
             status: 'unavailable',
-            sourceIndex: channel.sources.length - 1,
+            sourceIndex: sources.length - 1,
             firstFrameMs: null,
             blockedByBrowser,
           });
@@ -92,6 +100,9 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
         // connecting: waiting for the first frame; playing: past it; done: this load no longer counts.
         let phase: 'connecting' | 'playing' | 'done' = 'connecting';
         let cancelStall = () => {};
+        const forget = () => {
+          if (memory && ref !== null) memory.failed(ref, url);
+        };
         const finish = () => {
           phase = 'done';
           cancelTimeout();
@@ -100,6 +111,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
         const cancelTimeout = clock.setTimer(() => {
           if (current !== attempt || phase !== 'connecting') return;
           finish();
+          forget();
           tryFrom(sourceIndex + 1, recovering);
         }, sourceTimeoutMs);
         cancelPending = () => {
@@ -115,9 +127,11 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             if (event === 'error') {
               phase = 'done';
               if (failure === 'blocked') blocked.add(sourceIndex);
+              forget();
               return tryFrom(sourceIndex + 1, recovering);
             }
             phase = 'playing';
+            if (memory && ref !== null) memory.played(ref, channel.sources, url);
             onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: recovering ? null : clock.now() - startedAt });
             return;
           }
@@ -139,7 +153,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             const at = clock.now();
             recoveries = recoveries.filter((time) => at - time < RECOVERY_WINDOW_MS);
             blocked = new Set();
-            if (recoveries.length >= MAX_RECOVERIES) return tryFrom(channel.sources.length, true);
+            if (recoveries.length >= MAX_RECOVERIES) return tryFrom(sources.length, true);
             recoveries.push(at);
             tryFrom(0, true);
           }
