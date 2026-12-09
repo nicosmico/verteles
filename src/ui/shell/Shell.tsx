@@ -1,7 +1,7 @@
 import { platform } from '@platform';
 import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Switch, untrack } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
-import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, removePlaylist, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
+import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, previousUrl, readLibrary, removePlaylist, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
 import { hiddenKey, hideChannel as hideKey, readHidden, unhideChannel as unhideKey } from '../../domain/playlist/hidden';
 import { proposeName } from '../../domain/playlist/name';
 import { parsePlaylistUrl } from '../../domain/playlist/playlistUrl';
@@ -37,6 +37,8 @@ const ACTIVE_PLAYLIST = 'activePlaylist';
 // Kept under the old name: older versions saved just 'chile' or 'favorites' here, and readZapScope reads both.
 const ZAP_SCOPE = 'activeList';
 const noop = () => {};
+/** Web only: a browser cannot read most streams (CORS), so the Sources Verteles Chile marks as readable go first. */
+const CORS_FIRST = platform.name === 'web';
 
 /**
  * The app: loads the Lista activa (Chile at first), then Ver TV. Diagnóstico opens on top
@@ -81,7 +83,9 @@ export function Shell() {
         async (stored) => {
           // Phase 2 Favoritos have no copy yet: with the Lista's saved copy on the device they get theirs now,
           // so they show at once; without it they wait for the Lista to load (the effect below).
-          const migrated = readFavorites(stored, CHILE.url);
+          // The Lista de Chile may have moved to its new url: its id is the one the Favoritos hang from.
+          const chileId = library().playlists.find((p) => p.url === CHILE.url)?.id ?? CHILE.url;
+          const migrated = readFavorites(stored, chileId);
           const read = migrated.some((favorite) => !favorite.copy) ? await fillFromSaved(opened, migrated) : migrated;
           setFavorites(read);
           if (read !== migrated) void opened.set(FAVORITES, read).catch(noop);
@@ -104,10 +108,14 @@ export function Shell() {
     const pending = new Set(read.filter((favorite) => !favorite.copy).map((favorite) => favorite.listId));
     for (const listId of pending) {
       try {
-        const saved = await opened.get<{ text?: unknown }>(`playlist:${listId}`);
+        // A Lista that moved keeps its id; its copy is under its url, or still under the old one.
+        const entry = library().playlists.find((p) => p.id === listId);
+        const saved =
+          (await opened.get<{ text?: unknown }>(`playlist:${entry?.url ?? listId}`)) ??
+          (entry && previousUrl(entry) ? await opened.get<{ text?: unknown }>(`playlist:${previousUrl(entry)}`) : undefined);
         if (typeof saved?.text !== 'string') continue;
-        const country = library().playlists.find((p) => p.id === listId)?.country ?? (listId === CHILE.url ? CHILE.country : undefined);
-        const channels = await importPlaylistInChunks(saved.text, { country, yieldThread });
+        const country = entry?.country ?? (listId === CHILE.url ? CHILE.country : undefined);
+        const channels = await importPlaylistInChunks(saved.text, { country, corsFirst: CORS_FIRST, yieldThread });
         filled = updateCopies(filled, listId, channels);
       } catch {
         // A saved copy that cannot be read: those Favoritos wait for the Lista to load.
@@ -184,7 +192,8 @@ export function Shell() {
       worstFrameMs,
     });
     return loadPlaylist({
-      playlist,
+      playlist: { ...playlist, previousUrl: previousUrl(playlist) },
+      corsFirst: CORS_FIRST,
       storage: storage() ?? null,
       fetchText: platform.fetchText,
       signal: controller.signal,
@@ -241,7 +250,7 @@ export function Shell() {
   const cancelActivate = supersedeLoad;
   /** Agregar lista: downloads the URL and, if it is a Lista with Channels, saves it and makes it active. */
   const addList = async (typedUrl: string, typedName: string, signal: AbortSignal): Promise<AddOutcome> => {
-    const checked = parsePlaylistUrl(typedUrl, library().playlists.map((p) => p.id));
+    const checked = parsePlaylistUrl(typedUrl, library().playlists.flatMap((p) => [p.id, p.url]));
     if (!checked.ok) return checked;
     const downloaded = await downloadNewPlaylist({ url: checked.url, storage: storage() ?? null, fetchText: platform.fetchText, signal });
     if (!downloaded.ok) return downloaded;
@@ -289,7 +298,7 @@ export function Shell() {
     if (!playlist) return { status: 'failed', reason: 'cancelled' };
     const controller = new AbortController();
     refreshing.set(id, controller);
-    const result = await refreshPlaylist({ playlist, storage: storage() ?? null, fetchText: platform.fetchText, signal: controller.signal });
+    const result = await refreshPlaylist({ playlist: { ...playlist, previousUrl: previousUrl(playlist) }, corsFirst: CORS_FIRST, storage: storage() ?? null, fetchText: platform.fetchText, signal: controller.signal });
     if (refreshing.get(id) === controller) refreshing.delete(id);
     if (result.status !== 'updated') return result;
     batch(() => {
@@ -327,6 +336,9 @@ export function Shell() {
       if (scope().list === 'favorites' && dropped.favorites.length === 0) changeScope(ALL_CHANNELS);
     });
     void storage()?.remove(`playlist:${doomed.url}`).catch(noop);
+    // A Lista that moved may still hold its copy under the old url.
+    const old = previousUrl(doomed);
+    if (old !== undefined) void storage()?.remove(`playlist:${old}`).catch(noop);
     void storage()?.remove(`hidden:${id}`).catch(noop);
     return { ok: true, wasActive: planned.wasActive, favorites: dropped.removed, nowActive: activePlaylist(removed.library).name };
   };

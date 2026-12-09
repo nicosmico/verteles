@@ -27,8 +27,13 @@ interface SavedPlaylist {
 }
 
 interface Options {
-  /** The Lista to load: its URL and, for Listas whose names carry the [CC] tag, the País to keep. */
-  playlist: { url: string; country?: string };
+  /**
+   * The Lista to load: its URL and, for Listas whose names carry the [CC] tag, the País to keep. `previousUrl` is
+   * where a Lista that moved kept its copy (see `previousUrl` in the library): used while the new url has none.
+   */
+  playlist: { url: string; country?: string; previousUrl?: string };
+  /** Web only: the Sources marked `verteles-cors` go first (see `corsFirst` in the importer). */
+  corsFirst?: boolean;
   /** Null when the platform cannot persist. */
   storage: Storage | null;
   fetchText(url: string, options?: FetchTextOptions): Promise<string>;
@@ -56,15 +61,25 @@ export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
   const key = `playlist:${playlist.url}`;
   const download = () => downloadPlaylistText({ url: playlist.url, fetchText: options.fetchText, signal, maxBytes, timeoutMs: options.timeoutMs });
   const parse = (text: string, persist: boolean) =>
-    parseAndSave(text, { playlist, storage, signal, persist, yieldThread: options.yieldThread, now, onParsed });
+    parseAndSave(text, { playlist, storage, signal, persist, corsFirst: options.corsFirst, yieldThread: options.yieldThread, now, onParsed });
+  const oldKey = playlist.previousUrl === undefined ? null : `playlist:${playlist.previousUrl}`;
+  // Once the copy of the new url is saved (or was already), the old one has nothing left to do.
+  const dropOld = () => (oldKey === null ? undefined : storage?.remove(oldKey).catch(() => {}));
 
-  const saved = await storage?.get<SavedPlaylist>(key).catch(() => undefined);
+  const current = await storage?.get<SavedPlaylist>(key).catch(() => undefined);
+  // A Lista that moved and was never downloaded from its new url shows what it had, from the old one.
+  const saved = current ?? (oldKey === null ? undefined : await storage?.get<SavedPlaylist>(oldKey).catch(() => undefined));
   if (saved) {
     // Any failure (offline, too large, cancelled, not parseable) keeps the saved copy.
     const refreshed = download()
       .then(async (text) => {
-        if (text === saved.text) return null;
-        return (await parse(text, true)).channels;
+        if (current && text === current.text) {
+          await dropOld();
+          return null;
+        }
+        const { channels } = await parse(text, true);
+        await dropOld();
+        return channels;
       })
       .catch(() => null);
     const { channels, parseMs } = await parse(saved.text, false);
@@ -88,6 +103,7 @@ export async function parseAndSave(
     storage: Storage | null;
     signal?: AbortSignal;
     persist: boolean;
+    corsFirst?: boolean;
     rejectEmpty?: boolean;
     yieldThread?: () => Promise<void>;
     now?: () => number;
@@ -98,7 +114,7 @@ export async function parseAndSave(
   // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
   if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
   const startedAt = now();
-  const channels = await importPlaylistInChunks(text, { country: playlist.country, iptvOrg: isIptvOrgUrl(playlist.url), yieldThread: options.yieldThread ?? yieldToBrowser, signal });
+  const channels = await importPlaylistInChunks(text, { country: playlist.country, iptvOrg: isIptvOrgUrl(playlist.url), corsFirst: options.corsFirst, yieldThread: options.yieldThread ?? yieldToBrowser, signal });
   const parseMs = now() - startedAt;
   options.onParsed?.(parseMs);
   throwIfAborted(signal);

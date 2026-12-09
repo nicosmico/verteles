@@ -12,6 +12,12 @@ export interface ImportOptions {
    * same Channel in several qualities is one Channel whose Sources go best first (geo-blocked ones last).
    */
   iptvOrg?: boolean;
+  /**
+   * Web only: the Sources a Lista marks `verteles-cors="1"` (the stream server sends CORS headers, so the browser can
+   * read it) go before the others of their Channel, each group in the Lista's order. The TV has no CORS limit and
+   * leaves it off. Without the attribute in the Lista nothing moves.
+   */
+  corsFirst?: boolean;
 }
 
 export interface ChunkedImportOptions extends ImportOptions {
@@ -79,8 +85,11 @@ function createImporter(options: ImportOptions) {
   const ranks = new Map<Channel, { height: number; geoBlocked: boolean }[]>();
   // The `tvg-chno` the first entry of a Channel asks for, when it is a valid one.
   const asked = new Map<Channel, number>();
+  // Web only: the Sources a browser can read (`verteles-cors`).
+  const readable = new Set<string>();
   return {
     add(entry: Entry) {
+      if (options.corsFirst && entry.attributes['verteles-cors'] === '1') readable.add(entry.url);
       const { name, country } = options.iptvOrg ? { name: cleanChannelName(entry.title), country: null } : splitTitle(entry.title);
       if (onlyCountry && country !== onlyCountry) return;
       const id = entry.attributes['tvg-id'];
@@ -111,6 +120,13 @@ function createImporter(options: ImportOptions) {
         if (channel.sources.length > 1) channel.sources = orderSources(channel.sources, ranked);
       }
       const all = [...channels.values()];
+      if (readable.size > 0) {
+        for (const channel of all) {
+          if (channel.sources.some((url) => readable.has(url))) {
+            channel.sources = [...channel.sources.filter((url) => readable.has(url)), ...channel.sources.filter((url) => !readable.has(url))];
+          }
+        }
+      }
       return asked.size > 0 ? numberAsked(all, asked) : all;
     },
   };
