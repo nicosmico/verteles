@@ -150,3 +150,11 @@ La capa oculta, sobre Ver TV, que muestra versión, Plataforma, Lista y tiempos 
 **Plataforma** (`Platform`):
 Un entorno donde se distribuye la app: Web, Tizen (Samsung), webOS (LG) o Android TV.
 _Avoid_: target, dispositivo
+
+**App instalable** (`InstallableApp`):
+La versión web vista como Progressive Web App: se instala en el teléfono o el computador, abre a pantalla completa con su ícono y arranca sin red. Es solo de la Plataforma Web; el televisor no la tiene. Sin red abre en el último Canal con la Lista guardada (la copia de la Lista vive en IndexedDB, no en el worker); los Canales siguen necesitando red.
+_Avoid_: PWA (en la UI), app offline
+
+**Copia de la app** (`appCopy`):
+Los archivos de la build (página, JS, CSS, tipografías, íconos) que el *service worker* guarda al visitar la web, para abrirla sin red. Es una lista cerrada: nunca guarda Listas, streams ni logos. Se renueva sola con cada versión nueva (la página se pide primero a la red). Cada vista previa de un PR tiene su propia copia, en su carpeta.
+_Avoid_: caché de la Lista, modo offline
