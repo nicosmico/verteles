@@ -62,19 +62,26 @@ describe('parsePreviousReport', () => {
     const text = JSON.stringify({
       fuentesProbadas: { 'https://a/1.m3u8': { estado: 'falla', fallasSeguidas: 2, cors: false }, 'https://a/2.m3u8': { estado: 'ok', fallasSeguidas: 0, cors: true } },
       origenes: [{ id: 'alplox', descargadoEn: '2026-12-08T07:00:00.000Z' }],
+      canales: 261,
     });
 
-    expect(parsePreviousReport(text)).toEqual({ failures: { 'https://a/1.m3u8': 2 }, downloadedAt: { alplox: '2026-12-08T07:00:00.000Z' } });
+    expect(parsePreviousReport(text)).toEqual({ failures: { 'https://a/1.m3u8': 2 }, downloadedAt: { alplox: '2026-12-08T07:00:00.000Z' }, channels: 261 });
   });
 
   it('gives an empty result for no report, a damaged one or one from before the probe', () => {
-    const none = { failures: {}, downloadedAt: {} };
+    const none = { failures: {}, downloadedAt: {}, channels: null };
 
     expect(parsePreviousReport(null)).toEqual(none);
     expect(parsePreviousReport('')).toEqual(none);
     expect(parsePreviousReport('{not json')).toEqual(none);
-    expect(parsePreviousReport('{"canales": 3}')).toEqual(none);
     expect(parsePreviousReport('null')).toEqual(none);
+  });
+
+  it('reads the Channel count even from a report that has no probe, and ignores one that is not a count', () => {
+    expect(parsePreviousReport('{"canales": 3}')).toEqual({ failures: {}, downloadedAt: {}, channels: 3 });
+    expect(parsePreviousReport('{"canales": "3"}').channels).toBeNull();
+    expect(parsePreviousReport('{"canales": -1}').channels).toBeNull();
+    expect(parsePreviousReport('{"canales": 2.5}').channels).toBeNull();
   });
 
   it('ignores a streak that is not a positive whole number', () => {

@@ -64,6 +64,8 @@ export interface PreviousReport {
   failures: Record<string, number>;
   /** Origin id → when its last good copy was downloaded. */
   downloadedAt: Record<string, string>;
+  /** How many Channels the previous Lista had; null when there is no readable report (the sanity check has nothing to compare with). */
+  channels: number | null;
 }
 
 /**
@@ -71,7 +73,7 @@ export interface PreviousReport {
  * job (the streaks start again from zero), so anything unreadable gives an empty result.
  */
 export function parsePreviousReport(text: string | null | undefined): PreviousReport {
-  const none: PreviousReport = { failures: {}, downloadedAt: {} };
+  const none: PreviousReport = { failures: {}, downloadedAt: {}, channels: null };
   if (!text) return none;
   let raw: unknown;
   try {
@@ -79,7 +81,7 @@ export function parsePreviousReport(text: string | null | undefined): PreviousRe
   } catch {
     return none;
   }
-  const report = raw as { fuentesProbadas?: Record<string, { fallasSeguidas?: unknown }>; origenes?: Array<{ id?: unknown; descargadoEn?: unknown }> } | null;
+  const report = raw as { canales?: unknown; fuentesProbadas?: Record<string, { fallasSeguidas?: unknown }>; origenes?: Array<{ id?: unknown; descargadoEn?: unknown }> } | null;
   const failures: Record<string, number> = {};
   for (const [url, item] of Object.entries(report?.fuentesProbadas ?? {})) {
     const count = item?.fallasSeguidas;
@@ -89,7 +91,8 @@ export function parsePreviousReport(text: string | null | undefined): PreviousRe
   for (const origin of Array.isArray(report?.origenes) ? report.origenes : []) {
     if (typeof origin?.id === 'string' && typeof origin.descargadoEn === 'string') downloadedAt[origin.id] = origin.descargadoEn;
   }
-  return { failures, downloadedAt };
+  const channels = typeof report?.canales === 'number' && Number.isInteger(report.canales) && report.canales >= 0 ? report.canales : null;
+  return { failures, downloadedAt, channels };
 }
 
 /** Said in the report, so nobody reads a country block as a dead stream. */

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePreviousReport, type ProbeOutcome } from '../src/domain/playlist/chileProbe';
+import { checkChileSanity } from '../src/domain/playlist/chileSanity';
 import { importPlaylist } from '../src/domain/playlist/importPlaylist';
 import { buildChile, FIXTURE_OF } from './chile.mjs';
 import { parseOrigins } from './chile-origins.mjs';
@@ -107,5 +108,39 @@ describe('buildChile with a prober', () => {
     expect(report.prueba?.geo).toBeGreaterThan(0);
     expect(report.prueba).toMatchObject({ falla: 0, fallando: 0 });
     expect(report.prueba?.sinProbar).toBeGreaterThan(0);
+  });
+});
+
+describe('the sanity check on a whole run', () => {
+  const previousChannels = (report: object) => parsePreviousReport(JSON.stringify(report)).channels;
+
+  it('passes the run on the example Listas against its own report', async () => {
+    const { report } = await buildChile(origins, table, numbering);
+
+    expect(report.tablaSinFuentes).toEqual([]);
+    expect(checkChileSanity(report, previousChannels(report)).ok).toBe(true);
+    expect(checkChileSanity(report, null).ok).toBe(true);
+  });
+
+  it('fails when a Lista vanished: a Channel of the table is left without Sources and the Channel count drops', async () => {
+    const { report: before } = await buildChile(origins, table, numbering);
+    const withoutAlplox = origins.map((o) => (o.id === 'alplox' ? { ...o, text: '', stale: false, error: 'HTTP 404' } : o));
+
+    const { report } = await buildChile(withoutAlplox, table, numbering);
+    const result = checkChileSanity(report, previousChannels(before));
+
+    expect(result.ok).toBe(false);
+    expect(report.tablaSinFuentes.length).toBeGreaterThan(0);
+    expect(result.problems.join(' ')).toContain(report.tablaSinFuentes[0] as string);
+  });
+
+  it('keeps passing when a Lista fails but its last good copy is used', async () => {
+    const { report: before } = await buildChile(origins, table, numbering);
+    const oldCopy = origins.map((o) => (o.id === 'alplox' ? { ...o, stale: true, error: 'timeout' } : o));
+
+    const { report } = await buildChile(oldCopy, table, numbering);
+
+    expect(report.origenes.find((o) => o.id === 'alplox')?.copiaVieja).toBe(true);
+    expect(checkChileSanity(report, previousChannels(before)).ok).toBe(true);
   });
 });

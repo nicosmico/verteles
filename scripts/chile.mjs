@@ -14,6 +14,8 @@
 //   --seed       makes data/chile/numeracion.json once (the approved order, then Alplox, then the rest, pay signals last)
 //                and stops. It refuses to overwrite an existing file: a number never changes after that.
 // Every run reads data/chile/numeracion.json and, when new Channels got a number, writes it back (the job commits it).
+// Before it writes anything it runs the sanity check (src/domain/playlist/chileSanity.ts) against the previous report:
+// when it fails the script writes nothing, prints why and exits with 1, so the job does not publish.
 // This script only reads and writes files and talks to the network; the merge itself is src/domain/playlist/chileMerge.ts
 // and the weighing of the probe src/domain/playlist/chileProbe.ts (pure TypeScript).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -47,6 +49,7 @@ function loadDomain() {
         ...(await server.ssrLoadModule('/src/domain/playlist/chileMerge.ts')),
         ...(await server.ssrLoadModule('/src/domain/playlist/chileNumbering.ts')),
         ...(await server.ssrLoadModule('/src/domain/playlist/chileProbe.ts')),
+        ...(await server.ssrLoadModule('/src/domain/playlist/chileSanity.ts')),
       };
     } finally {
       await server.close();
@@ -151,6 +154,14 @@ async function main() {
   const before = read(NUMBERING);
   const prober = options.probe ? (urls) => probeSources(urls) : undefined;
   const { m3u, report, numbering, numberingText } = await buildChile(origins, read(TABLE), before, { prober, previousFailures: previous.failures });
+
+  // Nothing is written until the run is known to be good: a bad run leaves the files and the numbering as they were.
+  if (previous.channels === null) console.warn('No previous report found: first run (or the site could not be read), so the 80 % check is skipped.');
+  const sanity = domain.checkChileSanity(report, previous.channels);
+  if (!sanity.ok) {
+    for (const problem of sanity.problems) console.error(`Sanity check failed: ${problem}`);
+    throw new Error('The run did not pass the sanity check: nothing is written and nothing should be published.');
+  }
 
   mkdirSync(`${options.out}/origenes`, { recursive: true });
   writeFileSync(`${options.out}/chile.m3u`, m3u);
