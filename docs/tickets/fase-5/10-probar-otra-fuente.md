@@ -24,11 +24,11 @@ Demo: un Canal con tres Fuentes, la primera «funciona» pero no es la buena. En
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): sintonizar desde la Fuente n prueba n, n+1… y da la vuelta hasta la anterior a n. Si todas fallan, es «Canal no disponible». El estado informa la Fuente correcta.
-- [ ] Unit (TDD): la opción aparece solo para el Canal en pantalla con 2 o más Fuentes, y su número es el de la Fuente siguiente (de la última vuelve a la 1).
+- [x] Unit (TDD): sintonizar desde la Fuente n prueba n, n+1… y da la vuelta hasta la anterior a n. Si todas fallan, es «Canal no disponible». El estado informa la Fuente correcta.
+- [x] Unit (TDD): la opción aparece solo para el Canal en pantalla con 2 o más Fuentes, y su número es el de la Fuente siguiente (de la última vuelve a la 1).
 - [ ] E2E web (TV y teléfono, Chromium y WebKit): con la primera Fuente «buena pero equivocada», la opción pasa a la segunda. El aviso se ve. Al resintonizar abre con la segunda (Fuente recordada).
-- [ ] E2E: un Canal de una sola Fuente, y otro Canal que no está en pantalla, no muestran la opción.
-- [ ] Sin cambio en el Zapping ni en la apertura; el bundle de Tizen sigue bajo su presupuesto.
+- [x] E2E: un Canal de una sola Fuente, y otro Canal que no está en pantalla, no muestran la opción.
+- [x] Sin cambio en el Zapping ni en la apertura; el bundle de Tizen sigue bajo su presupuesto.
 
 ## Notas
 

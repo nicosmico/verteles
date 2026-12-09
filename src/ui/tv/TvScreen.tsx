@@ -216,10 +216,12 @@ export function TvScreen(props: Props) {
   const watchedSource = createMemo<WatchedSource | null>(
     () => {
       const on = state();
-      return on && on.status !== "unavailable" ? { index: on.sourceIndex, count: on.channel.sources.length } : null;
+      return on && on.status !== "unavailable"
+        ? { key: on.channel.key, list: listOf(on.channel), index: on.sourceIndex, count: on.channel.sources.length }
+        : null;
     },
     null,
-    { equals: (a, b) => a?.index === b?.index && a?.count === b?.count },
+    { equals: (a, b) => a?.key === b?.key && a?.list === b?.list && a?.index === b?.index && a?.count === b?.count },
   );
   const currentRef = () => {
     const on = currentChannel();
