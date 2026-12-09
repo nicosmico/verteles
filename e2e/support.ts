@@ -30,14 +30,14 @@ export const failStreams = (page: Page) => page.route(STREAM, (route) => route.f
  * Every Source plays a 4-second VP9 stream (e2e/fixtures/stream): the test
  * browser cannot decode the H.264 of real Channels.
  */
-export async function playStreams(page: Page) {
+export async function playStreams(page: Page, stream: 'stream' | 'stream-4x3' = 'stream') {
   const headers = { 'access-control-allow-origin': '*' };
   await page.route(STREAM, (route) =>
-    route.fulfill({ path: 'e2e/fixtures/stream/index.m3u8', contentType: 'application/vnd.apple.mpegurl', headers }),
+    route.fulfill({ path: `e2e/fixtures/${stream}/index.m3u8`, contentType: 'application/vnd.apple.mpegurl', headers }),
   );
   // Registered last so it wins: segment URLs can also match STREAM.
   await page.route(SEGMENT, (route) =>
-    route.fulfill({ path: `e2e/fixtures/stream/${SEGMENT.exec(new URL(route.request().url()).pathname)![1]}`, headers }),
+    route.fulfill({ path: `e2e/fixtures/${stream}/${SEGMENT.exec(new URL(route.request().url()).pathname)![1]}`, headers }),
   );
 }
 

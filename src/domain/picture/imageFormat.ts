@@ -29,6 +29,25 @@ export function readFormats(stored: unknown): FormatMap {
 /** The format of a Channel (by its Identidad de canal): Original when the viewer chose none. */
 export const formatOf = (formats: FormatMap | undefined, channelKey: string): ImageFormat => formats?.[channelKey] ?? 'original';
 
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * How much to scale a picture already fitted inside `box` (proportions kept, bars on two sides) to show it in
+ * `format`: Estirar scales each side to the box, Zoom scales evenly until the bars are gone and crops the rest.
+ */
+export function formatScale(format: ImageFormat, picture: Size, box: Size): { x: number; y: number } {
+  if (format === 'original' || !picture.width || !picture.height || !box.width || !box.height) return { x: 1, y: 1 };
+  const fit = Math.min(box.width / picture.width, box.height / picture.height);
+  const x = box.width / (picture.width * fit);
+  const y = box.height / (picture.height * fit);
+  if (format === 'stretch') return { x, y };
+  const even = Math.max(x, y);
+  return { x: even, y: even };
+}
+
 /** The map with a Channel's format set; Original removes the entry. */
 export function withFormat(formats: FormatMap, channelKey: string, format: ImageFormat): FormatMap {
   const { [channelKey]: _dropped, ...rest } = formats;

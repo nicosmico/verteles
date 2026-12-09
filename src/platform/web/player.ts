@@ -1,6 +1,6 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent, SourceFailure } from '../../domain/playback/tuner';
-import type { ImageFormat } from '../../domain/picture/imageFormat';
+import { formatScale, type ImageFormat } from '../../domain/picture/imageFormat';
 import type { Player } from '../types';
 import { chooseEngine, hostOf, isAppleBrowser, looksBlockedByBrowser, nativeErrorBlocked, nativeFallbackAfter } from './engine';
 import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_MAX_BEHIND_LIVE_SEC, watchLiveEdge } from './liveEdge';
@@ -15,15 +15,33 @@ import { createVideoPresentation } from './videoPresentation';
  * the browser decodes fine: when a Source fails before its first frame and the browser plays HLS itself, the same
  * Source is retried natively (which loads media without CORS). Hosts found blocked go straight to native afterwards.
  */
-// Formato de imagen as CSS: Original keeps the proportions, Estirar fills edge to edge, Zoom fills and crops.
-const FIT: Readonly<Record<ImageFormat, string>> = { original: 'contain', stretch: 'fill', zoom: 'cover' };
-
 export function createWebPlayer(container: HTMLElement): Player {
   const video = document.createElement('video');
   video.playsInline = true;
   video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
   container.appendChild(video);
   const presentation = createVideoPresentation(container, video);
+
+  // Formato de imagen: the picture stays fitted (object-fit: contain) and a scale turns it into Estirar or Zoom.
+  // A scale, not object-fit: Safari on the iPhone (also under Chrome there) keeps drawing the video unchanged when
+  // object-fit changes on the fly. The box size comes from a ResizeObserver, so a key press never reads layout.
+  let format: ImageFormat = 'original';
+  let box = { width: 0, height: 0 };
+  const applyFormat = () => {
+    const { x, y } = formatScale(format, { width: video.videoWidth, height: video.videoHeight }, box);
+    video.style.transform = x === 1 && y === 1 ? '' : `scale(${x}, ${y})`;
+  };
+  video.addEventListener('loadedmetadata', applyFormat);
+  video.addEventListener('resize', applyFormat); // the stream changed its picture size
+  const boxObserver =
+    typeof ResizeObserver === 'function'
+      ? new ResizeObserver(([entry]) => {
+          if (!entry) return;
+          box = { width: entry.contentRect.width, height: entry.contentRect.height };
+          applyFormat();
+        })
+      : null;
+  boxObserver?.observe(container);
 
   const canPlayNative = video.canPlayType('application/vnd.apple.mpegurl') !== '';
   const engine = chooseEngine({ canPlayNative, apple: isAppleBrowser(navigator.userAgent) });
@@ -188,8 +206,9 @@ export function createWebPlayer(container: HTMLElement): Player {
       blockedListeners.add(listener);
       return () => blockedListeners.delete(listener);
     },
-    setFormat(format) {
-      video.style.objectFit = FIT[format];
+    setFormat(next) {
+      format = next;
+      applyFormat();
     },
     setMuted(muted) {
       video.muted = muted;
@@ -209,6 +228,7 @@ export function createWebPlayer(container: HTMLElement): Player {
       stopWatchingPauses();
       blockedListeners.clear();
       presentation.destroy();
+      boxObserver?.disconnect();
       hls?.destroy();
       hls = null;
       video.remove();

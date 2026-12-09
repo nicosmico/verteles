@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKey, formatLabel, formatOf, nextFormat, readFormats, withFormat } from './imageFormat';
+import { formatKey, formatLabel, formatOf, formatScale, nextFormat, readFormats, withFormat } from './imageFormat';
 
 describe('Formato de imagen', () => {
   it('cycles Original, Estirar, Zoom and back to Original', () => {
@@ -30,6 +30,30 @@ describe('Formato de imagen', () => {
     const saved = withFormat({}, 'a', 'stretch');
     expect(saved).toEqual({ a: 'stretch' });
     expect(withFormat(saved, 'a', 'original')).toEqual({});
+  });
+
+  describe('the scale that turns the fitted picture into each format', () => {
+    // A 4:3 picture fitted inside a 16:9 box: 960×720 inside 1280×720, black bars at the sides.
+    const picture = { width: 640, height: 480 };
+    const box = { width: 1280, height: 720 };
+
+    it('leaves Original as fitted', () => {
+      expect(formatScale('original', picture, box)).toEqual({ x: 1, y: 1 });
+    });
+
+    it('stretches each side to the box for Estirar', () => {
+      expect(formatScale('stretch', picture, box)).toEqual({ x: 1280 / 960, y: 1 });
+    });
+
+    it('grows evenly until the bars are gone for Zoom, cropping the rest', () => {
+      expect(formatScale('zoom', picture, box)).toEqual({ x: 1280 / 960, y: 1280 / 960 });
+      expect(formatScale('zoom', { width: 1280, height: 540 }, box)).toEqual({ x: 720 / 540, y: 720 / 540 });
+    });
+
+    it('changes nothing while the picture or the box has no size yet', () => {
+      expect(formatScale('zoom', { width: 0, height: 0 }, box)).toEqual({ x: 1, y: 1 });
+      expect(formatScale('stretch', picture, { width: 0, height: 0 })).toEqual({ x: 1, y: 1 });
+    });
   });
 
   it('names each format as the viewer reads it', () => {

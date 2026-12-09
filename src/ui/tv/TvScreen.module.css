@@ -6,6 +6,8 @@
 .video {
   position: absolute;
   inset: 0;
+  /* Zoom and Estirar scale the picture past its box: what falls outside is cropped, never drawn over the rest. */
+  overflow: hidden;
   /* Taps on the video are ours (controls); a drag does nothing, and the browser must not scroll or zoom it. */
   touch-action: none;
 }
