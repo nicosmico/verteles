@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../playlist/channel';
 import { createSourceMemory } from './sourceMemory';
-import { createTuner, type PlayerEvent, type SourceFailure, type TunerState } from './tuner';
+import { createTuner, nextSourceIndex, type PlayerEvent, type SourceFailure, type TunerState } from './tuner';
 
 function channel(name: string, ...sources: string[]): Channel {
   return { key: name.toLowerCase(), number: 1, name, logo: null, group: null, country: 'CL', sources };
@@ -382,5 +382,139 @@ describe('tuner with a memory of Sources', () => {
     player.last.emit('stalled');
     player.last.emit('playing');
     expect(saves).toHaveLength(1);
+  });
+});
+
+describe('tuner starting from a given Source (Probar otra fuente)', () => {
+  const MEGA = channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8', 'https://c/mega.m3u8');
+  const urls = (player: ReturnType<typeof fakePlayer>) => player.loads.map((load) => load.url);
+
+  it('tries the given Source first and reports it', () => {
+    const { player, tuner, current } = setup();
+    tuner.tune(MEGA, { from: 1 });
+
+    expect(urls(player)).toEqual(['https://b/mega.m3u8']);
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 0, channelSourceIndex: 1 });
+
+    player.last.emit('playing');
+    expect(current()).toMatchObject({ status: 'playing', channelSourceIndex: 1 });
+  });
+
+  it('goes on with the following Sources and wraps around, so the one it left is tried last', () => {
+    const { player, tuner, current } = setup();
+    tuner.tune(MEGA, { from: 1 });
+
+    player.last.emit('error');
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 1, channelSourceIndex: 2 });
+    player.last.emit('error');
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 2, channelSourceIndex: 0 });
+    player.last.emit('playing');
+
+    expect(urls(player)).toEqual(['https://b/mega.m3u8', 'https://c/mega.m3u8', 'https://a/mega.m3u8']);
+    expect(current()).toMatchObject({ status: 'playing', channelSourceIndex: 0 });
+  });
+
+  it('is Canal no disponible only when every Source failed, the one it started from included', () => {
+    const { player, clock, tuner, current } = setup();
+    tuner.tune(MEGA, { from: 2 });
+
+    player.last.emit('error');
+    clock.advance(8000);
+    expect(current()).toMatchObject({ status: 'connecting', channelSourceIndex: 1 });
+    player.last.emit('error');
+
+    expect(urls(player)).toEqual(['https://c/mega.m3u8', 'https://a/mega.m3u8', 'https://b/mega.m3u8']);
+    expect(current()).toMatchObject({ status: 'unavailable', channelSourceIndex: 1 });
+  });
+
+  it('starting from the first Source is the usual tune', () => {
+    const { player, tuner } = setup();
+    tuner.tune(MEGA, { from: 0 });
+    player.last.emit('error');
+    player.last.emit('error');
+
+    expect(urls(player)).toEqual(['https://a/mega.m3u8', 'https://b/mega.m3u8', 'https://c/mega.m3u8']);
+  });
+
+  it("keeps `sourceIndex` as the position in the order tried and `channelSourceIndex` as the Channel's own, with no `from`", () => {
+    const { player, tuner, current } = setup();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 1, channelSourceIndex: 1 });
+  });
+
+  it('retries a broken Source from the one the viewer chose', () => {
+    const { player, tuner, current } = setup();
+    tuner.tune(MEGA, { from: 1 });
+    player.last.emit('playing');
+    player.last.emit('error');
+
+    expect(current()).toMatchObject({ status: 'lost', channelSourceIndex: 1 });
+    expect(player.last.url).toBe('https://b/mega.m3u8');
+  });
+
+  it('a Channel with one Source has nowhere else to go', () => {
+    const { player, tuner, current } = setup();
+    tuner.tune(channel('Radio', 'https://a/radio.m3u8'), { from: 0 });
+    player.last.emit('error');
+
+    expect(current()).toMatchObject({ status: 'unavailable' });
+  });
+});
+
+describe('tuner starting from a given Source, with a memory of Sources', () => {
+  const MEGA = channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8', 'https://c/mega.m3u8');
+
+  function setupWithMemory() {
+    const player = fakePlayer();
+    const clock = fakeClock();
+    const states: TunerState[] = [];
+    const memory = createSourceMemory({ save: () => {} });
+    const tuner = createTuner({ player, clock, sourceTimeoutMs: 8000, memory, memoryRef: (tuned) => `lista\n${tuned.key}`, onChange: (state) => states.push(state) });
+    return { player, tuner, current: () => states.at(-1) };
+  }
+
+  it('counts Sources the way the Lista does, whatever the memory says, and remembers the one that plays', () => {
+    const { player, tuner, current } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('error');
+    player.last.emit('playing');
+    expect(player.last.url).toBe('https://c/mega.m3u8');
+
+    // C is remembered, so it would go first; the viewer asks for the one after it, which is A.
+    player.loads.length = 0;
+    tuner.tune(MEGA, { from: 0 });
+    expect(player.last.url).toBe('https://a/mega.m3u8');
+    expect(current()).toMatchObject({ status: 'connecting', channelSourceIndex: 0 });
+    player.last.emit('playing');
+
+    // A is the usual first Source: nothing to remember, the Channel opens on it.
+    player.loads.length = 0;
+    tuner.tune(MEGA);
+    expect(player.loads.map((load) => load.url)).toEqual(['https://a/mega.m3u8']);
+  });
+
+  it('opens on the chosen Source the next time', () => {
+    const { player, tuner } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('playing');
+
+    tuner.tune(MEGA, { from: 1 });
+    player.last.emit('playing');
+
+    player.loads.length = 0;
+    tuner.tune(MEGA);
+    expect(player.loads.map((load) => load.url)).toEqual(['https://b/mega.m3u8']);
+  });
+});
+
+describe('nextSourceIndex', () => {
+  it('is the Source after the one playing, and from the last it goes back to the first', () => {
+    expect(nextSourceIndex(0, 3)).toBe(1);
+    expect(nextSourceIndex(1, 3)).toBe(2);
+    expect(nextSourceIndex(2, 3)).toBe(0);
+    expect(nextSourceIndex(0, 1)).toBe(0);
   });
 });
