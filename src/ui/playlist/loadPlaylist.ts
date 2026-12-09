@@ -34,6 +34,8 @@ interface Options {
   playlist: { url: string; country?: string; previousUrl?: string };
   /** Web only: the Sources marked `verteles-cors` go first (see `corsFirst` in the importer). */
   corsFirst?: boolean;
+  /** Web served over https only: the `http:` Sources go last (see `httpLast` in the importer). */
+  httpLast?: boolean;
   /** Null when the platform cannot persist. */
   storage: Storage | null;
   fetchText(url: string, options?: FetchTextOptions): Promise<string>;
@@ -61,7 +63,7 @@ export async function loadPlaylist(options: Options): Promise<LoadedPlaylist> {
   const key = `playlist:${playlist.url}`;
   const download = () => downloadPlaylistText({ url: playlist.url, fetchText: options.fetchText, signal, maxBytes, timeoutMs: options.timeoutMs });
   const parse = (text: string, persist: boolean) =>
-    parseAndSave(text, { playlist, storage, signal, persist, corsFirst: options.corsFirst, yieldThread: options.yieldThread, now, onParsed });
+    parseAndSave(text, { playlist, storage, signal, persist, corsFirst: options.corsFirst, httpLast: options.httpLast, yieldThread: options.yieldThread, now, onParsed });
   const oldKey = playlist.previousUrl === undefined ? null : `playlist:${playlist.previousUrl}`;
   // Once the copy of the new url is saved (or was already), the old one has nothing left to do.
   const dropOld = () => (oldKey === null ? undefined : storage?.remove(oldKey).catch(() => {}));
@@ -104,6 +106,7 @@ export async function parseAndSave(
     signal?: AbortSignal;
     persist: boolean;
     corsFirst?: boolean;
+    httpLast?: boolean;
     rejectEmpty?: boolean;
     yieldThread?: () => Promise<void>;
     now?: () => number;
@@ -114,7 +117,7 @@ export async function parseAndSave(
   // Text with no #EXTINF entry at all is not a Lista (an HTML error page, say): never show it as empty.
   if (!text.includes('#EXTINF')) throw new InvalidPlaylistError();
   const startedAt = now();
-  const channels = await importPlaylistInChunks(text, { country: playlist.country, iptvOrg: isIptvOrgUrl(playlist.url), corsFirst: options.corsFirst, yieldThread: options.yieldThread ?? yieldToBrowser, signal });
+  const channels = await importPlaylistInChunks(text, { country: playlist.country, iptvOrg: isIptvOrgUrl(playlist.url), corsFirst: options.corsFirst, httpLast: options.httpLast, yieldThread: options.yieldThread ?? yieldToBrowser, signal });
   const parseMs = now() - startedAt;
   options.onParsed?.(parseMs);
   throwIfAborted(signal);

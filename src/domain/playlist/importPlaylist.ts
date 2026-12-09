@@ -18,6 +18,12 @@ export interface ImportOptions {
    * leaves it off. Without the attribute in the Lista nothing moves.
    */
   corsFirst?: boolean;
+  /**
+   * Web served over https only: the `http:` Sources go after every `https:` one of their Channel (a browser blocks or
+   * upgrades them on an https page, so they rarely play there), each group in the order it had. They are still tried
+   * last, in case one plays. The TV and a page served over http leave it off.
+   */
+  httpLast?: boolean;
 }
 
 export interface ChunkedImportOptions extends ImportOptions {
@@ -122,15 +128,25 @@ function createImporter(options: ImportOptions) {
       const all = [...channels.values()];
       if (readable.size > 0) {
         for (const channel of all) {
-          if (channel.sources.some((url) => readable.has(url))) {
-            channel.sources = [...channel.sources.filter((url) => readable.has(url)), ...channel.sources.filter((url) => !readable.has(url))];
-          }
+          if (channel.sources.some((url) => readable.has(url))) channel.sources = firstThen(channel.sources, (url) => readable.has(url));
+        }
+      }
+      if (options.httpLast) {
+        for (const channel of all) {
+          if (channel.sources.some(isHttp)) channel.sources = firstThen(channel.sources, (url) => !isHttp(url));
         }
       }
       return asked.size > 0 ? numberAsked(all, asked) : all;
     },
   };
 }
+
+/** The Sources that pass `first`, then the rest, each group in the order it had. */
+function firstThen(sources: string[], first: (url: string) => boolean): string[] {
+  return [...sources.filter(first), ...sources.filter((url) => !first(url))];
+}
+
+const isHttp = (url: string) => /^http:/i.test(url);
 
 /** A `tvg-chno` is a positive whole number; anything else is as if the entry had none. */
 function parseChannelNumber(value: string | undefined): number | null {

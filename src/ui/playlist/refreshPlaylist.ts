@@ -20,6 +20,8 @@ export async function refreshPlaylist(options: {
   playlist: { url: string; country?: string; previousUrl?: string };
   /** Web only: the Sources marked `verteles-cors` go first. */
   corsFirst?: boolean;
+  /** Web served over https only: the `http:` Sources go last. */
+  httpLast?: boolean;
   storage: Storage | null;
   fetchText(url: string, options?: FetchTextOptions): Promise<string>;
   signal?: AbortSignal;
@@ -35,7 +37,7 @@ export async function refreshPlaylist(options: {
       await dropOld();
       return { status: 'same' };
     }
-    const { channels } = await parseAndSave(text, { playlist, storage, signal, persist: true, corsFirst: options.corsFirst, rejectEmpty: true });
+    const { channels } = await parseAndSave(text, { playlist, storage, signal, persist: true, corsFirst: options.corsFirst, httpLast: options.httpLast, rejectEmpty: true });
     await dropOld();
     return { status: 'updated', channels };
   } catch (error) {
