@@ -39,6 +39,8 @@ const ZAP_SCOPE = 'activeList';
 const noop = () => {};
 /** Web only: a browser cannot read most streams (CORS), so the Sources Verteles Chile marks as readable go first. */
 const CORS_FIRST = platform.name === 'web';
+/** Web served over https only: the page cannot load `http:` streams (mixed content), so those Sources go last. */
+const HTTP_LAST = platform.name === 'web' && typeof location !== 'undefined' && location.protocol === 'https:';
 
 /**
  * The app: loads the Lista activa (Chile at first), then Ver TV. Diagnóstico opens on top
@@ -115,7 +117,7 @@ export function Shell() {
           (entry && previousUrl(entry) ? await opened.get<{ text?: unknown }>(`playlist:${previousUrl(entry)}`) : undefined);
         if (typeof saved?.text !== 'string') continue;
         const country = entry?.country ?? (listId === CHILE.url ? CHILE.country : undefined);
-        const channels = await importPlaylistInChunks(saved.text, { country, corsFirst: CORS_FIRST, yieldThread });
+        const channels = await importPlaylistInChunks(saved.text, { country, corsFirst: CORS_FIRST, httpLast: HTTP_LAST, yieldThread });
         filled = updateCopies(filled, listId, channels);
       } catch {
         // A saved copy that cannot be read: those Favoritos wait for the Lista to load.
@@ -193,7 +195,7 @@ export function Shell() {
     });
     return loadPlaylist({
       playlist: { ...playlist, previousUrl: previousUrl(playlist) },
-      corsFirst: CORS_FIRST,
+      corsFirst: CORS_FIRST, httpLast: HTTP_LAST,
       storage: storage() ?? null,
       fetchText: platform.fetchText,
       signal: controller.signal,
@@ -298,7 +300,7 @@ export function Shell() {
     if (!playlist) return { status: 'failed', reason: 'cancelled' };
     const controller = new AbortController();
     refreshing.set(id, controller);
-    const result = await refreshPlaylist({ playlist: { ...playlist, previousUrl: previousUrl(playlist) }, corsFirst: CORS_FIRST, storage: storage() ?? null, fetchText: platform.fetchText, signal: controller.signal });
+    const result = await refreshPlaylist({ playlist: { ...playlist, previousUrl: previousUrl(playlist) }, corsFirst: CORS_FIRST, httpLast: HTTP_LAST, storage: storage() ?? null, fetchText: platform.fetchText, signal: controller.signal });
     if (refreshing.get(id) === controller) refreshing.delete(id);
     if (result.status !== 'updated') return result;
     batch(() => {
