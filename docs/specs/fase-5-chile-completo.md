@@ -34,7 +34,7 @@ Medido con los archivos reales descargados de `raw.githubusercontent.com`. La AP
 | Alplox, archivo solo de Chile | `…/Alplox/json-teles/main/m3u-playlists/cl.m3u` | 188 (mismo contenido; el repo hoy lo publica aparte) | M3U | igual | igual |
 | **iptv-org** | `iptv-org.github.io/iptv/countries/cl.m3u` (espejo: `…/iptv-org/iptv/gh-pages/countries/cl.m3u`) | **220** (220 Canales de 1 Fuente; ≈ 27 son señales de pago de Latinoamérica: Disney, ESPN, TNT…) | M3U con `tvg-id`, `(720p)`, `[Not 24/7]`; 36 URLs son `http://` | Automática (Actions) | Unlicense (dominio público) |
 | iptv-org, `index.m3u` | `…/iptv-org/iptv/gh-pages/index.m3u` (2,6 MB) | 201 con id `.cl`; **6 que `cl.m3u` no trae** (EnerGeek, Suyai TV, TNT Sports Premium…) | igual | igual | igual |
-| **Free-TV/IPTV** | `…/Free-TV/IPTV/master/playlist.m3u8` (todo el mundo, 585 KB; grupo `Chile`) | **26** (25 Canales; 10 no están en ninguna de las otras) | M3U con `tvg-id`, `tvg-chno`, `tvg-country`; marcas `Ⓖ`/`Ⓢ` en el nombre | No visible desde los archivos | **No se encontró archivo de licencia** (probados `LICENSE`, `.md`, `.txt`, `COPYING`); a confirmar |
+| **Free-TV/IPTV** | `…/Free-TV/IPTV/master/playlist.m3u8` (todo el mundo, 585 KB; grupo `Chile`) | **26** (25 Canales; 10 no están en ninguna de las otras) | M3U con `tvg-id`, `tvg-chno`, `tvg-country`; marcas `Ⓖ`/`Ⓢ` en el nombre | No visible desde los archivos | **Sin licencia encontrada** (revisada el 09-12-2026, ticket 03): el repositorio no tiene `LICENSE`, `LICENSE.md`, `LICENSE.txt`, `LICENCE`, `COPYING` ni `UNLICENSE` (404 en `master` y en `main`), y su `README.md` no menciona ninguna licencia ni condiciones de uso (lo único con «license» es una nota sobre el *TV License*, el impuesto de algunos países). La API de GitHub no estaba disponible desde esta sesión, así que el campo `license` del repositorio no se pudo leer. **Pendiente del dueño** (ver *Decisiones del dueño*) |
 
 No se encontraron otras Listas chilenas mantenidas y verificables por esta vía (los intentos con otros repositorios dieron 404). Si el dueño conoce alguna, entra como una línea más en `origenes.json`.
 
@@ -97,7 +97,7 @@ Normalización: minúsculas, sin tildes, sin `(n)`, calidad ni banderas, sin `[C
 - **Cuándo:** una vez al día (p. ej. `17 7 * * *` UTC, de madrugada en Chile) y a mano (`workflow_dispatch`). Nota: GitHub pausa los workflows programados de un repositorio sin actividad por 60 días; el repositorio se mueve seguido, y si el job se pausa, el último archivo sigue sirviéndose.
 - **Qué hace:** descarga las Listas de origen (`data/chile/origenes.json`) → normaliza y une con la tabla de equivalencias → asigna números → prueba cada Fuente → ordena → escribe `chile.m3u` y `chile.json` (informe) → publica.
 - **Código:** `domain/playlist/chileMerge.ts` (TypeScript puro, con tests; reutiliza la limpieza de nombres de `iptvOrg.ts`) y un script fino `scripts/chile.mjs` que solo hace la red y los archivos (mismo patrón que `scripts/large-playlist.mjs`). El job reutiliza el toolchain del repo (Node del `.nvmrc`).
-- **Falla:** si una Lista de origen no baja, se usa la última copia buena de esa Lista (guardada con el informe). Si el resultado no pasa la revisión de cordura (menos del 80 % de los Canales de la corrida anterior, o un Canal de la tabla sin Fuentes), el job **falla sin publicar** y GitHub Pages sigue con el archivo anterior. GitHub avisa por correo al dueño de que el workflow falló.
+- **Falla:** si una Lista de origen no baja (error, tiempo de 30 s, más de 5 MB o un cuerpo que no es M3U), se usa la última copia buena de esa Lista (guardada con el informe: `chile/origenes/<id>.m3u`, ver *Última copia buena*). Si el resultado no pasa la revisión de cordura (menos del 80 % de los Canales de la corrida anterior, o un Canal de la tabla sin Fuentes), el job **falla sin publicar** y GitHub Pages sigue con el archivo anterior. GitHub avisa por correo al dueño de que el workflow falló.
 
 ### Dónde se publica
 
@@ -116,9 +116,33 @@ Tres archivos en `data/chile/`, editables a mano:
   ```
   Una entrada de cualquier Lista cuyo nombre normalizado coincida con el nombre o un alias va a ese Canal. Lo que no coincide con nada **no se pierde**: crea un Canal nuevo (al final) con clave `<nombre normalizado> [cl]`. Tiene también `excluir` (nombres que no se quieren) y `grupos` (traducción a español de los Grupos de origen).
 - **`numeracion.json`**: `{ "siguiente": 271, "numeros": { "<clave>": 7, … } }`. Es la fuente de verdad de los números. Vive en `main`; el job lo actualiza con un commit del bot solo cuando aparece un Canal nuevo.
-- **`origenes.json`**: las Listas de origen: `{ "id", "url", "prioridad", "activa", "licencia" }`. Es un interruptor interno, no del espectador: apagar una (p. ej. Free-TV) es poner `activa: false`. (No se llama `fuentes.json` para no confundirlo con *Fuente*, que en el vocabulario es una URL de stream de un Canal.)
+- **`origenes.json`**: las Listas de origen: `{ "id", "url", "prioridad", "activa", "filtro", "licencia" }`; `filtro` dice qué entradas son de Chile (`country-tag`: las que terminan en `[CL]`, Alplox; `all`: todas, iptv-org; `chile-group`: Grupo `Chile` o `tvg-country="CL"`, Free-TV). Es un interruptor interno, no del espectador: apagar una (p. ej. Free-TV) es poner `activa: false`. (No se llama `fuentes.json` para no confundirlo con *Fuente*, que en el vocabulario es una URL de stream de un Canal.)
 
 El informe `chile.json` lista además los **posibles duplicados** (nombres parecidos que no se unieron) para que el dueño agregue el alias.
+
+#### Última copia buena de cada Lista de origen
+
+`scripts/chile.mjs` (sin `--local`) baja cada Lista de origen activa en paralelo, con 30 s de límite y 5 MB de tope, y exige que el cuerpo empiece con `#EXTM3U` (una página de error con 200 no reemplaza una copia buena). Cada descarga buena se escribe en `<salida>/origenes/<id>.m3u`, junto a `chile.m3u` y `chile.json`; como el job publica toda la carpeta `chile/` en `gh-pages` (ticket 05), las copias quedan en `https://nicosmico.github.io/verteles/chile/origenes/<id>.m3u`. **Cómo se restauran:** la corrida siguiente lee, de la corrida anterior, el informe y esas copias: `--previous <carpeta o URL>` (por ejemplo `--previous https://nicosmico.github.io/verteles/chile`, o la carpeta `chile/` de un checkout de `gh-pages`; por defecto, la propia carpeta de salida). Si una Lista no baja, se usa su copia (que se vuelve a escribir en `origenes/`, para que la siguiente corrida la tenga) y el informe dice `copiaVieja: true`, desde cuándo es (`descargadoEn`) y por qué falló (`error`). Si no baja y no hay copia, aporta cero Canales y el informe muestra el error sin `copiaVieja` (la revisión de cordura del ticket 05 lo detiene si importa). Una Lista con `activa: false` ni se pide.
+
+#### Formato de `chile.json` (informe)
+
+```json
+{
+  "generadoEn": "2026-12-09T07:17:00.000Z",
+  "canales": 261, "conVariasFuentes": 67, "fuentes": 367, "fuentesDistintas": 365, "http": 40,
+  "tablaSinFuentes": [], "posiblesDuplicados": [ … ],
+  "origenes": [
+    { "id": "alplox", "prioridad": 1, "activa": true, "licencia": "Unlicense (dominio público)",
+      "canales": 106, "fuentes": 183, "copiaVieja": false, "descargadoEn": "2026-12-09T07:17:00.000Z", "error": null }
+  ],
+  "prueba": { "desde": "fuera de Chile (runner de GitHub): …", "probadoEn": "…", "fuentes": 365,
+              "ok": 0, "geo": 0, "falla": 0, "fallando": 0, "sinProbar": 0, "conCors": 0, "canalesSinFuenteViva": [ "clave [cl]" ] },
+  "fuentesProbadas": { "https://…/x.m3u8": { "estado": "ok", "fallasSeguidas": 0, "cors": true } }
+}
+```
+
+- `origenes[].canales` cuenta los Canales con al menos una entrada de esa Lista; `fuentes`, las Fuentes que esa Lista aportó primero (una URL que dos Listas comparten cuenta para la de menor prioridad). `licencia` va para la atribución.
+- `prueba` y `fuentesProbadas` solo están si se probaron las Fuentes (no con `--local` ni `--no-probe`). La corrida siguiente lee de ahí las `fallasSeguidas`.
 
 ### Identidad de canal: compatible con la de hoy
 
@@ -150,6 +174,15 @@ Para cada Fuente, `GET` del `.m3u8` con límite de tiempo (8 s), 20 a la vez: cu
 | Timeout, 404, 410, DNS, cuerpo que no es M3U | Probablemente caída | Cuenta una falla; **con 3 corridas seguidas fallando** pasa al final |
 
 Orden final de las Fuentes de un Canal: respondieron › desconocidas › fallando (3+ veces); dentro de cada grupo `https` antes que `http`, luego la prioridad de la Lista de origen (Alplox, curada y solo `https`, primero), luego la mejor calidad, y al final las marcadas `[Geo-blocked]`. Las fallas seguidas se guardan en `chile.json` (la corrida siguiente lo lee) para que el orden no salte de un día a otro. Un Canal sin ninguna Fuente viva se queda igual en la Lista.
+
+Detalles de implementación (ticket 04):
+
+- **Quién hace qué.** El probador por Fuente es el de `scripts/probe-sources.mjs` (el mismo que mide CORS; no se duplicó): `scripts/chile-probe.mjs` decide qué significa cada respuesta y acota la corrida (20 a la vez, 8 s por petición, **240 s en total**: al vencer se cancelan las peticiones en curso y no se empieza ninguna otra; las que no se alcanzaron cuentan como `sin probar`, no como fallas). El orden y las rachas son puros, en `domain/playlist/chileProbe.ts` y `chileMerge.ts`.
+- **Qué es `geo`:** 403 o 451 en el manifiesto o en su primera variante, o una redirección a **otro sitio** que termina en una página HTML (no en un manifiesto). Una Fuente `geo` no suma fallas y reinicia su racha (su servidor está vivo). Una página HTML en el mismo sitio es una falla normal.
+- **Qué es `falla`:** sin respuesta (timeout, DNS, conexión), cualquier estado que no sea 200 (404, 410, 5xx…), un 200 cuyo cuerpo no empieza con `#EXTM3U`, o una lista maestra cuya primera variante no responde 200 con `#EXTM3U`. Una falla suma uno a la racha de la corrida anterior.
+- **Orden por estado:** `ok` (grupo 1) › `geo`, `sin probar` y fallas de menos de 3 corridas (grupo 2) › 3+ fallas seguidas (grupo 3). Una Fuente `sin probar` conserva la racha que tenía.
+- **`cors`:** `true` si el manifiesto (con `Origin: https://nicosmico.github.io`) responde `Access-Control-Allow-Origin` con `*` o con ese origen **y**, si es una lista maestra, también su primera variante (hls.js necesita las dos; es la misma regla de «con CORS» de `probe-sources`). Solo una Fuente `ok` puede tener `cors: true`.
+- **En `chile.m3u`** la Fuente con `cors: true` lleva `verteles-cors="1"` en su línea `#EXTINF`; las demás, nada (así el archivo crece ≈ 17 bytes por Fuente con CORS). El importador ignora los atributos que no conoce, y esta fase **no cambia el comportamiento de la app**: solo emite el dato para que la web lo use después.
 
 ### La app aprende de su propio dispositivo
 
@@ -222,7 +255,7 @@ Ver [`docs/tickets/fase-5/`](../tickets/fase-5/README.md). Issue de la fase: [#7
 ## Decisiones del dueño (09-12-2026)
 
 1. **Numeración:** una sola reasignación en `v0.6.0`, **seguida desde el 1** con los Principales primero; luego no cambia nunca más. El orden de los Principales está en *Numeración estable*.
-2. **Free-TV se incluye** (aporta Canales que nadie más tiene: UCV, UChile TV, NTV, CHV Noticias, señales de 13…), con su interruptor interno `activa` en `origenes.json`. Su licencia se revisa en el ticket 03; si no es clara, se apaga.
+2. **Free-TV se incluye** (aporta Canales que nadie más tiene: UCV, UChile TV, NTV, CHV Noticias, señales de 13…), con su interruptor interno `activa` en `origenes.json`. Su licencia se revisa en el ticket 03; si no es clara, se apaga. **Revisión (09-12-2026): no hay licencia ni condiciones de uso en el repositorio** (ver la tabla de candidatas). Mientras el dueño decide, queda `activa: true` con `"licencia": "sin licencia encontrada"` (el informe la muestra); apagarla es poner `activa: false`, sin tocar código. *(Pendiente del dueño.)*
 3. **Señales de pago de Latinoamérica** (Disney, ESPN, TNT…): quedan al final, con su Grupo, sin filtrar.
 4. **Nunca se borra un Canal ni una Fuente**; solo se reordenan las Fuentes. Una Fuente que falla **3 corridas seguidas** pasa al final de su Canal.
 5. **Nombre:** la Lista se llama **Verteles Chile** y es la única que viene cargada; Alplox e iptv-org ya no se cargan por defecto ni hacen de respaldo (siempre hay un archivo, aunque esté desactualizado).

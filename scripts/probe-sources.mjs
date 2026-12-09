@@ -56,9 +56,13 @@ export function summarize(results) {
 
 const MAX_BODY_BYTES = 64 * 1024;
 
-/** GETs a URL with the page Origin, reading at most the first 64 KB of the body. */
-async function fetchText(url, timeoutMs) {
-  const response = await fetch(url, { headers: { Origin: ORIGIN }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+/**
+ * GETs a URL with the page Origin, reading at most the first 64 KB of the body. `signal` (optional) cuts the request
+ * short on top of the time limit: the job uses it to stop every request at once when its total time is up.
+ */
+async function fetchText(url, timeoutMs, signal) {
+  const limit = signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]) : AbortSignal.timeout(timeoutMs);
+  const response = await fetch(url, { headers: { Origin: ORIGIN }, signal: limit, redirect: 'follow' });
   let text = '';
   if (response.body) {
     const reader = response.body.getReader();
@@ -103,15 +107,16 @@ const errorName = (error) =>
  * GETs the manifest as the web app would (with its Origin) and records what a browser could see. For a master
  * playlist it also probes the first variant playlist, which hls.js loads right after (CORS applies there too).
  */
-export async function probe({ channel, url }, timeoutMs = TIMEOUT_MS) {
+export async function probe({ channel, url }, timeoutMs = TIMEOUT_MS, signal) {
   const result = {
     channel, url, status: null, error: null, allowOrigin: null, contentType: null, manifest: false,
-    corsManifest: false, variantUrl: null, variantStatus: null, corsVariant: null,
+    corsManifest: false, variantUrl: null, variantStatus: null, corsVariant: null, variantManifest: null, finalUrl: null,
   };
   let text = '';
   try {
-    const first = await fetchText(url, timeoutMs);
+    const first = await fetchText(url, timeoutMs, signal);
     result.status = first.status;
+    result.finalUrl = first.url;
     result.allowOrigin = first.allowOrigin;
     result.contentType = first.contentType;
     text = first.text;
@@ -124,8 +129,9 @@ export async function probe({ channel, url }, timeoutMs = TIMEOUT_MS) {
   }
   if (result.variantUrl) {
     try {
-      const variant = await fetchText(result.variantUrl, timeoutMs);
+      const variant = await fetchText(result.variantUrl, timeoutMs, signal);
       result.variantStatus = variant.status;
+      result.variantManifest = variant.text.trimStart().startsWith('#EXTM3U');
       result.corsVariant = isOk(variant.status) && allowsOrigin(variant.allowOrigin);
     } catch {
       result.corsVariant = false;
