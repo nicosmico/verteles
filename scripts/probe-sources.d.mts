@@ -18,6 +18,10 @@ export interface ProbeResult extends ProbeEntry {
   variantStatus?: number | null;
   /** The variant playlist answered 2xx and allows the web origin; null when the manifest has no variants. */
   corsVariant?: boolean | null;
+  /** The variant playlist's body starts with #EXTM3U; null when the manifest has no variants (or it did not answer). */
+  variantManifest?: boolean | null;
+  /** Where the manifest request ended up after redirects; null when it failed. */
+  finalUrl?: string | null;
 }
 export interface ProbeSummary {
   total: number;
@@ -31,4 +35,4 @@ export function allowsOrigin(allowOrigin: string | null, origin?: string): boole
 export function classify(result: ProbeResult): 'okWithCors' | 'okWithoutCors' | 'unreachable';
 export function summarize(results: ProbeResult[]): { global: ProbeSummary; channels: Array<ProbeSummary & { channel: string }> };
 export function firstVariantUrl(text: string, base: string): string | null;
-export function probe(entry: ProbeEntry, timeoutMs?: number): Promise<ProbeResult>;
+export function probe(entry: ProbeEntry, timeoutMs?: number, signal?: AbortSignal): Promise<ProbeResult>;

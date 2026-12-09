@@ -28,8 +28,12 @@ La Lista de Chile que arma Verteles: un job diario une las Listas de origen (Alp
 _Avoid_: Lista de Alplox, Chile (a secas)
 
 **Lista de origen** (`ChileOrigin`):
-Una Lista pública de la que se arma Verteles Chile (`data/chile/origenes.json`), con un interruptor interno `activa`. No la ve el espectador.
+Una Lista pública de la que se arma Verteles Chile (`data/chile/origenes.json`), con un interruptor interno `activa`, su prioridad y su licencia. No la ve el espectador. Cada descarga buena queda como su **última copia buena** (`origenes/<id>.m3u`, junto al informe); si la descarga falla, el job usa esa copia y el informe la marca como `copiaVieja`.
 _Avoid_: fuente (una Fuente es la URL de stream de un Canal)
+
+**Prueba de Fuentes** (`ProbeOutcome`, `SourceHealth`):
+Lo que el job aprende de cada Fuente al pedirle su manifiesto desde fuera de Chile: `ok` (responde), `geo` (403 / 451 o página de bloqueo: se trata como desconocida, sin castigo) o `falla` (timeout, 404, 410, DNS, cuerpo que no es M3U). El informe guarda las **fallas seguidas** de cada Fuente y si el navegador podría leerla (`cors`); con 3 fallas seguidas la Fuente pasa al final de su Canal. Solo reordena: nunca elimina una Fuente.
+_Avoid_: ping, health check, Fuente muerta
 
 **Agregar por URL** (`AddPlaylist`):
 El formulario de panel completo, abierto desde la entrada *Agregar por URL* (*Si tienes el enlace de una lista*) de Mis Listas: campo de URL y nombre (propuesto desde la URL, editable). Si la Lista se descarga y trae al menos un Canal, se guarda y pasa a ser la Lista activa; si no, dice "No se pudo descargar la lista" o "El archivo no es una lista M3U" y no guarda nada. En el televisor Back lo cancela y vuelve a Mis Listas.

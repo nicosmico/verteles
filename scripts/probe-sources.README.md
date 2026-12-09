@@ -15,3 +15,5 @@ Cómo se leen los números:
 - **Inalcanzable**: no responde, da error o un estado que no es 2xx.
 
 **Aviso:** el workflow `probe-sources` corre en los runners de GitHub, que están **fuera de Chile**. Una Fuente con restricción geográfica aparece ahí como inalcanzable aunque funcione en Chile. Para medir lo que ve un espectador chileno, corre el script desde una red de Chile. Solo se mide el manifiesto: una Fuente que responde puede igual fallar en sus segmentos.
+
+El job de Verteles Chile (`scripts/chile.mjs`) usa este mismo probador por Fuente (`probe()`), con 8 s de límite y 20 a la vez, para ordenar las Fuentes y anotar `cors` en `chile.json`; ver `scripts/chile-probe.mjs` y la spec de la fase 5.
