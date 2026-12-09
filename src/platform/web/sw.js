@@ -1,6 +1,6 @@
 // Verteles service worker (web build only). Plain ES2020: a classic worker, no imports.
 // The build puts `const BUILD = { version, files }` in front of this file (scripts/pwa-plugin.ts).
-// Design and the reasons for it: docs/specs/fase-4-app-instalable.md and docs/adr/0013-app-instalable-sin-dependencias.md.
+// Design and the reasons for it: docs/specs/fase-4-app-instalable.md and docs/adr/0014-app-instalable-sin-dependencias.md.
 //
 // What it does: keeps the app itself (every file of the build) so it opens without network, and nothing else.
 // A closed list, on purpose: Listas, streams, logos and every other origin never reach respondWith, so they
