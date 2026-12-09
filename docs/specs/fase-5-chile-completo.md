@@ -155,6 +155,8 @@ Orden final de las Fuentes de un Canal: respondieron › desconocidas › fallan
 
 Cuando un Canal llega a su primer cuadro con una Fuente, la app la recuerda (clave del Canal → URL, con tope de ≈ 200 y los más recientes) y la próxima vez la prueba primero; si falla, sigue con el resto en el orden de siempre y olvida la recordada. Es barato (un registro chico en `Storage`, sin red extra) y es la única señal que sabe qué funciona **desde Chile**. Vive en `domain/playback` (puro) y lo usa el sintonizador al ordenar las Fuentes de un Canal; los Favoritos también lo aprovechan, porque se sintonizan igual.
 
+Detalles de implementación: la clave del registro es la del Favorito (`channelRef`: Lista + Identidad de canal), así que dos Listas con el mismo Canal no se mezclan; se guarda bajo la clave `sources` como pares `[clave, URL]` (el más reciente al final); solo se escribe cuando cambia, y un Canal que conecta con su primera Fuente de siempre no deja entrada (zapear por Canales que funcionan como dice la Lista no escribe nada). Se lee junto al último Canal, así que ya vale al abrir la app.
+
 ### Migración (la Lista de Chile cambia de URL y de nombre)
 
 - El `id` de una Lista guardada es hoy su URL, y de él cuelgan los Favoritos (`listId`), los Canales ocultos (`hidden:<id>`) y la Lista activa. Por eso la Lista de Chile **conserva su `id` antiguo** (la URL de Alplox) y solo cambia su `url`, a `chile.m3u`, y su nombre, a *Verteles Chile* (si el espectador no lo cambió). Al leer el registro guardado, una Lista con ese `id` y esa `url` se migra sola. Quien eliminó Chile no la recupera.
