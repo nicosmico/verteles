@@ -14,11 +14,14 @@ Demo: con la Lista generada, escribir el número de un Principal en el control s
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): números existentes intactos; Canal nuevo al final; Canal ausente reserva su número y lo recupera; nunca se reutiliza; la semilla coincide con el orden aprobado en la spec.
-- [ ] Unit: el importador ordena por `tvg-chno`, tolera huecos y duplicados (el primero gana), y sin `tvg-chno` se comporta igual que hoy (tests existentes en verde).
-- [ ] E2E: teclear el número de un Principal lo sintoniza; teclear un número reservado dice "No existe el canal N".
-- [ ] Los Favoritos, Canales ocultos y el último Canal siguen funcionando (van por clave, no por número).
+- [x] Unit (TDD): números existentes intactos; Canal nuevo al final; Canal ausente reserva su número y lo recupera; nunca se reutiliza; la semilla coincide con el orden aprobado en la spec.
+- [x] Unit: el importador ordena por `tvg-chno`, tolera huecos y duplicados (el primero gana), y sin `tvg-chno` se comporta igual que hoy (tests existentes en verde).
+- [x] E2E: teclear el número de un Principal lo sintoniza; teclear un número reservado dice "No existe el canal N".
+- [x] Los Favoritos, Canales ocultos y el último Canal siguen funcionando (van por clave, no por número).
 
 ## Notas
 
+- **Duplicados de `tvg-chno`:** gana el primer Canal; el que repite el número (y el que no trae ninguno) va después del número más alto, en el orden de la Lista. Un `tvg-chno` que no es un entero mayor que 0 se ignora.
+- **Semilla:** `node scripts/chile.mjs --local --seed` la hizo una vez y se versionó; el script se niega a repetirla. `PRINCIPAL_KEYS` (en `chileNumbering.ts`) guarda el orden aprobado de los 26 Principales; las señales de pago de Latinoamérica (Disney, ESPN, TNT…) se reconocen por marca y van al final.
+- El script escribe de vuelta `numeracion.json` cuando un Canal nuevo recibe número (el ticket 05 lo commitea desde el job).
 - El cambio de números ocurre una sola vez y se avisa en las notas del Release.

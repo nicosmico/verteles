@@ -8,6 +8,7 @@
  */
 import { channelKey, parseEntries, type Entry } from './importPlaylist';
 import { cleanChannelName, qualityOf, translateCategory } from './iptvOrg';
+import { assignNumbers, type ChileNumbering } from './chileNumbering';
 
 /** Which entries of a Lista de origen belong to Chile. */
 export type OriginFilter =
@@ -50,6 +51,10 @@ export interface ChileTable {
 
 export interface MergedChannel {
   key: string;
+  /** Número de canal, from `numeracion.json`: it does not change, and there are gaps where a Channel is away. */
+  number: number;
+  /** Id of the first Lista de origen that brought the Channel. */
+  origin: string;
   name: string;
   group: string | null;
   logo: string | null;
@@ -76,8 +81,11 @@ export interface ChileReport {
 }
 
 export interface ChileMerge {
+  /** In number order. */
   channels: MergedChannel[];
   report: ChileReport;
+  /** The numbering with the numbers the new Channels got: the job writes it back to `numeracion.json`. */
+  numbering: ChileNumbering;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -165,6 +173,7 @@ interface Building {
   key: string;
   name: string;
   normalized: string;
+  origin: string;
   group: string | null;
   fixedGroup: boolean;
   logo: string | null;
@@ -172,8 +181,11 @@ interface Building {
   urls: Set<string>;
 }
 
-/** Unites the Listas de origen, with the table, into Verteles Chile's Channels and a report to check them. */
-export function mergeChile(origins: ChileOrigin[], table: ChileTable): ChileMerge {
+/**
+ * Unites the Listas de origen, with the table, into Verteles Chile's Channels and a report to check them. The Channels
+ * come numbered by `numbering` (see `assignNumbers`); without one, they are numbered from 1 in the order they are merged.
+ */
+export function mergeChile(origins: ChileOrigin[], table: ChileTable, numbering: ChileNumbering = { siguiente: 1, numeros: {} }): ChileMerge {
   const byName = new Map<string, ChileTableChannel>();
   for (const channel of table.canales) for (const name of tableNames(channel)) if (!byName.has(name)) byName.set(name, channel);
   const excluded = new Set((table.excluir ?? []).map(normalizeName));
@@ -197,6 +209,7 @@ export function mergeChile(origins: ChileOrigin[], table: ChileTable): ChileMerg
           key: known ? known.clave : channelKey(display, 'CL'),
           name: known ? known.nombre : display,
           normalized: known ? normalizeName(known.nombre) : normalized,
+          origin: origin.id,
           group: known?.grupo ?? null,
           fixedGroup: Boolean(known?.grupo),
           logo: null,
@@ -227,14 +240,16 @@ export function mergeChile(origins: ChileOrigin[], table: ChileTable): ChileMerg
   }
 
   const merged = [...building.values()];
-  const channels: MergedChannel[] = merged.map((c) => ({
+  const unnumbered = merged.map((c) => ({
     key: c.key,
+    origin: c.origin,
     name: c.name,
     group: c.group,
     logo: c.logo,
     sources: [...c.sources].sort(bySource).map((s) => s.url),
   }));
-  return { channels, report: reportOf(merged, channels, table) };
+  const numbered = assignNumbers(unnumbered, numbering);
+  return { channels: numbered.channels, report: reportOf(merged, numbered.channels, table), numbering: numbered.numbering };
 }
 
 const OTHERS = translateCategory('undefined');
@@ -322,13 +337,15 @@ function editDistanceAtMost(a: string, b: string, limit: number): boolean {
 
 /**
  * The Lista in the format the importer reads: one entry per Source, the Channel's clave as `tvg-id` on all of them,
- * the name with `[CL]` so the Lista keeps its País, and the Grupo in Spanish.
+ * the Número de canal as `tvg-chno` (the Channels go in number order, with gaps), the name with `[CL]` so the Lista
+ * keeps its País, and the Grupo in Spanish.
  */
 export function writeChileM3u(channels: MergedChannel[]): string {
   const lines = ['#EXTM3U'];
   for (const channel of channels) {
     const attributes = [
       `tvg-id="${attribute(channel.key)}"`,
+      `tvg-chno="${channel.number}"`,
       ...(channel.logo ? [`tvg-logo="${attribute(channel.logo)}"`] : []),
       ...(channel.group ? [`group-title="${attribute(channel.group)}"`] : []),
     ].join(' ');

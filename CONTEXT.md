@@ -70,7 +70,7 @@ Lo que reconoce a un Canal aunque su Lista se vuelva a descargar: su `tvg-id` si
 _Avoid_: id (a secas)
 
 **Número de canal** (`channelNumber`):
-La posición del Canal dentro de su Lista, empezando en 1.
+El número con que se sintoniza un Canal con las teclas 0–9. Si la Lista trae `tvg-chno`, es ese (puede haber huecos, y los Canales van ordenados por número; si dos piden el mismo, gana el primero y el otro va después del número más alto, igual que uno sin número); si no, es la posición del Canal en su Lista, empezando en 1. En *Verteles Chile* sale de la **numeración estable** (`data/chile/numeracion.json`): un Canal nunca cambia de número, un número nunca se reutiliza y el de un Canal que desaparece queda reservado hasta que vuelva.
 _Avoid_: LCN, dial
 
 **Grupo** (`Group`):

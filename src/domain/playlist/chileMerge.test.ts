@@ -233,6 +233,36 @@ describe('mergeChile', () => {
   });
 });
 
+describe('mergeChile numbering', () => {
+  const listas = (...names: string[]) => [alplox(...names.flatMap((name) => entry(`${name} [CL]`, `https://a.example/${name}.m3u8`)))];
+
+  it('numbers in the order of the merge when it has no numbering, and says which numbering it ends with', () => {
+    const result = mergeChile(listas('Uno', 'Dos'), noTable);
+
+    expect(result.channels.map((c) => [c.number, c.key])).toEqual([
+      [1, 'uno [cl]'],
+      [2, 'dos [cl]'],
+    ]);
+    expect(result.numbering).toEqual({ siguiente: 3, numeros: { 'uno [cl]': 1, 'dos [cl]': 2 } });
+  });
+
+  it('keeps the numbers of the numbering, puts a new Channel last and reserves the number of one that left', () => {
+    const before = { siguiente: 4, numeros: { 'uno [cl]': 1, 'dos [cl]': 2, 'tres [cl]': 3 } };
+
+    const first = mergeChile(listas('Tres', 'Uno', 'Nuevo'), noTable, before);
+    expect(first.channels.map((c) => [c.number, c.key])).toEqual([
+      [1, 'uno [cl]'],
+      [3, 'tres [cl]'],
+      [4, 'nuevo [cl]'],
+    ]);
+    expect(first.numbering).toEqual({ siguiente: 5, numeros: { ...before.numeros, 'nuevo [cl]': 4 } });
+
+    const second = mergeChile(listas('Dos', 'Tres', 'Uno', 'Nuevo'), noTable, first.numbering);
+    expect(second.channels.map((c) => c.number)).toEqual([1, 2, 3, 4]);
+    expect(second.numbering).toEqual(first.numbering);
+  });
+});
+
 describe('posibles duplicados', () => {
   const names = (origins: ChileOrigin[], table: ChileTable = noTable) =>
     mergeChile(origins, table).report.posiblesDuplicados.map((d) => [d.canales[0].nombre, d.canales[1].nombre, d.motivo]);
@@ -272,18 +302,35 @@ describe('writeChileM3u', () => {
       noTable,
     ).channels;
 
-  it('writes one entry per Source, with the same tvg-id for all the Sources of a Channel', () => {
+  it('writes one entry per Source, with the same tvg-id and tvg-chno for all the Sources of a Channel', () => {
     const text = writeChileM3u(merged());
 
     expect(text.split('\n')).toEqual([
       '#EXTM3U',
-      '#EXTINF:-1 tvg-id="mega [cl]" tvg-logo="https://a.example/mega.png" group-title="General",Mega [CL]',
+      '#EXTINF:-1 tvg-id="mega [cl]" tvg-chno="1" tvg-logo="https://a.example/mega.png" group-title="General",Mega [CL]',
       'https://a.example/mega1.m3u8',
-      '#EXTINF:-1 tvg-id="mega [cl]" tvg-logo="https://a.example/mega.png" group-title="General",Mega [CL]',
+      '#EXTINF:-1 tvg-id="mega [cl]" tvg-chno="1" tvg-logo="https://a.example/mega.png" group-title="General",Mega [CL]',
       'https://a.example/mega2.m3u8',
-      '#EXTINF:-1 tvg-id="sin logo [cl]" group-title="Noticias",Sin Logo [CL]',
+      '#EXTINF:-1 tvg-id="sin logo [cl]" tvg-chno="2" group-title="Noticias",Sin Logo [CL]',
       'https://i.example/s.m3u8',
       '',
+    ]);
+  });
+
+  it('writes the Channels in number order, with the gaps of the numbering, and the importer reads them back so', () => {
+    const { channels } = mergeChile(
+      [alplox(...entry('Uno [CL]', 'https://a.example/1.m3u8'), ...entry('Dos [CL]', 'https://a.example/2.m3u8'), ...entry('Tres [CL]', 'https://a.example/3.m3u8'))],
+      noTable,
+      { siguiente: 11, numeros: { 'tres [cl]': 3, 'uno [cl]': 9, 'cuatro [cl]': 5 } },
+    );
+
+    const text = writeChileM3u(channels);
+
+    expect(text).toContain('tvg-chno="3"');
+    expect(importPlaylist(text, { country: 'CL' }).map((c) => [c.number, c.name])).toEqual([
+      [3, 'Tres'],
+      [9, 'Uno'],
+      [11, 'Dos'],
     ]);
   });
 
