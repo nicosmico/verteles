@@ -1,0 +1,28 @@
+{
+  "origenes": [
+    {
+      "id": "alplox",
+      "url": "https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u",
+      "prioridad": 1,
+      "activa": true,
+      "filtro": "country-tag",
+      "licencia": "Unlicense (dominio público)"
+    },
+    {
+      "id": "iptv-org",
+      "url": "https://raw.githubusercontent.com/iptv-org/iptv/gh-pages/countries/cl.m3u",
+      "prioridad": 2,
+      "activa": true,
+      "filtro": "all",
+      "licencia": "Unlicense (dominio público)"
+    },
+    {
+      "id": "free-tv",
+      "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+      "prioridad": 3,
+      "activa": true,
+      "filtro": "chile-group",
+      "licencia": "sin licencia encontrada"
+    }
+  ]
+}
