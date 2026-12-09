@@ -37,9 +37,15 @@ export function ChannelBanner(props: Props) {
             </span>
             Favorito
           </Show>{' '}
-          <span class={styles.stripNumber} data-testid="banner-number">
-            {String(channel().number).padStart(props.favorites ? 2 : 3, '0')}
-          </span>
+          {/* Keyed, like the name and the logo: Safari on the iPhone sometimes kept painting the last Channel's text
+              when only the text node changed, so each Channel gets new nodes. */}
+          <Show when={channel()} keyed>
+            {(current) => (
+              <span class={styles.stripNumber} data-testid="banner-number">
+                {String(current.number).padStart(props.favorites ? 2 : 3, '0')}
+              </span>
+            )}
+          </Show>
         </span>
         <Show when={groupLabel(channel().group)}>
           {(label) => (
@@ -85,9 +91,13 @@ export function ChannelBanner(props: Props) {
         <Show when={channel()} keyed>
           {(current) => <Logo url={current.logo} name={current.name} />}
         </Show>
-        <div class={styles.text}>
-          <h1 class={styles.name}>{channel().name}</h1>
-        </div>
+        <Show when={channel()} keyed>
+          {(current) => (
+            <div class={styles.text}>
+              <h1 class={styles.name}>{current.name}</h1>
+            </div>
+          )}
+        </Show>
       </div>
     </section>
   );
