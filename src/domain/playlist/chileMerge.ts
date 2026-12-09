@@ -9,6 +9,7 @@
 import { channelKey, parseEntries, type Entry } from './importPlaylist';
 import { cleanChannelName, qualityOf, translateCategory } from './iptvOrg';
 import { assignNumbers, type ChileNumbering } from './chileNumbering';
+import { healthGroup, summarizeProbe, type ProbeSummary, type SourceHealth } from './chileProbe';
 
 /** Which entries of a Lista de origen belong to Chile. */
 export type OriginFilter =
@@ -25,6 +26,16 @@ export interface ChileOrigin {
   priority: number;
   filter: OriginFilter;
   text: string;
+  /** `false` leaves the Lista out (its `text` is not read) but keeps it in the report. Default: `true`. */
+  active?: boolean;
+  /** The licence of the Lista, for the attribution in the report. */
+  license?: string;
+  /** The text is the last good copy because the download failed. */
+  stale?: boolean;
+  /** When `text` was downloaded (ISO date), as the report says it. */
+  downloadedAt?: string | null;
+  /** Why the download failed, when `stale`. */
+  error?: string | null;
 }
 
 /*
@@ -68,6 +79,24 @@ export interface PossibleDuplicate {
   motivo: 'contiene' | 'parecido';
 }
 
+/** What one Lista de origen gave the merged Lista (and where it came from), for the report. */
+export interface OriginReport {
+  id: string;
+  prioridad: number;
+  activa: boolean;
+  /** For the attribution: what the Lista says about its use. */
+  licencia: string | null;
+  /** Channels that have at least one entry from this Lista. */
+  canales: number;
+  /** Sources in the Lista that this one brought first (a URL that two Listas share counts for the one read first). */
+  fuentes: number;
+  /** The Lista could not be downloaded in this run: its last good copy was used. */
+  copiaVieja: boolean;
+  /** When the text used was downloaded; null when unknown. */
+  descargadoEn: string | null;
+  error: string | null;
+}
+
 export interface ChileReport {
   canales: number;
   conVariasFuentes: number;
@@ -78,6 +107,19 @@ export interface ChileReport {
   /** Claves of the table that no Lista de origen had a Source for. They are left out of the Lista. */
   tablaSinFuentes: string[];
   posiblesDuplicados: PossibleDuplicate[];
+  origenes: OriginReport[];
+  /** Present when the Sources were probed. */
+  prueba?: ProbeSummary;
+  /** Present when the Sources were probed: what each URL answered. The next run reads the streaks from here. */
+  fuentesProbadas?: Record<string, SourceHealth>;
+}
+
+/** What the probe found, for ordering the Sources and for the report. */
+export interface ChileProbeResult {
+  /** URL → health, as `updateHealth` made it. A URL that is not here counts as unknown. */
+  health: Readonly<Record<string, SourceHealth>>;
+  /** When the probe ran (ISO date). */
+  probedAt: string;
 }
 
 export interface ChileMerge {
@@ -162,6 +204,8 @@ export function parseChileTable(text: string): ChileTable {
 
 interface SourceInfo {
   url: string;
+  /** Answered › unknown › failing for good (see `healthGroup`). */
+  group: number;
   priority: number;
   height: number;
   geoBlocked: boolean;
@@ -185,7 +229,12 @@ interface Building {
  * Unites the Listas de origen, with the table, into Verteles Chile's Channels and a report to check them. The Channels
  * come numbered by `numbering` (see `assignNumbers`); without one, they are numbered from 1 in the order they are merged.
  */
-export function mergeChile(origins: ChileOrigin[], table: ChileTable, numbering: ChileNumbering = { siguiente: 1, numeros: {} }): ChileMerge {
+export function mergeChile(
+  origins: ChileOrigin[],
+  table: ChileTable,
+  numbering: ChileNumbering = { siguiente: 1, numeros: {} },
+  probe?: ChileProbeResult,
+): ChileMerge {
   const byName = new Map<string, ChileTableChannel>();
   for (const channel of table.canales) for (const name of tableNames(channel)) if (!byName.has(name)) byName.set(name, channel);
   const excluded = new Set((table.excluir ?? []).map(normalizeName));
@@ -193,8 +242,12 @@ export function mergeChile(origins: ChileOrigin[], table: ChileTable, numbering:
   const translate = (group: string) => groups.get(group.trim().toLowerCase()) ?? translateCategory(group);
 
   const building = new Map<string, Building>();
+  const stats = new Map<string, { channels: Set<string>; sources: number }>();
   let at = 0;
   for (const origin of [...origins].sort((a, b) => a.priority - b.priority)) {
+    const stat = { channels: new Set<string>(), sources: 0 };
+    stats.set(origin.id, stat);
+    if (origin.active === false) continue;
     for (const item of parseEntries(origin.text)) {
       if (!belongs(item, origin.filter)) continue;
       const display = displayName(item.title);
@@ -225,11 +278,14 @@ export function mergeChile(origins: ChileOrigin[], table: ChileTable, numbering:
         if (channel.group === null || (channel.group === OTHERS && translated !== OTHERS)) channel.group = translated;
       }
       if (!channel.logo) channel.logo = item.attributes['tvg-logo'] || null;
+      stat.channels.add(id);
       if (channel.urls.has(item.url)) continue;
       channel.urls.add(item.url);
+      stat.sources++;
       const { height, geoBlocked } = qualityOf(item.title);
       channel.sources.push({
         url: item.url,
+        group: healthGroup(probe?.health[item.url]),
         priority: origin.priority,
         height,
         geoBlocked: geoBlocked || item.title.includes('Ⓖ'),
@@ -249,10 +305,18 @@ export function mergeChile(origins: ChileOrigin[], table: ChileTable, numbering:
     sources: [...c.sources].sort(bySource).map((s) => s.url),
   }));
   const numbered = assignNumbers(unnumbered, numbering);
-  return { channels: numbered.channels, report: reportOf(merged, numbered.channels, table), numbering: numbered.numbering };
+  const report = reportOf(merged, numbered.channels, table, origins, stats);
+  if (probe) {
+    const health = Object.fromEntries(numbered.channels.flatMap((c) => c.sources).map((url) => [url, probe.health[url] ?? UNKNOWN]));
+    report.prueba = summarizeProbe(health, numbered.channels, probe.probedAt);
+    report.fuentesProbadas = health;
+  }
+  return { channels: numbered.channels, report, numbering: numbered.numbering };
 }
 
 const OTHERS = translateCategory('undefined');
+
+const UNKNOWN: SourceHealth = { estado: 'sin probar', fallasSeguidas: 0, cors: false };
 
 function belongs(item: Entry, filter: OriginFilter): boolean {
   if (filter === 'all') return true;
@@ -261,11 +325,13 @@ function belongs(item: Entry, filter: OriginFilter): boolean {
 }
 
 /**
- * https before http (the web cannot play http), the ones not marked geo-blocked first, then the Lista de origen's
- * priority, the best quality and the order they came in.
+ * The Sources that answered, then the unknown ones, then the ones that keep failing; inside each, https before http
+ * (the web cannot play http), the ones not marked geo-blocked first, then the Lista de origen's priority, the best
+ * quality and the order they came in. Without a probe every Source is unknown, so only the second part counts.
  */
 function bySource(a: SourceInfo, b: SourceInfo): number {
   return (
+    a.group - b.group ||
     Number(a.http) - Number(b.http) ||
     Number(a.geoBlocked) - Number(b.geoBlocked) ||
     a.priority - b.priority ||
@@ -277,7 +343,13 @@ function bySource(a: SourceInfo, b: SourceInfo): number {
 // ---------------------------------------------------------------------------------------------------------------
 // The report
 
-function reportOf(merged: Building[], channels: MergedChannel[], table: ChileTable): ChileReport {
+function reportOf(
+  merged: Building[],
+  channels: MergedChannel[],
+  table: ChileTable,
+  origins: ChileOrigin[],
+  stats: Map<string, { channels: Set<string>; sources: number }>,
+): ChileReport {
   const withSources = new Set(channels.map((c) => c.key));
   const all = channels.flatMap((c) => c.sources);
   return {
@@ -288,6 +360,19 @@ function reportOf(merged: Building[], channels: MergedChannel[], table: ChileTab
     http: all.filter((url) => !url.toLowerCase().startsWith('https:')).length,
     tablaSinFuentes: table.canales.map((c) => c.clave).filter((clave) => !withSources.has(clave)),
     posiblesDuplicados: possibleDuplicates(merged),
+    origenes: [...origins]
+      .sort((a, b) => a.priority - b.priority)
+      .map((origin) => ({
+        id: origin.id,
+        prioridad: origin.priority,
+        activa: origin.active !== false,
+        licencia: origin.license ?? null,
+        canales: stats.get(origin.id)?.channels.size ?? 0,
+        fuentes: stats.get(origin.id)?.sources ?? 0,
+        copiaVieja: origin.stale === true,
+        descargadoEn: origin.downloadedAt ?? null,
+        error: origin.error ?? null,
+      })),
   };
 }
 
@@ -338,9 +423,10 @@ function editDistanceAtMost(a: string, b: string, limit: number): boolean {
 /**
  * The Lista in the format the importer reads: one entry per Source, the Channel's clave as `tvg-id` on all of them,
  * the Número de canal as `tvg-chno` (the Channels go in number order, with gaps), the name with `[CL]` so the Lista
- * keeps its País, and the Grupo in Spanish.
+ * keeps its País, and the Grupo in Spanish. A Source whose server let the web page's origin read it carries
+ * `verteles-cors="1"` (the importer ignores attributes it does not know); the others carry nothing.
  */
-export function writeChileM3u(channels: MergedChannel[]): string {
+export function writeChileM3u(channels: MergedChannel[], health: Readonly<Record<string, SourceHealth>> = {}): string {
   const lines = ['#EXTM3U'];
   for (const channel of channels) {
     const attributes = [
@@ -349,7 +435,10 @@ export function writeChileM3u(channels: MergedChannel[]): string {
       ...(channel.logo ? [`tvg-logo="${attribute(channel.logo)}"`] : []),
       ...(channel.group ? [`group-title="${attribute(channel.group)}"`] : []),
     ].join(' ');
-    for (const url of channel.sources) lines.push(`#EXTINF:-1 ${attributes},${channel.name} [CL]`, url);
+    for (const url of channel.sources) {
+      const cors = health[url]?.cors ? ' verteles-cors="1"' : '';
+      lines.push(`#EXTINF:-1 ${attributes}${cors},${channel.name} [CL]`, url);
+    }
   }
   return lines.join('\n') + '\n';
 }
