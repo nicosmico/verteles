@@ -110,6 +110,16 @@ export function HideIcon() {
   );
 }
 
+/** Two arrows that cross: Probar otra fuente. */
+export function SwapIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 7h3c4 0 6 10 11 10h4M18 14l3 3-3 3" />
+      <path d="M3 17h3c4 0 6-10 11-10h4M18 4l3 3-3 3" />
+    </svg>
+  );
+}
+
 /** Three dots: the options of a row (pointer and touch). */
 export function MoreIcon() {
   return (
