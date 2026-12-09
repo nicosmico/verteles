@@ -6,3 +6,5 @@ Las Listas reales repiten un mismo canal con streams alternativos (`Atacama TV (
 
 - Si una Lista usa nombres distintos para el mismo canal, aparecen como Canales distintos. Lo aceptamos.
 - Renombrar un canal en la Lista de origen hace que se pierda como Favorito.
+
+_Nota 09-12-2026: Verteles Chile une nombres distintos con una tabla de equivalencias armada en la nube; esta decisión sigue valiendo para las demás Listas (ADR-0013)._
