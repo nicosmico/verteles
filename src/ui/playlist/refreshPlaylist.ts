@@ -17,7 +17,9 @@ export type RefreshResult =
  * good Lista with Channels; any failure leaves it as it was, so a bad moment never costs the viewer a Lista.
  */
 export async function refreshPlaylist(options: {
-  playlist: { url: string; country?: string };
+  playlist: { url: string; country?: string; previousUrl?: string };
+  /** Web only: the Sources marked `verteles-cors` go first. */
+  corsFirst?: boolean;
   storage: Storage | null;
   fetchText(url: string, options?: FetchTextOptions): Promise<string>;
   signal?: AbortSignal;
@@ -27,8 +29,14 @@ export async function refreshPlaylist(options: {
   try {
     const text = await downloadPlaylistText({ url: playlist.url, fetchText: options.fetchText, signal });
     const saved = await storage?.get<{ text: string }>(key).catch(() => undefined);
-    if (saved?.text === text) return { status: 'same' };
-    const { channels } = await parseAndSave(text, { playlist, storage, signal, persist: true, rejectEmpty: true });
+    // A Lista that moved leaves its old copy behind: it goes once the new one is saved (or already was).
+    const dropOld = () => (playlist.previousUrl === undefined ? undefined : storage?.remove(`playlist:${playlist.previousUrl}`).catch(() => {}));
+    if (saved?.text === text) {
+      await dropOld();
+      return { status: 'same' };
+    }
+    const { channels } = await parseAndSave(text, { playlist, storage, signal, persist: true, corsFirst: options.corsFirst, rejectEmpty: true });
+    await dropOld();
     return { status: 'updated', channels };
   } catch (error) {
     if (signal?.aborted) return { status: 'failed', reason: 'cancelled' };

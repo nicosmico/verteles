@@ -1,4 +1,4 @@
-import { CHILE } from './suggested';
+import { CHILE, LEGACY_CHILE_NAME, LEGACY_CHILE_URL } from './suggested';
 
 /** Most Listas a viewer can keep. */
 export const MAX_PLAYLISTS = 10;
@@ -40,8 +40,31 @@ export function readLibrary(stored: { playlists: unknown; active: unknown }): Li
   }
   const first = playlists[0];
   if (!first) return initialLibrary();
+  migrateChile(playlists);
   const activeId = playlists.some((p) => p.id === stored.active) ? (stored.active as string) : first.id;
   return { playlists, activeId };
+}
+
+/**
+ * The Lista de Chile of `v0.4.x` (the Alplox one: its id and url are the Alplox URL, and it has the País filter) moves
+ * to Verteles Chile: it keeps its `id`, so Favoritos, Canales ocultos and the Lista activa still point to it, and takes
+ * the new `url` and, unless the viewer changed it, the new name. A Lista the viewer added by hand with that URL has no
+ * País filter and is left alone, and so is one when another Lista already uses the new url (they would share a copy).
+ * Whoever deleted Chile has no such entry, so it does not come back.
+ */
+function migrateChile(playlists: SavedPlaylist[]): void {
+  const at = playlists.findIndex((p) => p.id === LEGACY_CHILE_URL && p.url === LEGACY_CHILE_URL && p.country === CHILE.country);
+  const old = playlists[at];
+  if (!old || playlists.some((p) => p.url === CHILE.url || p.id === CHILE.url)) return;
+  playlists[at] = { ...old, name: old.name === LEGACY_CHILE_NAME ? CHILE.name : old.name, url: CHILE.url };
+}
+
+/**
+ * Where a Lista that moved kept its saved copy: under its old url, which is still its `id`. Nothing for a Lista that
+ * never moved.
+ */
+export function previousUrl(playlist: { id: string; url: string }): string | undefined {
+  return playlist.id === playlist.url ? undefined : playlist.id;
 }
 
 function readEntry(item: unknown): SavedPlaylist | null {
@@ -61,7 +84,7 @@ export function activePlaylist(library: Library): SavedPlaylist {
 
 /** Saves a new Lista and makes it the active one. */
 export function addPlaylist(library: Library, added: { url: string; name: string; channels: number }): AddResult {
-  if (library.playlists.some((p) => p.id === added.url)) return { ok: false, reason: 'duplicate' };
+  if (library.playlists.some((p) => p.id === added.url || p.url === added.url)) return { ok: false, reason: 'duplicate' };
   if (library.playlists.length >= MAX_PLAYLISTS) return { ok: false, reason: 'full' };
   const saved: SavedPlaylist = { id: added.url, name: added.name, url: added.url, channels: added.channels };
   return { ok: true, library: { playlists: [...library.playlists, saved], activeId: saved.id } };
