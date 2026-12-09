@@ -11,6 +11,8 @@ import {
 } from "solid-js";
 import {
   createTuner,
+  nextSourceIndex,
+  type TuneOptions,
   type TunerClock,
   type TunerState,
 } from "../../domain/playback/tuner";
@@ -53,6 +55,7 @@ import {
   type ChannelOption,
   type SelectorAction,
   type SelectorView,
+  type WatchedSource,
 } from "../selector/selectorModel";
 import { createLongPress } from "../input/longPress";
 import { consumeHeld } from "../input/rowHold";
@@ -209,6 +212,17 @@ export function TvScreen(props: Props) {
     null,
     { equals: (a, b) => a?.key === b?.key && a?.listId === b?.listId },
   );
+  // The Source the Channel on screen plays, for Probar otra fuente; none while it is unavailable.
+  const watchedSource = createMemo<WatchedSource | null>(
+    () => {
+      const on = state();
+      return on && on.status !== "unavailable"
+        ? { key: on.channel.key, list: listOf(on.channel), index: on.sourceIndex, count: on.channel.sources.length }
+        : null;
+    },
+    null,
+    { equals: (a, b) => a?.key === b?.key && a?.list === b?.list && a?.index === b?.index && a?.count === b?.count },
+  );
   const currentRef = () => {
     const on = currentChannel();
     return on ? channelRef(on.listId, on.key) : null;
@@ -218,7 +232,7 @@ export function TvScreen(props: Props) {
   // True while the Channel on screen is not in the Zapping list: `index` is then where the next Channel would be.
   let detached = false;
   let current: Channel | null = null;
-  let tune: (channel: Channel) => void = () => {};
+  let tune: (channel: Channel, options?: TuneOptions) => void = () => {};
   // Set by the first Zapping, so a slow startup never overrides the viewer's choice.
   let tunedByViewer = false;
 
@@ -282,7 +296,7 @@ export function TvScreen(props: Props) {
         }
       },
     });
-    tune = (channel) => tuner.tune(channel);
+    tune = (channel, options) => tuner.tune(channel, options);
 
     // Opening: the last Channel saved whole tunes at once, before the Lista; one saved by an older
     // version (just its key) waits for the Lista; with none, Channel 1.
@@ -443,6 +457,7 @@ export function TvScreen(props: Props) {
       currentKey: current?.key ?? null,
       listId: props.listId,
       currentList: current ? listOf(current) : undefined,
+      watchedSource: watchedSource(),
       visibleRows: size.visibleRows,
     });
     setSelectorView(selector.view());
@@ -807,6 +822,11 @@ export function TvScreen(props: Props) {
         onClose: closeSelector,
       }
     : null;
+  // The Channel on screen changes Source (the first one failed) while the Selector is open: its Opciones say so.
+  createEffect(() => {
+    const now = watchedSource();
+    selector?.setWatchedSource(now);
+  });
   // A Favorito marked or unmarked while the Selector is open shows up in it at once.
   createEffect(() => {
     const next = favorites();
@@ -838,10 +858,24 @@ export function TvScreen(props: Props) {
     );
     props.onToggleFavorite(listOf(channel), channel);
   };
+  // Probar otra fuente: the Channel on screen shows something that is not it, so the viewer skips to its next Source.
+  // The one that plays is remembered by the tuner (Fuente recordada), so the Channel opens on it next time.
+  const tryNextSource = () => {
+    const on = state();
+    if (!current || !on || on.status === "unavailable") return;
+    const count = current.sources.length;
+    if (count < 2) return;
+    const from = nextSourceIndex(on.sourceIndex, count);
+    closeSelector();
+    tune(current, { from });
+    banner.show();
+    showNotice(`Fuente ${from + 1} de ${count}`);
+  };
   // Opciones del canal: what the viewer chose for a Channel. Hiding does not cut the Channel on screen; the
   // next Zapping goes on from where it was (the Selector is rebuilt by the effect on `shown`).
   const chooseOption = ({ option, channel }: { option: ChannelOption; channel: Channel }) => {
     if (option === "favorite") return toggleFavorite(channel);
+    if (option === "source") return tryNextSource();
     props.onHideChannel(channel);
     showNotice("Canal oculto · Recupéralo en Ajustes");
   };
@@ -1008,9 +1042,10 @@ export function TvScreen(props: Props) {
               scope={props.scope}
               listId={props.listId}
               current={currentChannel()}
+              watchedSource={watchedSource()}
               onTune={tuneFromList}
               onToggleFavorite={toggleFavorite}
-              onOptions={(channel, options) => openSheet({ kind: "channel", channel, options })}
+              onOptions={(channel, { items, nextSource }) => openSheet({ kind: "channel", channel, options: items, nextSource })}
             />
           )}
         </Show>

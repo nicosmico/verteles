@@ -261,3 +261,20 @@ export async function hideMostChileChannels(page: Page, keep = 3) {
 
 /** A pattern for a name, ignoring case (rows may show it in capitals). */
 export const named = (name: string) => new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+/**
+ * Every Source "plays": the player's `play()` is answered with the `playing` event and what a media element reports
+ * otherwise (error, stall) is dropped. For specs that follow *which* Source is tuned and not what the browser can
+ * decode: WebKit cannot play the VP9 stream of the fixtures. Call it before `page.goto`.
+ */
+export async function fakePlayback(page: Page) {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      setTimeout(() => this.dispatchEvent(new Event('playing')), 0);
+      return Promise.resolve();
+    };
+    for (const type of ['error', 'waiting', 'stalled', 'emptied', 'abort']) {
+      window.addEventListener(type, (event) => event.target instanceof HTMLMediaElement && event.stopImmediatePropagation(), true);
+    }
+  });
+}

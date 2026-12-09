@@ -6,12 +6,12 @@ import { consumeHeld, createRowHold } from '../input/rowHold';
 import { createFrameMeter } from '../list/frameMeter';
 import { createChannelLogo } from '../list/channelLogo';
 import { VirtualList } from '../list/VirtualList';
-import { CloseIcon, HideIcon, LeftArrow, MoreIcon, RightArrow, Star, UpDownArrows } from '../tv/icons';
+import { CloseIcon, HideIcon, LeftArrow, MoreIcon, RightArrow, Star, SwapIcon, UpDownArrows } from '../tv/icons';
 import { initial } from '../tv/initial';
 import { FavoriteButton } from './FavoriteButton';
 import styles from './ChannelSelector.module.css';
 import type { InputMode } from '../input/inputMode';
-import { GROUP_ROW_HEIGHT, type ChannelMenu, type SelectorView } from './selectorModel';
+import { GROUP_ROW_HEIGHT, optionLabel, type ChannelMenu, type SelectorView } from './selectorModel';
 
 /** Rows of the Channels column: the TV's, and a finger's (44 CSS px on a phone on its side is about 130 canvas px). */
 export const TV_ROWS = { rowHeight: 88, visibleRows: 9 };
@@ -245,7 +245,6 @@ function emptyFavoritos(input: InputMode | undefined): string {
  */
 function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowHeight: number; favorite: boolean; pointer?: PointerActions }) {
   const below = () => props.row < props.rows - 3;
-  const labels = (option: 'favorite' | 'hide') => (option === 'hide' ? 'Ocultar canal' : props.favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos');
   // With a pointer the browser scrolls the list, so a row's place is not known without measuring: the menu
   // opens in the middle of the column, over a backdrop that a click on closes.
   return (
@@ -255,6 +254,7 @@ function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowH
         role="menu"
         aria-label="Opciones del canal"
         class={styles.menu}
+        classList={{ [styles.menuWide as string]: !!props.menu.nextSource }}
         style={props.pointer ? undefined : below() ? { top: `${props.row * props.rowHeight + 14}px` } : { bottom: `${(props.rows - props.row - 1) * props.rowHeight + 14}px` }}
       >
         <div class={styles.menuTitle}>
@@ -263,8 +263,8 @@ function OptionsMenu(props: { menu: ChannelMenu; row: number; rows: number; rowH
         <For each={props.menu.items}>
           {(option, at) => (
             <div role="menuitem" class={styles.menuItem} aria-current={at() === props.menu.focused} onClick={() => props.pointer?.onPickOption(at())}>
-              {option === 'hide' ? <HideIcon /> : <Star filled={props.favorite} />}
-              {labels(option)}
+              {option === 'hide' ? <HideIcon /> : option === 'source' ? <SwapIcon /> : <Star filled={props.favorite} />}
+              {optionLabel(option, { favorite: props.favorite, nextSource: props.menu.nextSource })}
             </div>
           )}
         </For>

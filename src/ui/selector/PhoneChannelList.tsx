@@ -9,7 +9,7 @@ import styles from './PhoneChannelList.module.css';
 import { channelRef } from '../../domain/favorites/favorites';
 import type { ZapScope } from '../../domain/playback/zapScope';
 import { consumeHeld, createRowHold } from '../input/rowHold';
-import { channelOptions, createSelectorModel, type ChannelOption, type SelectorAction } from './selectorModel';
+import { createSelectorModel, type ChannelChoices, type SelectorAction, type WatchedSource } from './selectorModel';
 
 /** Row height on the 720 px portrait canvas: 100 canvas px are 54 CSS px on a 390 px wide phone and still 44 on a 320 px one. */
 export const PHONE_ROW_HEIGHT = 100;
@@ -29,8 +29,10 @@ interface Props {
   current: { key: string; listId: string } | null;
   onTune(action: Exclude<SelectorAction, 'close' | 'none'>): void;
   onToggleFavorite(channel: Channel): void;
-  /** A long press on a row: its Opciones del canal, with what this Grupo offers. */
-  onOptions(channel: Channel, options: ChannelOption[]): void;
+  /** The Source the Channel on screen plays, for Probar otra fuente in its Opciones del canal. */
+  watchedSource: WatchedSource | null;
+  /** A long press on a row: its Opciones del canal, with what this Grupo (and the Channel being on screen) offers. */
+  onOptions(channel: Channel, choices: ChannelChoices): void;
 }
 
 /**
@@ -52,6 +54,7 @@ export function PhoneChannelList(props: Props) {
       currentKey: untrack(() => props.current?.key ?? null),
       listId: untrack(() => props.listId),
       currentList: untrack(() => props.current?.listId),
+      watchedSource: untrack(() => props.watchedSource),
       visibleRows: untrack(rows) || FIRST_ROWS,
     }),
   );
@@ -67,6 +70,7 @@ export function PhoneChannelList(props: Props) {
 
   createEffect(on(() => props.favorites, (next) => change((m) => m.setFavorites(next)), { defer: true }));
   createEffect(on(() => props.current, (now) => now && change((m) => m.reveal(now.key, now.listId))));
+  createEffect(on(() => props.watchedSource, (now) => change((m) => m.setWatchedSource(now)), { defer: true }));
   createEffect(on(rows, (count) => count > 0 && change((m) => m.setVisibleRows(count)), { defer: true }));
 
   // Only on resize, never on a key: the list is as tall as the screen leaves it.
@@ -134,7 +138,7 @@ export function PhoneChannelList(props: Props) {
                 watching={!!props.current && channelRef(channel.listId ?? props.listId, channel.key) === channelRef(props.current.listId, props.current.key)}
                 favorite={props.isFavorite(channel)}
                 onToggleFavorite={() => props.onToggleFavorite(channel)}
-                onOptions={() => props.onOptions(channel, channelOptions(view().groups[view().group]?.kind))}
+                onOptions={() => props.onOptions(channel, model().choicesFor(channel))}
               />
             )}
           />

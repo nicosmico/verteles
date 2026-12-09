@@ -428,9 +428,9 @@ describe('Verteles Chile with the real Listas', () => {
     expect(named('t13')).toHaveLength(1);
     expect(named('canal 13')).toHaveLength(1);
     const sourcesOf = (key: string) => result.channels.find((c) => c.key === key)?.sources.length ?? 0;
-    for (const key of ['tvn [cl]', 'mega [cl]', 'ucv tv [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(3);
-    // Canal 13: Alplox's only entry is a test signal (color bars), excluded by URL; iptv-org and Free-TV bring the real ones.
-    for (const key of ['canal 13 (senal de pruebas) [cl]', 't13 - teletrece [cl]', 'chilevision [cl]', 'tv chile [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(2);
+    for (const key of ['mega [cl]', 'ucv tv [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(3);
+    // Canal 13 and TVN: Alplox's only entry shows color bars or stripes, excluded by URL; iptv-org and Free-TV bring the rest.
+    for (const key of ['canal 13 (senal de pruebas) [cl]', 'tvn [cl]', 't13 - teletrece [cl]', 'chilevision [cl]', 'tv chile [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps every Channel in a Grupo in Spanish', () => {

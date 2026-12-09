@@ -9,15 +9,15 @@ import { deleteQuestion, refreshNotice, removedNotice, type Notice, type Refresh
 import type { RefreshAll } from '../lists/SettingsViews';
 import { consumeHeld } from '../input/rowHold';
 import { VirtualList } from '../list/VirtualList';
-import type { ChannelOption } from '../selector/selectorModel';
-import { HideIcon, LeftArrow, MoreIcon, Star } from '../tv/icons';
+import { optionLabel, type ChannelOption, type NextSource } from '../selector/selectorModel';
+import { HideIcon, LeftArrow, MoreIcon, Star, SwapIcon } from '../tv/icons';
 import styles from './PhoneSheets.module.css';
 
 // Listas sugeridas por país (its country codes) load when the viewer opens it.
 const PhoneCatalog = lazy(() => import('./PhoneCatalog').then((m) => ({ default: m.PhoneCatalog })));
 
 /** What opened a sheet: the Listas (and Ajustes behind them), or the Opciones del canal of a long-pressed row. */
-export type SheetRequest = { kind: 'lists' } | { kind: 'channel'; channel: Channel; options: ChannelOption[] };
+export type SheetRequest = { kind: 'lists' } | { kind: 'channel'; channel: Channel; options: ChannelOption[]; nextSource: NextSource | null };
 
 interface Props {
   request: SheetRequest;
@@ -77,7 +77,7 @@ export default function PhoneSheets(props: Props) {
   return (
     <Sheet label={props.request.kind === 'lists' ? 'Mis Listas' : 'Opciones del canal'} onClose={props.onClose}>
       <Show when={props.request.kind === 'channel' && props.request} keyed>
-        {(request) => request.kind === 'channel' && <ChannelOptions channel={request.channel} options={request.options} isFavorite={props.isFavorite(request.channel)} onChoose={(option) => props.onChooseOption(option, request.channel)} />}
+        {(request) => request.kind === 'channel' && <ChannelOptions channel={request.channel} options={request.options} nextSource={request.nextSource} isFavorite={props.isFavorite(request.channel)} onChoose={(option) => props.onChooseOption(option, request.channel)} />}
       </Show>
       <Show when={props.request.kind === 'lists'}>
         <Lists {...props} />
@@ -189,8 +189,7 @@ function Sheet(props: ParentProps<{ label: string; onClose(): void }>) {
   );
 }
 
-function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; isFavorite: boolean; onChoose(option: ChannelOption): void }) {
-  const label = (option: ChannelOption) => (option === 'hide' ? 'Ocultar canal' : props.isFavorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos');
+function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; nextSource: NextSource | null; isFavorite: boolean; onChoose(option: ChannelOption): void }) {
   return (
     <>
       <header class={styles.header}>
@@ -201,8 +200,8 @@ function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; isF
         <For each={props.options}>
           {(option) => (
             <button type="button" class={styles.item} onClick={() => props.onChoose(option)}>
-              {option === 'hide' ? <HideIcon /> : <Star filled={props.isFavorite} />}
-              {label(option)}
+              {option === 'hide' ? <HideIcon /> : option === 'source' ? <SwapIcon /> : <Star filled={props.isFavorite} />}
+              {optionLabel(option, { favorite: props.isFavorite, nextSource: props.nextSource })}
             </button>
           )}
         </For>

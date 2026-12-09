@@ -30,7 +30,7 @@ export interface TunerState {
   channel: Channel;
   /** `buffering` is Cargando… (playing, waiting for data); `lost` is Sin señal (it broke mid-stream, trying the Sources again). */
   status: 'connecting' | 'playing' | 'buffering' | 'lost' | 'unavailable';
-  /** Index of the Source being tried or playing. */
+  /** Index in `channel.sources` (the Lista's order, the numbering the viewer sees) of the Source being tried or playing. */
   sourceIndex: number;
   /** Time from tuning to the first frame, once playing; null after a recovery (not a first frame). */
   firstFrameMs: number | null;
@@ -52,6 +52,17 @@ export interface TunerOptions {
   onChange(state: TunerState): void;
 }
 
+export interface TuneOptions {
+  /**
+   * Index in `channel.sources` to try first: Probar otra fuente. The Sources after it follow and the order wraps
+   * around, so the one the viewer was watching goes last. The viewer picked it, so the Fuente recordada does not reorder it.
+   */
+  from?: number;
+}
+
+/** The Source after the one at `index` among `count`; from the last it goes back to the first. */
+export const nextSourceIndex = (index: number, count: number): number => (count > 0 ? (index + 1) % count : 0);
+
 /** A Channel may break after playing this many times within the window; one more ends as Canal no disponible. */
 const MAX_RECOVERIES = 3;
 const RECOVERY_WINDOW_MS = 60_000;
@@ -67,13 +78,15 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
   let cancelPending = () => {};
 
   return {
-    tune(channel: Channel) {
+    tune(channel: Channel, { from }: TuneOptions = {}) {
       const current = ++attempt;
       cancelPending();
       const startedAt = clock.now();
-      // The Source that played last time goes first; the rest keep the Lista's order.
       const ref = memory && memoryRef ? memoryRef(channel) : null;
-      const sources = memory && ref !== null ? memory.order(ref, channel.sources) : channel.sources;
+      const sources = sourcesToTry(channel, from, memory, ref);
+      // The Source's index in the Channel (the Lista's order), which is what the state reports: the Sources may be
+      // tried in another order (the Fuente recordada first, or from the one the viewer chose).
+      const own = (position: number) => Math.max(channel.sources.indexOf(sources[position] ?? ''), 0);
       // When playback broke after playing, within the last RECOVERY_WINDOW_MS: a Source that plays and breaks over and
       // over ends as Canal no disponible instead of looping. A new tune (also Reintentar) starts with none.
       let recoveries: number[] = [];
@@ -89,13 +102,13 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
           onChange({
             channel,
             status: 'unavailable',
-            sourceIndex: sources.length - 1,
+            sourceIndex: own(sources.length - 1),
             firstFrameMs: null,
             blockedByBrowser,
           });
           return;
         }
-        onChange({ channel, status: recovering ? 'lost' : 'connecting', sourceIndex, firstFrameMs: null });
+        onChange({ channel, status: recovering ? 'lost' : 'connecting', sourceIndex: own(sourceIndex), firstFrameMs: null });
 
         // connecting: waiting for the first frame; playing: past it; done: this load no longer counts.
         let phase: 'connecting' | 'playing' | 'done' = 'connecting';
@@ -132,7 +145,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             }
             phase = 'playing';
             if (memory && ref !== null) memory.played(ref, channel.sources, url);
-            onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: recovering ? null : clock.now() - startedAt });
+            onChange({ channel, status: 'playing', sourceIndex: own(sourceIndex), firstFrameMs: recovering ? null : clock.now() - startedAt });
             return;
           }
           if (event === 'stalled') {
@@ -141,13 +154,13 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             cancelStall = clock.setTimer(() => {
               if (current !== attempt || phase !== 'playing') return;
               buffering = true;
-              onChange({ channel, status: 'buffering', sourceIndex, firstFrameMs: null });
+              onChange({ channel, status: 'buffering', sourceIndex: own(sourceIndex), firstFrameMs: null });
             }, stallDelayMs);
           } else if (event === 'playing') {
             cancelStall();
             if (!buffering) return;
             buffering = false;
-            onChange({ channel, status: 'playing', sourceIndex, firstFrameMs: null });
+            onChange({ channel, status: 'playing', sourceIndex: own(sourceIndex), firstFrameMs: null });
           } else {
             finish();
             const at = clock.now();
@@ -163,4 +176,17 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
       tryFrom(0, false);
     },
   };
+}
+
+/**
+ * The Sources in the order they are tried: from the one the viewer chose, wrapping around, or, with no choice,
+ * the one that played last time first and the rest in the Lista's order.
+ */
+function sourcesToTry(channel: Channel, from: number | undefined, memory: SourceMemory | undefined, ref: string | null): string[] {
+  const { sources } = channel;
+  if (from !== undefined && sources.length > 0) {
+    const start = ((from % sources.length) + sources.length) % sources.length;
+    return [...sources.slice(start), ...sources.slice(0, start)];
+  }
+  return memory && ref !== null ? memory.order(ref, sources) : sources;
 }
