@@ -24,7 +24,7 @@ _Avoid_: favoritos como filtro
 La Lista que se está viendo (al inicio, *Verteles Chile*; el usuario puede agregar otras y cambiarla). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
 
 **Verteles Chile** (`VERTELES_CHILE`):
-La Lista de Chile que arma Verteles: un job diario une las Listas de origen (Alplox, iptv-org, Free-TV), numera seguido desde el 1 con los Canales principales primero y publica `chile.m3u` en GitHub Pages. Es la única Lista que viene cargada. Lleva el nombre de la app para no confundirse con sus Listas de origen. Antes de `v0.6.0` se llamaba *Chile* y era la de Alplox.
+La Lista de Chile que arma Verteles: un job diario une las Listas de origen (Alplox, iptv-org, Free-TV), numera seguido desde el 1 con los Canales principales primero y publica `chile.m3u` en GitHub Pages. Es la única Lista que viene cargada. Lleva el nombre de la app para no confundirse con sus Listas de origen. Antes de `v0.6.0` se llamaba *Chile* y era la de Alplox. Al actualizar, la Lista de Chile de quien ya tenía la app **conserva su `id`** (la URL de Alplox, de donde cuelgan Favoritos, Canales ocultos y la Lista activa) y solo cambia su `url` y su nombre; su copia guardada antigua se sigue usando hasta que baja `chile.m3u` (sin red, se queda con ella) y entonces se borra. No hay Lista de respaldo: sin copia y sin red, el error de siempre con Reintentar. En la web, las Fuentes que el archivo marca `verteles-cors="1"` (el navegador puede leerlas) van primero dentro de su Canal; el televisor ignora la marca.
 _Avoid_: Lista de Alplox, Chile (a secas)
 
 **Lista de origen** (`ChileOrigin`):

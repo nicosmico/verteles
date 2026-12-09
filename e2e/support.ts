@@ -2,14 +2,23 @@ import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { importPlaylist } from '../src/domain/playlist/importPlaylist';
 
-/** The Lista de Chile as downloaded on 26-11-2026: 106 Channels, 188 Sources. */
+/**
+ * A Lista de Chile with 106 Channels and 188 Sources (the Alplox download of 26-11-2026, which has the `[CL]` names
+ * Verteles Chile also has): what most specs serve at Verteles Chile's URL. `chileM3u` is a small file in the format of
+ * the real `chile.m3u` (`tvg-chno`, `verteles-cors`), for the specs about the Lista itself.
+ */
 export const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
-export const LISTA = /raw\.githubusercontent\.com/;
+export const chileM3u = readFileSync('e2e/fixtures/chile.m3u', 'utf8');
+/** Where Verteles Chile is downloaded from, and where the Lista de Chile of v0.4.x came from (Alplox). */
+export const CHILE = 'https://nicosmico.github.io/verteles/chile/chile.m3u';
+export const LEGACY_CHILE = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
+export const LISTA = /nicosmico\.github\.io\/verteles\/chile\/chile\.m3u/;
+export const LEGACY_LISTA = /raw\.githubusercontent\.com\/Alplox/;
 const STREAM = /\.m3u8|\/live\/|\/hls\//;
 const SEGMENT = /\/(init\.mp4|seg\d+\.m4s)$/;
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
-/** Serves the Lista de Chile's URL; `text` is another Lista to serve in its place (default: the Alplox fixture). */
+/** Serves Verteles Chile's URL; `text` is another Lista to serve in its place (default: the 106-Channel fixture). */
 export const serveLista = (page: Page, delayMs = 0, text = fixture) =>
   page.route(LISTA, async (route) => {
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
@@ -213,7 +222,6 @@ export async function expectListFills(page: Page, list: Locator, options: ListFi
 
 /** The Lista de Chile's Channels as the app imports them, in order. */
 export const chileChannels = () => importPlaylist(fixture, { country: 'CL' });
-export const CHILE = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
 
 /** Writes a value straight into IndexedDB, as the app would have saved it; reload to make the app read it. */
 export function seedValue(page: Page, key: string, value: unknown) {

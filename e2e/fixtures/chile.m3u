@@ -1,0 +1,13 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="canal 13 [cl]" tvg-chno="1" group-title="General",Canal 13 [CL]
+https://streams.test/chile/canal13.m3u8
+#EXTINF:-1 tvg-id="tvn [cl]" tvg-chno="4" group-title="General",TVN [CL]
+https://streams.test/chile/tvn.m3u8
+#EXTINF:-1 tvg-id="24 horas [cl]" tvg-chno="9" group-title="Noticias",24 Horas [CL]
+https://streams.test/chile/24h-a.m3u8
+#EXTINF:-1 tvg-id="24 horas [cl]" tvg-chno="9" verteles-cors="1" group-title="Noticias",24 Horas [CL]
+https://streams.test/chile/24h-b.m3u8
+#EXTINF:-1 tvg-id="radio adn [cl]" tvg-chno="12" group-title="Música",Radio ADN [CL]
+https://streams.test/chile/adn.m3u8
+#EXTINF:-1 tvg-id="canal nuevo [cl]" tvg-chno="30" group-title="Deportes",Canal Nuevo [CL]
+https://streams.test/chile/nuevo.m3u8

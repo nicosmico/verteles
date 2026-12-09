@@ -15,11 +15,13 @@ Demo: con el estado de `v0.4.x` (Favorito, Canal oculto, último Canal) abrir la
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): lectura del registro de `v0.4.x` (misma `id`, nueva `url`, nombre *Verteles Chile*; un nombre cambiado por el espectador se respeta); Chile eliminada sigue eliminada; instalación nueva; límite de 10 Listas intacto.
-- [ ] E2E (Listas de ejemplo locales): estado antiguo con Favorito, Canal oculto y último Canal → tras migrar los tres siguen; `chile.m3u` caído → sigue la copia guardada; Actualizar baja el archivo nuevo.
-- [ ] Sin cambio en el tamaño del JS inicial (< 60 KiB gzip).
+- [x] Unit (TDD): lectura del registro de `v0.4.x` (misma `id`, nueva `url`, nombre *Verteles Chile*; un nombre cambiado por el espectador se respeta); Chile eliminada sigue eliminada; instalación nueva; límite de 10 Listas intacto.
+- [x] E2E (Listas de ejemplo locales): estado antiguo con Favorito, Canal oculto y último Canal → tras migrar los tres siguen; `chile.m3u` caído → sigue la copia guardada; Actualizar baja el archivo nuevo.
+- [x] Sin cambio en el tamaño del JS inicial (< 60 KiB gzip): web 40,4 → 40,8 KiB, Tizen 51,0 → 51,4 KiB.
 - [ ] Apertura → video sin cambio frente a `v0.4.0` en el emulador/medición local.
 
 ## Notas
 
+- **Orden con CORS (solo web).** El importador acepta `corsFirst`: con él, las Fuentes marcadas `verteles-cors="1"` pasan delante de las otras de su Canal (cada grupo en el orden del archivo); la Fuente recordada sigue yendo primero porque la pone el sintonizador. La web lo activa y el televisor no. Una Lista sin la marca no cambia.
+- **Copia que se mudó.** Una Lista cuyo `id` es distinto de su `url` guarda su copia vieja en `playlist:<id>` (`previousUrl` en `library.ts`): se usa mientras no haya copia de la `url` nueva y se borra cuando la nueva queda guardada (o al eliminar la Lista).
 - Se prueba también en el emulador de Tizen: la descarga desde el `.wgt` no tiene CORS (ADR-0004) y el manifiesto ya permite cualquier origen (`<access origin="*">`).

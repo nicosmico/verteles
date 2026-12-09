@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { playStreams, serveLista, serveLogos, storedValue } from './support';
 
 // Opciones del canal y Canales ocultos (docs/tickets/fase-3/05-opciones-del-canal-y-ocultar.md).
-const CHILE = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
+const CHILE = 'https://nicosmico.github.io/verteles/chile/chile.m3u';
 const selector = (page: Page) => page.getByRole('navigation', { name: 'Selector de canales' });
 const channels = (page: Page) => selector(page).getByRole('listbox', { name: 'Canales' });
 const focusedRow = (page: Page) => channels(page).locator('[aria-selected="true"]');

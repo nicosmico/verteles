@@ -59,16 +59,16 @@ test('the Selector shows ★ Favoritos, the Lista activa apart with its Grupos, 
   await page.keyboard.press('Enter');
   const groups = selector(page).getByRole('listbox', { name: 'Grupos' });
   await expect(groups.getByRole('option').first()).toContainText('Favoritos');
-  await expect(groups.getByTestId('list-title')).toHaveText('Chile');
+  await expect(groups.getByTestId('list-title')).toHaveText('Verteles Chile');
   await expect(groups.getByRole('option').nth(-2)).toHaveText('Listas');
   await expect(groups.getByRole('option').last()).toHaveText('Ajustes');
-  await expect(selector(page)).toContainText('Lista de Chile');
+  await expect(selector(page)).toContainText('Lista de Verteles Chile');
 });
 
 test('Listas opens Mis Listas: the saved Listas with ACTIVA and their Channels, and the two entries to add more', async ({ page }) => {
   await openMyLists(page);
   await expect(mine(page)).toContainText('1 de 10');
-  const chile = mine(page).getByRole('option', { name: /Chile/ });
+  const chile = mine(page).getByRole('option', { name: /Verteles Chile/ });
   await expect(chile).toContainText('Activa');
   await expect(chile).toContainText('106 canales');
   const explore = mine(page).getByRole('option', { name: /Explorar listas/ });
@@ -134,7 +134,7 @@ test('a file that is not an M3U says "El archivo no es una lista M3U" and saves 
 
 test('a repeated URL is refused', async ({ page }) => {
   await openForm(page);
-  await page.keyboard.type('https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u');
+  await page.keyboard.type('https://nicosmico.github.io/verteles/chile/chile.m3u');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await expect(form(page).getByRole('alert')).toContainText('Esa lista ya está agregada');
@@ -204,8 +204,8 @@ test('choosing a Lista in Mis Listas makes it active and tunes its Channel 1; Za
 
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(number(page)).toHaveText('001');
-  await expect(selector(page).getByTestId('list-title')).toHaveText('Chile');
-  expect(await storedValue(page, 'activePlaylist')).toContain('raw.githubusercontent.com');
+  await expect(selector(page).getByTestId('list-title')).toHaveText('Verteles Chile');
+  expect(await storedValue(page, 'activePlaylist')).toBe('https://nicosmico.github.io/verteles/chile/chile.m3u');
   // Zapping walks the whole of Chile again.
   await page.keyboard.press('Escape');
   await page.keyboard.press('PageUp');
@@ -255,5 +255,5 @@ test('Back while a Lista is opening cancels it: the active Lista and the Channel
   await page.waitForTimeout(2500);
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(selector(page)).toHaveCount(0);
-  expect(await storedValue(page, 'activePlaylist')).toContain('raw.githubusercontent.com');
+  expect(await storedValue(page, 'activePlaylist')).toBe('https://nicosmico.github.io/verteles/chile/chile.m3u');
 });

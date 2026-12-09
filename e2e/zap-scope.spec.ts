@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { playStreams, serveLista, serveLogos, storedValue } from './support';
+import { listaLoaded, playStreams, serveLista, serveLogos, storedValue, watchListaLoads } from './support';
 
 // Alcance del Zapping (docs/tickets/fase-2/09-zapping-dentro-del-grupo.md).
 // Noticias in the fixture: 001 24 Horas, 023 CHV Noticias, 026 CNN Chile, 050 Meganoticias, 076 T13.
@@ -60,7 +60,10 @@ test('the scope is remembered when the app reopens', async ({ page }) => {
   await pickFromNoticias(page);
   await expect.poll(() => storedValue(page, 'activeList')).toEqual({ list: 'chile', group: 'news' });
 
+  // The tuned Channel shows before the Lista is in, and Zapping does nothing until it is: wait for it.
+  await watchListaLoads(page);
   await page.reload();
+  await listaLoaded(page);
   await expect(tuned(page)).toHaveText(/^chv noticias$/i);
   await page.keyboard.press('PageUp');
   await expect(tuned(page)).toHaveText(/^cnn chile$/i);

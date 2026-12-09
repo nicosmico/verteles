@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { failStreams, serveLista, serveLogos, storedValue } from './support';
 
 // Listas, Opciones del canal and Ajustes with a mouse (docs/tickets/fase-3/07-telefono-y-puntero.md).
-const CHILE = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
+const CHILE = 'https://nicosmico.github.io/verteles/chile/chile.m3u';
 const SPORTS_URL = 'https://lists.test/deportes.m3u';
 const SPORTS = `#EXTM3U
 #EXTINF:-1 tvg-id="dep1" group-title="sports",Deportes Uno
@@ -61,7 +61,7 @@ test('Listas and Ajustes in the Grupos column open their views; hover fills the 
   await expect(selector(page)).toHaveCount(0);
 
   await openMyLists(page);
-  const chile = mine(page).getByRole('option', { name: /Chile/ });
+  const chile = mine(page).getByRole('option', { name: /Verteles Chile/ });
   await chile.hover();
   await expect(chile).toHaveCSS('background-color', 'rgb(240, 138, 62)');
   await mine(page).getByRole('button', { name: 'Cerrar' }).click();
@@ -103,7 +103,7 @@ test('Agregar lista with the mouse, then choosing and deleting a Lista with its 
   await expect(selector(page)).toContainText('Lista de Deportes');
 
   await groups(page).getByRole('option', { name: 'Listas', exact: true }).click();
-  await mine(page).getByRole('option', { name: /Chile/ }).click();
+  await mine(page).getByRole('option', { name: /Verteles Chile/ }).click();
   await expect(tuned(page)).toHaveText('24 horas');
 
   await groups(page).getByRole('option', { name: 'Listas', exact: true }).click();
@@ -127,14 +127,14 @@ test('Agregar lista with the mouse, then choosing and deleting a Lista with its 
 
 test('a click outside the options of a Lista closes them; Actualizar answers on the row', async ({ page }) => {
   await openMyLists(page);
-  await mine(page).getByRole('option', { name: /Chile/ }).hover();
-  await mine(page).getByRole('button', { name: 'Opciones de Chile' }).click();
+  await mine(page).getByRole('option', { name: /Verteles Chile/ }).hover();
+  await mine(page).getByRole('button', { name: 'Opciones de Verteles Chile' }).click();
   await expect(menu(page)).toBeVisible();
   await page.mouse.click(600, 700);
   await expect(menu(page)).toHaveCount(0);
   await expect(mine(page)).toBeVisible();
 
-  await mine(page).getByRole('button', { name: 'Opciones de Chile' }).click();
+  await mine(page).getByRole('button', { name: 'Opciones de Verteles Chile' }).click();
   await menu(page).getByRole('menuitem', { name: 'Actualizar' }).click();
   await expect(mine(page)).toContainText('Ya está al día');
 });
