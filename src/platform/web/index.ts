@@ -5,6 +5,7 @@ import { isTypingTarget, keyWhileTyping, leavesToField } from '../shared/typing'
 import type { PlatformAdapter } from '../types';
 import { webRemoteKey } from './keys';
 import { createWebPlayer } from './player';
+import { registerServiceWorker } from './serviceWorker';
 
 export const platform: PlatformAdapter = {
   name: 'web',
@@ -30,6 +31,10 @@ export const platform: PlatformAdapter = {
   },
   // A page cannot close its own tab.
   exit: () => {},
+  // The worker is written by the build: `vite dev` has none.
+  launched: () => {
+    if (!import.meta.env.DEV) registerServiceWorker();
+  },
   fetchText,
   createPlayer: createWebPlayer,
   openStorage: openBrowserStorage,

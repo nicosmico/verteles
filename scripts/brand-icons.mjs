@@ -1,4 +1,4 @@
-// Rasterizes docs/design/icono-app.svg into the PNG icons (Tizen launcher, Now Playing artwork, apple-touch-icon).
+// Rasterizes docs/design/icono-app.svg into the PNG icons (Tizen launcher, Now Playing artwork, apple-touch-icon, web app manifest).
 // Usage: node scripts/brand-icons.mjs   (needs Playwright's Chromium, already used by the e2e tests)
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -10,6 +10,8 @@ const targets = [
   ['src/platform/tizen/public/icon.png', 1024, 1024],
   ['public/icon-512.png', 512, 512],
   ['public/icon-192.png', 192, 192],
+  // The same full-bleed drawing: its content sits inside the 80 % safe zone, so Android can crop it to a circle or a drop.
+  ['public/icon-maskable-512.png', 512, 512],
   ['public/apple-touch-icon.png', 180, 180],
 ];
 
