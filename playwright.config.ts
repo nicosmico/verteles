@@ -35,7 +35,9 @@ export default defineConfig({
       name: 'iphone',
       testMatch: /phone[\w-]*\.spec\.ts$/,
       grepInvert: /@chromium-only/,
-      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+      // No service worker here: once it controls the page, Playwright cannot route (fake) the Lista and stream
+      // requests in WebKit, which every phone flow needs. The worker itself is covered by pwa.spec.ts.
+      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure', serviceWorkers: 'block' },
     },
   ],
   webServer: {
