@@ -1,6 +1,6 @@
 # 03 — Listas de origen y última copia buena
 
-**Tipo:** AFK · **Depende de:** 01 · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** 01 · **Issue:** [#80](https://github.com/nicosmico/verteles/issues/80)
 
 ## Qué construir
 

@@ -1,6 +1,6 @@
 # 07 — Recordar la Fuente que funcionó
 
-**Tipo:** AFK · **Depende de:** — · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** — · **Issue:** [#84](https://github.com/nicosmico/verteles/issues/84)
 
 ## Qué construir
 

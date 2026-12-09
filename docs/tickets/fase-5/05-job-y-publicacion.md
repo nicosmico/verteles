@@ -1,6 +1,6 @@
 # 05 — Job programado y publicación en GitHub Pages
 
-**Tipo:** AFK · **Depende de:** 02, 04 · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** 02, 04 · **Issue:** [#82](https://github.com/nicosmico/verteles/issues/82)
 
 ## Qué construir
 
