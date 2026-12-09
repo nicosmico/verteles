@@ -10,6 +10,7 @@ test('the first launch shows the loading screen until the Lista de Chile arrives
   await page.goto('/');
 
   await expect(page.getByText('Cargando la Lista de Chile…')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Verteles' })).toBeVisible();
   await expect(channel(page)).toHaveText('24 horas');
   await expect(page.getByTestId('banner-number')).toHaveText('001');
 });
@@ -33,6 +34,7 @@ test('without network and without a saved Lista, Reintentar recovers once the ne
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'No pudimos cargar los canales' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Verteles' })).toBeVisible();
 
   await page.unroute(LIST);
   await serveList(page);

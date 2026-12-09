@@ -1,16 +1,13 @@
 import { onMount } from 'solid-js';
-import { VtlLogo } from '../brand/VtlLogo';
+import { VtlWordmark } from '../brand/VtlWordmark';
 import styles from './StartupScreens.module.css';
 
-/** The logo with the name (VERTELES, Big Shoulders) and the tagline in mono, as the guía visual draws the lockup. */
+/** The VERTELES wordmark with the tagline in mono under it (guia-visual.md, Marca). */
 function Wordmark(props: { compact?: boolean }) {
   return (
     <div class={styles.wordmark} classList={{ [styles.compact as string]: props.compact }}>
-      <VtlLogo size={props.compact ? 96 : 168} />
-      <div class={styles.wordmarkText}>
-        <span class={styles.name}>Verteles</span>
-        <span class={styles.tagline}>TV en vivo</span>
-      </div>
+      <VtlWordmark class={styles.mark} />
+      <span class={styles.tagline}>TV en vivo</span>
     </div>
   );
 }

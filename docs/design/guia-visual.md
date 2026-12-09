@@ -10,16 +10,17 @@ La fase 1 se lanzó con la dirección anterior, *Cristal* (tarjetas flotantes y 
 
 - **Logo VTL** (elegido el 29-11-2026, página **4 · Logo VTL** del lienzo): un pequeño panel de la propia interfaz.
   - Cuadrado `--color-bg` con esquinas de 22 % y un borde fino crema al 18 %.
-  - La sigla **VTL** en IBM Plex Mono 700 crema y la barra ámbar debajo forman un bloque **centrado** (horizontal y verticalmente) en el panel.
-  - El punto ámbar de "en vivo", como la luz de "al aire" de un estudio, es **chico** (radio 4 u de 100) y va junto a la parte alta de la L, arriba a la derecha: su borde derecho coincide con el de la L y la barra.
+  - La sigla **VTL** en IBM Plex Mono 700 crema y una **línea fina** ámbar debajo forman un bloque **centrado** (horizontal y verticalmente) en el panel.
+  - La parte baja de la sigla se **corta con tres franjas horizontales** que se ensanchan hacia abajo, como los logos de TV y VHS de los 70 y 80 (a 54,5–59,8 %, 68,9–76,1 % y 84,1–92,9 % de la altura de la letra).
+  - El punto ámbar de "en vivo", como la luz de "al aire" de un estudio, es **chico** (radio 4 u de 100) y va junto a la parte alta de la L, arriba a la derecha: su borde derecho coincide con el de la L y la línea.
 - (Cambio del 01-12-2026, probado en el televisor: bloque centrado y punto más chico, en el logo y en todos los íconos.)
+- (Cambio del 09-12-2026, ticket 09 de la fase 5: letras cortadas y línea fina en lugar de la barra, para un aire más retro sin cambiar fuente ni colores.)
 - **En tamaños chicos** se simplifica:
   - a 48 px desaparece el borde;
-  - a 32 px, también el punto;
-  - a 16 px quedan la **V** y la barra.
-- **Nombre**: `VERTELES` en Big Shoulders Display 900 crema; al lado o debajo, `TV EN VIVO` en monoespaciada.
-- **Íconos de lanzador y de reproducción** (televisor, Now Playing del iPhone, `apple-touch-icon`): **sin borde**, fondo `--color-bg` a sangre completa y el contenido (punto, sigla y barra) dentro del 72 % central (el bloque a escala 0,72), porque el sistema los recorta con su propia máscara. Fuente: `docs/design/icono-app.svg`; se rasterizan con `node scripts/brand-icons.mjs`.
-- El logo genera el ícono de la app en el televisor, el favicon y el logo de la pantalla de carga. En los archivos de la app, la sigla va **convertida a trazos**, para no depender de la fuente.
+  - a 32 px, también el punto, y la sigla y la línea crecen (`public/favicon.svg`).
+- **Logotipo VERTELES** (pantallas de carga y de error): el nombre en IBM Plex Mono 700 crema con los mismos cortes, el punto y la línea fina, **abombado como el vidrio de una tele de tubo** (el centro se acerca al espectador y los bordes se curvan hacia atrás). Sin panel. Debajo, `TV EN VIVO` en monoespaciada. Es `src/ui/brand/VtlWordmark.tsx`.
+- **Íconos de lanzador y de reproducción** (televisor, Now Playing del iPhone, `apple-touch-icon`): **sin borde**, fondo `--color-bg` a sangre completa y el contenido (punto, sigla y línea) dentro del 72 % central (el bloque a escala 0,72), porque el sistema los recorta con su propia máscara. Fuente: `docs/design/icono-app.svg`; se rasterizan con `node scripts/brand-icons.mjs`.
+- El logo genera el ícono de la app en el televisor y el favicon. En los archivos de la app, la sigla y el logotipo van **convertidos a trazos** con los cortes y la curvatura ya resueltos: sin fuentes, máscaras ni filtros.
 - `docs/design/logo.svg` es el logo VTL con la sigla en trazos (ticket 01 de la fase 2). El logo anterior (dos tarjetas pizarra con la V en el hueco) se descartó.
 
 ## Paleta
