@@ -590,8 +590,8 @@ describe('channelOptions', () => {
 });
 
 describe('Probar otra fuente', () => {
-  const watching = (index: number, count: number) => ({ index, count });
-  const openWatching = (watchedSource: { index: number; count: number } | null, currentKey = 'tvn [cl]', scope: ZapScope = ALL_CHANNELS, favoriteKeys: string[] = []) =>
+  const watching = (index: number, count: number, key = 'tvn [cl]', list = 'chile') => ({ key, list, index, count });
+  const openWatching = (watchedSource: ReturnType<typeof watching> | null, currentKey = 'tvn [cl]', scope: ZapScope = ALL_CHANNELS, favoriteKeys: string[] = []) =>
     createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys), scope, currentKey, listId: 'chile', watchedSource, visibleRows: 3 });
 
   it('is offered last, for the Channel on screen with 2 or more Sources, with the number of the one it would try', () => {
@@ -638,9 +638,8 @@ describe('Probar otra fuente', () => {
       favorites: [],
       scope: ALL_CHANNELS,
       currentKey: 'tvn [cl]',
-      currentList: 'other',
       listId: 'chile',
-      watchedSource: watching(0, 3),
+      watchedSource: watching(0, 3, 'tvn [cl]', 'other'),
       visibleRows: 3,
     });
 
@@ -674,6 +673,15 @@ describe('Probar otra fuente', () => {
     model.press('Right');
 
     expect(model.view().menu?.nextSource).toEqual({ number: 3, of: 3 });
+  });
+
+  it('follows the Channel on screen too: a list that stays open while the viewer zaps (the phone)', () => {
+    const model = openWatching(watching(0, 3)); // Opened on TVN.
+
+    model.setWatchedSource(watching(0, 2, 'radio adn [cl]'));
+
+    expect(model.choicesFor(model.view().channels[1]!)).toEqual({ items: ['favorite', 'hide', 'source'], nextSource: { number: 2, of: 2 } });
+    expect(model.choicesFor(model.view().channels[2]!)).toEqual({ items: ['favorite', 'hide'], nextSource: null });
   });
 
   it('a long press on a phone row: `choicesFor` says what the sheet offers', () => {

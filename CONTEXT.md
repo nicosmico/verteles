@@ -86,7 +86,7 @@ Un Canal que el usuario sacó de la vista de una Lista: no aparece en el Selecto
 _Avoid_: borrado, bloqueado
 
 **Opciones del canal** (`ChannelOptions`):
-El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos y Ocultar canal. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra, OK elige, Back cierra todo; la pulsación larga de OK es un atajo oculto para Favorito, que no aparece en la ayuda de teclas). Dentro de Favoritos solo ofrece *Quitar de Favoritos*; en el teléfono vertical se abre con pulsación larga sobre la fila, en una Hoja inferior (la ★ sigue en la fila). Con el puntero se abre con el ⋯ de la fila (al pasar el mouse) o con clic derecho, en un menú en el centro de la columna que se cierra al hacer clic fuera; en el teléfono horizontal, con pulsación larga. No hay tecla de color.
+El menú pequeño de un Canal: ★ Agregar a / Quitar de Favoritos, Ocultar canal y, solo para el Canal que está en pantalla y tiene 2 o más Fuentes, *Probar otra fuente (2 de 3)*. En el televisor se abre con ▶ sobre el Canal (◀ lo cierra, OK elige, Back cierra todo; la pulsación larga de OK es un atajo oculto para Favorito, que no aparece en la ayuda de teclas). Dentro de Favoritos solo ofrece *Quitar de Favoritos*; en el teléfono vertical se abre con pulsación larga sobre la fila, en una Hoja inferior (la ★ sigue en la fila). Con el puntero se abre con el ⋯ de la fila (al pasar el mouse) o con clic derecho, en un menú en el centro de la columna que se cierra al hacer clic fuera; en el teléfono horizontal, con pulsación larga. No hay tecla de color.
 _Avoid_: menú contextual, tecla amarilla
 
 **País** (`country`):
@@ -117,6 +117,10 @@ _Avoid_: buffering (en la UI), diferido, fuera de vivo
 **Fuente recordada** (`SourceMemory`):
 La Fuente que llegó al primer cuadro de un Canal en este dispositivo. El sintonizador la prueba primero la vez siguiente y, si falla, la olvida y sigue con las demás en el orden de siempre. Se guarda por Lista e Identidad de canal (el mismo Canal en dos Listas son dos entradas), con tope de ≈ 200 (se descartan las más antiguas), y solo cuando cambia. Sirve para cualquier Lista y no tiene pantalla ni ajuste.
 _Avoid_: caché de Fuentes, Fuente favorita
+
+**Probar otra fuente** (`nextSourceIndex`, `tune(channel, { from })`):
+La opción de Opciones del canal con la que el espectador salta a la Fuente siguiente cuando la que ve «funciona» pero no es el Canal (rayas, barras, una imagen fija), algo que el sintonizador no puede notar. La etiqueta lleva la posición de la Fuente que se va a probar (*2 de 3*; de la última vuelve a la 1) y la numeración es la del Canal en su Lista, no el orden en que el sintonizador las prueba. Cierra el Selector (o la Hoja), sintoniza desde esa Fuente (si falla sigue y da la vuelta, así la que se veía queda al final) y avisa «Fuente 2 de 3». La que llega a su primer cuadro queda como Fuente recordada. Solo se ofrece mientras el Canal no está en *Canal no disponible*.
+_Avoid_: cambiar de servidor, siguiente stream
 
 **Sin señal** (`lost`):
 El estado de un Canal que se veía y se cortó a mitad de transmisión. La app reintenta sus Fuentes desde la primera; si ninguna responde, pasa a Canal no disponible.

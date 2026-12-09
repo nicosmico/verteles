@@ -20,8 +20,14 @@ export type SelectorGroup =
 /** What Opciones del canal offers: mark or unmark the Favorito, hide the Channel, or (the Channel on screen) try its next Source. */
 export type ChannelOption = 'favorite' | 'hide' | 'source';
 
-/** The Source the Channel on screen plays now (`index` in `channel.sources`), among the `count` it has. */
+/**
+ * The Channel on screen (its key and the Lista it comes from) and the Source it plays now (`index` in
+ * `channel.sources`), among the `count` it has. It changes while the model lives (zapping, a Source that fails),
+ * so the model gets it with `setWatchedSource` and never from the Channel it was opened on.
+ */
 export interface WatchedSource {
+  key: string;
+  list: string;
   index: number;
   count: number;
 }
@@ -146,8 +152,11 @@ export function createSelectorModel(options: Options) {
   };
   /** Opciones del canal of a Channel listed in the current Grupo: Probar otra fuente only for the one on screen. */
   const choicesOf = (channel: Channel): ChannelChoices => {
-    const onScreen = watchedSource !== null && watchedSource.count >= 2 && isCurrent(channel, currentKey, currentList);
-    const nextSource = onScreen && watchedSource ? { number: nextSourceIndex(watchedSource.index, watchedSource.count) + 1, of: watchedSource.count } : null;
+    const watched = watchedSource;
+    const nextSource =
+      watched && watched.count >= 2 && isCurrent(channel, watched.key, watched.list)
+        ? { number: nextSourceIndex(watched.index, watched.count) + 1, of: watched.count }
+        : null;
     return { items: channelOptions(groups[group]?.kind, nextSource !== null), nextSource };
   };
   const menuOf = (channel: Channel): ChannelMenu => ({ channel, ...choicesOf(channel), focused: 0 });
