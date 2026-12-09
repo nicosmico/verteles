@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../playlist/channel';
+import { createSourceMemory } from './sourceMemory';
 import { createTuner, type PlayerEvent, type SourceFailure, type TunerState } from './tuner';
 
 function channel(name: string, ...sources: string[]): Channel {
@@ -283,5 +284,103 @@ describe('tuner', () => {
 
       expect(current()).toMatchObject({ status: 'unavailable', blockedByBrowser: false });
     });
+  });
+});
+
+describe('tuner with a memory of Sources', () => {
+  const MEGA = channel('Mega', 'https://a/mega.m3u8', 'https://b/mega.m3u8', 'https://c/mega.m3u8');
+
+  function setupWithMemory() {
+    const player = fakePlayer();
+    const clock = fakeClock();
+    const states: TunerState[] = [];
+    const saves: unknown[] = [];
+    const memory = createSourceMemory({ save: (record) => saves.push(record) });
+    const tuner = createTuner({
+      player,
+      clock,
+      sourceTimeoutMs: 8000,
+      memory,
+      memoryRef: (tuned) => `lista\n${tuned.key}`,
+      onChange: (state) => states.push(state),
+    });
+    return { player, clock, tuner, saves, current: () => states.at(-1) };
+  }
+
+  it('connects straight to the Source that played the time before', () => {
+    const { player, tuner, current } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('error');
+    player.last.emit('playing');
+    expect(player.last.url).toBe('https://c/mega.m3u8');
+
+    player.loads.length = 0;
+    tuner.tune(MEGA);
+
+    expect(player.loads.map((load) => load.url)).toEqual(['https://c/mega.m3u8']);
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 0 });
+  });
+
+  it('forgets the remembered Source when it fails and goes on with the rest in the usual order', () => {
+    const { player, tuner, current } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('error');
+    player.last.emit('playing');
+
+    player.loads.length = 0;
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('error');
+    player.last.emit('playing');
+    expect(player.loads.map((load) => load.url)).toEqual(['https://c/mega.m3u8', 'https://a/mega.m3u8', 'https://b/mega.m3u8']);
+    expect(current()).toMatchObject({ status: 'playing' });
+
+    // C was forgotten and B is the one that works now.
+    player.loads.length = 0;
+    tuner.tune(MEGA);
+    expect(player.loads.map((load) => load.url)).toEqual(['https://b/mega.m3u8']);
+  });
+
+  it('forgets the remembered Source when it times out', () => {
+    const { player, clock, tuner } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('error');
+    player.last.emit('playing');
+
+    tuner.tune(MEGA);
+    clock.advance(8000);
+    player.last.emit('playing');
+
+    player.loads.length = 0;
+    tuner.tune(MEGA);
+    expect(player.loads.map((load) => load.url)).toEqual(['https://a/mega.m3u8']);
+  });
+
+  it('writes nothing while the same Source keeps playing', () => {
+    const { player, tuner, saves } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('playing');
+    expect(saves).toHaveLength(1);
+
+    tuner.tune(MEGA);
+    player.last.emit('playing');
+    tuner.tune(MEGA);
+    player.last.emit('playing');
+    expect(saves).toHaveLength(1);
+  });
+
+  it('does not count a stall or a recovery of the remembered Source as a failure', () => {
+    const { player, tuner, saves } = setupWithMemory();
+    tuner.tune(MEGA);
+    player.last.emit('error');
+    player.last.emit('playing');
+
+    player.last.emit('stalled');
+    player.last.emit('playing');
+    expect(saves).toHaveLength(1);
   });
 });
