@@ -3,7 +3,6 @@ import { batch, createEffect, createSignal, Match, onCleanup, onMount, Show, Swi
 import type { Channel } from '../../domain/playlist/channel';
 import { activatePlaylist, activePlaylist, addPlaylist, initialLibrary, readLibrary, removePlaylist, setChannelCount, type Library, type SavedPlaylist } from '../../domain/playlist/library';
 import { hiddenKey, hideChannel as hideKey, readHidden, unhideChannel as unhideKey } from '../../domain/playlist/hidden';
-import { formatKey } from '../../domain/picture/imageFormat';
 import { proposeName } from '../../domain/playlist/name';
 import { parsePlaylistUrl } from '../../domain/playlist/playlistUrl';
 import { downloadNewPlaylist } from '../playlist/downloadNewPlaylist';
@@ -322,7 +321,6 @@ export function Shell() {
     });
     void storage()?.remove(`playlist:${doomed.url}`).catch(noop);
     void storage()?.remove(`hidden:${id}`).catch(noop);
-    void storage()?.remove(formatKey(id)).catch(noop);
     return { ok: true, wasActive: planned.wasActive, favorites: dropped.removed, nowActive: activePlaylist(removed.library).name };
   };
   // A Channel of the Lista that is already a Favorito refreshes its copy (and completes one migrated from phase 2).

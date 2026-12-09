@@ -1,6 +1,5 @@
 import { createEffect, createSignal, For, lazy, onCleanup, onMount, Show, type JSX, type ParentProps } from 'solid-js';
 import type { Channel } from '../../domain/playlist/channel';
-import { formatLabel, type ImageFormat } from '../../domain/picture/imageFormat';
 import { MAX_PLAYLISTS, type Library, type SavedPlaylist } from '../../domain/playlist/library';
 import { ABOUT_LINE, shownVersion } from '../lists/aboutText';
 import { createAddFormModel, type FormView } from '../lists/addFormModel';
@@ -11,7 +10,7 @@ import type { RefreshAll } from '../lists/SettingsViews';
 import { consumeHeld } from '../input/rowHold';
 import { VirtualList } from '../list/VirtualList';
 import type { ChannelOption } from '../selector/selectorModel';
-import { FormatIcon, HideIcon, LeftArrow, MoreIcon, Star } from '../tv/icons';
+import { HideIcon, LeftArrow, MoreIcon, Star } from '../tv/icons';
 import styles from './PhoneSheets.module.css';
 
 // Listas sugeridas por país (its country codes) load when the viewer opens it.
@@ -26,8 +25,6 @@ interface Props {
   /** How many Favoritos a Lista takes with it when it is deleted. */
   favoritesOf(listId: string): number;
   isFavorite(channel: Channel): boolean;
-  /** The Formato de imagen of a Channel, shown in its options. */
-  formatOf(channel: Channel): ImageFormat;
   /** The Canales ocultos of the Lista activa. */
   hidden: Channel[];
   refresh: RefreshAll;
@@ -80,7 +77,7 @@ export default function PhoneSheets(props: Props) {
   return (
     <Sheet label={props.request.kind === 'lists' ? 'Mis Listas' : 'Opciones del canal'} onClose={props.onClose}>
       <Show when={props.request.kind === 'channel' && props.request} keyed>
-        {(request) => request.kind === 'channel' && <ChannelOptions channel={request.channel} options={request.options} isFavorite={props.isFavorite(request.channel)} format={props.formatOf(request.channel)} onChoose={(option) => props.onChooseOption(option, request.channel)} />}
+        {(request) => request.kind === 'channel' && <ChannelOptions channel={request.channel} options={request.options} isFavorite={props.isFavorite(request.channel)} onChoose={(option) => props.onChooseOption(option, request.channel)} />}
       </Show>
       <Show when={props.request.kind === 'lists'}>
         <Lists {...props} />
@@ -192,9 +189,8 @@ function Sheet(props: ParentProps<{ label: string; onClose(): void }>) {
   );
 }
 
-function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; isFavorite: boolean; format: ImageFormat; onChoose(option: ChannelOption): void }) {
-  const label = (option: ChannelOption) =>
-    option === 'hide' ? 'Ocultar canal' : option === 'format' ? `Formato de imagen: ${formatLabel(props.format)}` : props.isFavorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos';
+function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; isFavorite: boolean; onChoose(option: ChannelOption): void }) {
+  const label = (option: ChannelOption) => (option === 'hide' ? 'Ocultar canal' : props.isFavorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos');
   return (
     <>
       <header class={styles.header}>
@@ -205,7 +201,7 @@ function ChannelOptions(props: { channel: Channel; options: ChannelOption[]; isF
         <For each={props.options}>
           {(option) => (
             <button type="button" class={styles.item} onClick={() => props.onChoose(option)}>
-              {option === 'hide' ? <HideIcon /> : option === 'format' ? <FormatIcon /> : <Star filled={props.isFavorite} />}
+              {option === 'hide' ? <HideIcon /> : <Star filled={props.isFavorite} />}
               {label(option)}
             </button>
           )}

@@ -1,6 +1,5 @@
 import type Hls from 'hls.js';
 import type { PlayerEvent, SourceFailure } from '../../domain/playback/tuner';
-import type { ImageFormat } from '../../domain/picture/imageFormat';
 import type { Player } from '../types';
 import { chooseEngine, hostOf, isAppleBrowser, looksBlockedByBrowser, nativeErrorBlocked, nativeFallbackAfter } from './engine';
 import { behindLive, MAX_BEHIND_LIVE_SEC, NATIVE_MAX_BEHIND_LIVE_SEC, watchLiveEdge } from './liveEdge';
@@ -15,9 +14,6 @@ import { createVideoPresentation } from './videoPresentation';
  * the browser decodes fine: when a Source fails before its first frame and the browser plays HLS itself, the same
  * Source is retried natively (which loads media without CORS). Hosts found blocked go straight to native afterwards.
  */
-// Formato de imagen as CSS: Original keeps the proportions, Estirar fills edge to edge, Zoom fills and crops.
-const FIT: Readonly<Record<ImageFormat, string>> = { original: 'contain', stretch: 'fill', zoom: 'cover' };
-
 export function createWebPlayer(container: HTMLElement): Player {
   const video = document.createElement('video');
   video.playsInline = true;
@@ -187,9 +183,6 @@ export function createWebPlayer(container: HTMLElement): Player {
     onSoundBlockedChange(listener) {
       blockedListeners.add(listener);
       return () => blockedListeners.delete(listener);
-    },
-    setFormat(format) {
-      video.style.objectFit = FIT[format];
     },
     setMuted(muted) {
       video.muted = muted;
