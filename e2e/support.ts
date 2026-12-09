@@ -252,3 +252,32 @@ export async function hideMostChileChannels(page: Page, keep = 3) {
 
 /** A pattern for a name, ignoring case (rows may show it in capitals). */
 export const named = (name: string) => new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+/**
+ * What the viewer sees, read from a screenshot of the picture (a 4:3 stream with a red band on top, green in the
+ * middle): bars at the side mean Original; no bars and the red band in view mean Estirar; no bars and the red band
+ * cropped mean Zoom. Pixels, not styles: a browser may accept a style and still draw the video unchanged.
+ */
+export async function pictureFormat(page: Page) {
+  const shot = (await page.getByTestId('video').screenshot()).toString('base64');
+  return page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const at = (x: number, y: number) => {
+      const [r = 0, g = 0, b = 0] = context.getImageData(Math.round(x * (image.width - 1)), Math.round(y * (image.height - 1)), 1, 1).data;
+      if (r < 40 && g < 40 && b < 40) return 'black';
+      return r > g && r > b ? 'red' : g > r && g > b ? 'green' : 'other';
+    };
+    const side = at(0.99, 0.5);
+    const top = at(0.85, 0.01);
+    if (side === 'black') return 'original';
+    if (side === 'green') return top === 'red' ? 'stretch' : top === 'green' ? 'zoom' : `top ${top}`;
+    return `side ${side}`;
+  }, shot);
+}
