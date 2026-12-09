@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import solid from 'vite-plugin-solid';
+import { pwa } from './scripts/pwa-plugin';
 
 // Platforms are chosen at build time (ADR-0005): `--mode tizen` bundles only
 // the Tizen adapter. Any other mode (development, test, web) uses the web one.
@@ -42,12 +43,15 @@ export default defineConfig(({ mode }) => {
     base: './',
     // Tizen ships its own static files: config.xml and the app icon.
     publicDir: isTizen ? 'src/platform/tizen/public' : 'public',
-    plugins: [solid(), ...(isTizen ? [tizenHtml()] : [])],
+    // The installable app (manifest, iOS tags, service worker) is the web build's alone: Tizen gets none of it.
+    plugins: [solid(), ...(isTizen ? [tizenHtml()] : [pwa('src/platform/web/sw.js')])],
     // The release workflow sets VERTELES_VERSION; any other build is "dev".
     define: {
       __APP_VERSION__: JSON.stringify(process.env.VERTELES_VERSION ?? 'dev'),
       // The phone's sheets are for fingers and mice: the Tizen build leaves them out altogether.
       __POINTER_UI__: JSON.stringify(!isTizen),
+      // Only the web build is an installable app: Tizen compiles every trace of the service worker out.
+      __PWA__: JSON.stringify(!isTizen),
     },
     resolve: {
       alias: {

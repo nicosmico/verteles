@@ -1,4 +1,5 @@
 import { render } from 'solid-js/web';
+import { platform } from '@platform';
 import { App } from './ui/App';
 import './ui/styles/global.css';
 
@@ -11,3 +12,5 @@ if (!root) throw new Error('Missing #root element');
 root.addEventListener('click', () => {});
 
 render(() => <App />, root);
+// The web registers its service worker; for Tizen `__PWA__` is false and this line is not even compiled.
+if (__PWA__) platform.launched?.();

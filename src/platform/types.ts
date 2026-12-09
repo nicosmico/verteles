@@ -88,6 +88,8 @@ export interface PlatformAdapter {
   listenKeys(onKey: (press: KeyPress) => void): () => void;
   /** Closes the app. A no-op where the platform cannot (a browser tab). */
   exit(): void;
+  /** Called once, right after the first screen is drawn: the web registers its service worker. Absent where there is nothing to start. */
+  launched?(): void;
   /** Creates the platform's video player inside `container`. */
   createPlayer(container: HTMLElement): Player;
   /** Opens the app's Storage. Rejects when the platform cannot persist (e.g. IndexedDB disabled). */
