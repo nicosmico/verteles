@@ -1,0 +1,13 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="siete [cl]" tvg-chno="7" group-title="General",Canal Siete [CL]
+https://example.com/live/siete.m3u8
+#EXTINF:-1 tvg-id="uno [cl]" tvg-chno="1" group-title="General",Canal Uno [CL]
+https://example.com/live/uno.m3u8
+#EXTINF:-1 tvg-id="veinte [cl]" tvg-chno="20" group-title="Noticias",Canal Veinte [CL]
+https://example.com/live/veinte.m3u8
+#EXTINF:-1 tvg-id="dos [cl]" tvg-chno="2" group-title="Noticias",Canal Dos [CL]
+https://example.com/live/dos.m3u8
+#EXTINF:-1 tvg-id="repetido [cl]" tvg-chno="7" group-title="General",Canal Repetido [CL]
+https://example.com/live/repetido.m3u8
+#EXTINF:-1 tvg-id="sin-numero [cl]" group-title="General",Canal Sin Numero [CL]
+https://example.com/live/sin-numero.m3u8

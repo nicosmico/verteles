@@ -77,6 +77,8 @@ function createImporter(options: ImportOptions) {
   const channels = new Map<string, Channel>();
   // iptv-org only: how good each Source of a Channel is, to order them once the Lista is read.
   const ranks = new Map<Channel, { height: number; geoBlocked: boolean }[]>();
+  // The `tvg-chno` the first entry of a Channel asks for, when it is a valid one.
+  const asked = new Map<Channel, number>();
   return {
     add(entry: Entry) {
       const { name, country } = options.iptvOrg ? { name: cleanChannelName(entry.title), country: null } : splitTitle(entry.title);
@@ -100,15 +102,47 @@ function createImporter(options: ImportOptions) {
         sources: [entry.url],
       };
       channels.set(key, channel);
+      const chno = parseChannelNumber(entry.attributes['tvg-chno']);
+      if (chno !== null) asked.set(channel, chno);
       if (options.iptvOrg) ranks.set(channel, [qualityOf(entry.title)]);
     },
     channels: () => {
       for (const [channel, ranked] of ranks) {
         if (channel.sources.length > 1) channel.sources = orderSources(channel.sources, ranked);
       }
-      return [...channels.values()];
+      const all = [...channels.values()];
+      return asked.size > 0 ? numberAsked(all, asked) : all;
     },
   };
+}
+
+/** A `tvg-chno` is a positive whole number; anything else is as if the entry had none. */
+function parseChannelNumber(value: string | undefined): number | null {
+  if (!value || !/^\s*\d{1,6}\s*$/.test(value)) return null;
+  const number = Number(value);
+  return number > 0 ? number : null;
+}
+
+/**
+ * Respects the `tvg-chno` of a Lista that carries them (Verteles Chile does): a Channel keeps its number, gaps
+ * included, and the Channels go in number order. The first Channel to ask for a number gets it; one that repeats it,
+ * or that asks for none, goes after the highest number, in the order of the Lista. Without a single `tvg-chno`
+ * the Channels keep their position, as every other Lista does.
+ */
+function numberAsked(all: Channel[], asked: Map<Channel, number>): Channel[] {
+  const taken = new Set<number>();
+  const claimed = new Set<Channel>();
+  let highest = 0;
+  for (const channel of all) {
+    const number = asked.get(channel);
+    if (number === undefined || taken.has(number)) continue;
+    taken.add(number);
+    claimed.add(channel);
+    channel.number = number;
+    highest = Math.max(highest, number);
+  }
+  for (const channel of all) if (!claimed.has(channel)) channel.number = ++highest;
+  return all.sort((a, b) => a.number - b.number);
 }
 
 /** The "@SD" or "@HD" that iptv-org puts after a channel's id says the quality, not the channel. */

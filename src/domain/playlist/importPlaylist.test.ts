@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { importPlaylist } from './importPlaylist';
+import { importPlaylist, importPlaylistInChunks } from './importPlaylist';
 
 const m3u = (...lines: string[]) => ['#EXTM3U', ...lines].join('\n');
 
@@ -143,6 +143,71 @@ describe('importPlaylist', () => {
     expect(chile.reduce((total, channel) => total + channel.sources.length, 0)).toBe(188);
     expect(chile[0]).toMatchObject({ number: 1, name: '24 horas', country: 'CL' });
     expect(chile.at(-1)?.number).toBe(106);
+  });
+});
+
+describe('importPlaylist with tvg-chno', () => {
+  const chno = (n: string | number, title: string, url = `https://s/${title}.m3u8`) => `#EXTINF:-1 tvg-chno="${n}",${title}\n${url}`;
+  const numbered = (text: string) => importPlaylist(text).map((c) => [c.number, c.name]);
+
+  it('gives each Channel its tvg-chno, gaps included, and orders them by it', () => {
+    expect(numbered(m3u(chno(7, 'Siete'), chno(1, 'Uno'), chno(4, 'Cuatro')))).toEqual([
+      [1, 'Uno'],
+      [4, 'Cuatro'],
+      [7, 'Siete'],
+    ]);
+  });
+
+  it('numbers by position, as always, when no entry carries a tvg-chno', () => {
+    expect(numbered(m3u('#EXTINF:-1,Uno\nhttps://s/1.m3u8', '#EXTINF:-1,Dos\nhttps://s/2.m3u8'))).toEqual([
+      [1, 'Uno'],
+      [2, 'Dos'],
+    ]);
+  });
+
+  it('lets the first Channel win a repeated tvg-chno; the later one goes after the highest number', () => {
+    expect(numbered(m3u(chno(2, 'Primero'), chno(2, 'Repetido'), chno(5, 'Cinco'), chno(5, 'Otro repetido')))).toEqual([
+      [2, 'Primero'],
+      [5, 'Cinco'],
+      [6, 'Repetido'],
+      [7, 'Otro repetido'],
+    ]);
+  });
+
+  it('puts the Channels without a tvg-chno after the highest number, in the order of the Lista', () => {
+    expect(numbered(m3u('#EXTINF:-1,Sin número\nhttps://s/a.m3u8', chno(3, 'Tres'), '#EXTINF:-1,Otro sin número\nhttps://s/b.m3u8'))).toEqual([
+      [3, 'Tres'],
+      [4, 'Sin número'],
+      [5, 'Otro sin número'],
+    ]);
+  });
+
+  it('ignores a tvg-chno that is not a positive whole number', () => {
+    expect(numbered(m3u(chno(2, 'Dos'), chno(0, 'Cero'), chno('-4', 'Negativo'), chno('abc', 'Letras'), chno('3.5', 'Decimal'), chno('', 'Vacío')))).toEqual([
+      [2, 'Dos'],
+      [3, 'Cero'],
+      [4, 'Negativo'],
+      [5, 'Letras'],
+      [6, 'Decimal'],
+      [7, 'Vacío'],
+    ]);
+  });
+
+  it('reads the tvg-chno of the first entry of a Channel and keeps all its Sources', () => {
+    const channels = importPlaylist(
+      m3u('#EXTINF:-1 tvg-id="a" tvg-chno="9",A\nhttps://s/a1.m3u8', '#EXTINF:-1 tvg-id="a" tvg-chno="3",A\nhttps://s/a2.m3u8', chno(4, 'B')),
+    );
+
+    expect(channels.map((c) => [c.number, c.name, c.sources.length])).toEqual([
+      [4, 'B', 1],
+      [9, 'A', 2],
+    ]);
+  });
+
+  it('gives the same result in chunks', async () => {
+    const text = m3u(chno(7, 'Siete'), chno(1, 'Uno'));
+
+    expect(await importPlaylistInChunks(text, { chunkSize: 1, yieldThread: async () => {} })).toEqual(importPlaylist(text));
   });
 });
 
