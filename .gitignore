@@ -42,3 +42,4 @@ dist-tizen
 
 # Subagent worktrees
 .claude/worktrees/
+chile-out/
