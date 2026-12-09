@@ -1,0 +1,130 @@
+name: Chile
+
+# Builds Verteles Chile once a day (ADR-0013) and publishes it to gh-pages/chile/, which GitHub Pages serves at
+# https://nicosmico.github.io/verteles/chile/chile.m3u (a permanent URL: every TV with the app installed has it).
+#
+# build:   downloads the Listas de origen, merges, probes the Sources, runs the sanity check (scripts/chile.mjs). A failed
+#          check fails the job here, so nothing is published and Pages keeps serving the previous file.
+# publish: copies chile.m3u, chile.json and origenes/*.m3u into gh-pages/chile/ without touching the rest of the site.
+#          It shares the gh-pages concurrency group with "Deploy web" and "PR preview", and holds it for seconds only.
+#
+# By hand: Actions > Chile > Run workflow. "skip_probe" is a quick test run that publishes nothing (a Lista without the probe
+# would reset the failure streaks of the Sources). Only runs on main publish.
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+    inputs:
+      skip_probe:
+        description: 'Quick test run: skip the probe of the Sources and publish nothing'
+        type: boolean
+        default: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # contents: write is for the commit of data/chile/numeracion.json to main.
+    permissions:
+      contents: write
+    concurrency:
+      group: chile
+      cancel-in-progress: false
+    outputs:
+      publish: ${{ steps.gate.outputs.publish }}
+    steps:
+      - name: Decide whether this run publishes
+        id: gate
+        env:
+          SKIP_PROBE: ${{ inputs.skip_probe }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$SKIP_PROBE" != true ]; then
+            echo publish=true >> "$GITHUB_OUTPUT"
+          else
+            echo publish=false >> "$GITHUB_OUTPUT"
+            echo '> Test run: nothing is published and no commit is made.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build Verteles Chile
+        env:
+          SKIP_PROBE: ${{ inputs.skip_probe }}
+        run: |
+          set -o pipefail
+          args=(--previous https://nicosmico.github.io/verteles/chile --out chile-out)
+          if [ "$SKIP_PROBE" = true ]; then args+=(--no-probe); fi
+          node scripts/chile.mjs "${args[@]}" 2>&1 | tee chile-log.txt
+      - name: Job summary
+        run: node scripts/chile-summary.mjs chile-out/chile.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Job summary of the failure
+        if: failure()
+        run: |
+          {
+            echo '## Verteles Chile: the run failed and nothing was published'
+            echo
+            echo 'Pages keeps serving the previous file.'
+            echo
+            echo '```'
+            tail -n 40 chile-log.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      # New Channels got a number: save it in main so the next run keeps it. A failed push (for example a protected main)
+      # must not stop the publication: it only warns, and the next run assigns the same numbers again.
+      - name: Commit the numbering
+        if: steps.gate.outputs.publish == 'true'
+        run: |
+          if git diff --quiet -- data/chile/numeracion.json; then
+            echo 'No new Channels: the numbering did not change.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/chile/numeracion.json
+          git commit -q -m 'chore(chile): number the new Channels [skip ci]'
+          pushed=false
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              pushed=true
+              break
+            fi
+            git pull --rebase origin main || { git rebase --abort || true; break; }
+          done
+          if [ "$pushed" = true ]; then
+            echo '- Numbering: `data/chile/numeracion.json` committed to main.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning::Could not push data/chile/numeracion.json to main (is main protected?). The Lista is published anyway.'
+            echo '- **Warning:** the new numbers could not be pushed to main, so they are not saved. The Lista was published anyway; the next run assigns the same numbers again. Allow the bot to push to main, or commit `data/chile/numeracion.json` by hand.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v5
+        with:
+          name: chile-site
+          path: chile-out
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: chile-site
+          path: chile-out
+      - uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: chile-out
+          target-folder: chile
+          branch: gh-pages
+          clean: false
+          commit-message: 'chore(chile): publish the daily Lista'
+          git-config-name: 'github-actions[bot]'
+          git-config-email: '41898282+github-actions[bot]@users.noreply.github.com'

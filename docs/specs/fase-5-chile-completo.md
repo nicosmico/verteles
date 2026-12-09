@@ -103,7 +103,9 @@ Normalización: minúsculas, sin tildes, sin `(n)`, calidad ni banderas, sin `[C
 
 `https://nicosmico.github.io/verteles/chile/chile.m3u` y `…/chile/chile.json`, en la rama `gh-pages` (subcarpeta `chile/`).
 
-Cuidado conocido: `deploy-web.yml` publica `main` en la raíz de `gh-pages` con `clean-exclude: pr-preview/`; hay que agregar `chile/` o cada despliegue de la web borraría el archivo. El job de Chile publica con `target-folder: chile` y `clean: false`, dentro del mismo `concurrency: gh-pages`.
+Cuidado conocido: `deploy-web.yml` publica `main` en la raíz de `gh-pages` con `clean-exclude: pr-preview/`; hay que agregar `chile/` o cada despliegue de la web borraría el archivo (hecho en el ticket 05). El job de Chile publica con `target-folder: chile` y `clean: false`, dentro del mismo `concurrency: gh-pages`.
+
+Detalles de implementación (ticket 05): el workflow tiene dos jobs, `build` y `publish`; solo `publish` toma el grupo `gh-pages`, así los minutos de la prueba no bloquean un despliegue de la web (un grupo guarda una sola ejecución en espera y una corrida de Chile podría reemplazar a un despliegue pendiente). La revisión de cordura está en `src/domain/playlist/chileSanity.ts` y la corre `scripts/chile.mjs` antes de escribir cualquier archivo: sin informe anterior no hay revisión del 80 %, y «un Canal de la tabla sin Fuentes» (`tablaSinFuentes`) falla siempre, porque solo ocurre si desapareció una Lista de origen sin copia. El commit de `numeracion.json` y qué pasa si `main` está protegido están en el ticket 05.
 
 ### Tabla de equivalencias y formato de los datos (en el repo, JSON simple)
 
