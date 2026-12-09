@@ -2,7 +2,7 @@
 export interface Channel {
   /** Identidad de canal: survives re-downloading the Lista (ADR-0009). */
   key: string;
-  /** Número de canal: 1-based position in its Lista. */
+  /** Número de canal: the `tvg-chno` of its Lista when it carries one (gaps allowed), else its 1-based position. */
   number: number;
   name: string;
   logo: string | null;

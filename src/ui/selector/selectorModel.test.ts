@@ -57,6 +57,18 @@ describe('Selector de canales', () => {
     expect(model.press('Ok')).toEqual({ tune: lista[3], scope: ALL_CHANNELS });
   });
 
+  it('walks a Lista with gaps in its Números de canal (tvg-chno) row by row, not number by number', () => {
+    const sparse = [channel(1, 'Uno', 'news'), channel(9, 'Nueve', 'news'), channel(40, 'Cuarenta', 'general')];
+    const model = createSelectorModel({ channels: sparse, favorites: [], scope: ALL_CHANNELS, currentKey: 'uno [cl]', listId: 'chile', visibleRows: 3 });
+
+    model.press('Down');
+    model.press('Down');
+
+    expect(model.view().channels.map((c) => c.number)).toEqual([1, 9, 40]);
+    expect(model.view().channels[model.view().focused]?.number).toBe(40);
+    expect(model.press('Ok')).toEqual({ tune: sparse[2], scope: ALL_CHANNELS });
+  });
+
   it('tuning from a Grupo returns that Grupo as the scope, keeping the Lista number', () => {
     const model = open('tvn [cl]');
     model.press('Left');

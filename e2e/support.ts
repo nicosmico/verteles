@@ -9,10 +9,11 @@ const STREAM = /\.m3u8|\/live\/|\/hls\//;
 const SEGMENT = /\/(init\.mp4|seg\d+\.m4s)$/;
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
-export const serveLista = (page: Page, delayMs = 0) =>
+/** Serves the Lista de Chile's URL; `text` is another Lista to serve in its place (default: the Alplox fixture). */
+export const serveLista = (page: Page, delayMs = 0, text = fixture) =>
   page.route(LISTA, async (route) => {
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
-    await route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } });
+    await route.fulfill({ body: text, headers: { 'access-control-allow-origin': '*' } });
   });
 
 export const listaOffline = (page: Page) => page.route(LISTA, (route) => route.abort('internetdisconnected'));

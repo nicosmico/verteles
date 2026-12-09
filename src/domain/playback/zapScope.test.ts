@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Channel } from '../playlist/channel';
+import { zapIndex } from './zap';
 import { ALL_CHANNELS, readZapScope, scopeChannels } from './zapScope';
 
 const channel = (number: number, key: string, group: string | null): Channel => ({
@@ -23,6 +24,17 @@ describe('alcance del Zapping', () => {
       [1, 'a'],
       [3, 'c'],
     ]);
+  });
+
+  it('walks a Lista with gaps in its Números de canal by position', () => {
+    const sparse = [channel(1, 'a', 'news'), channel(9, 'b', 'news'), channel(40, 'c', 'music')];
+
+    const walked = scopeChannels(ALL_CHANNELS, sparse, []);
+
+    expect(walked.map((c) => c.number)).toEqual([1, 9, 40]);
+    expect(zapIndex({ count: walked.length, from: 1, step: 1 })).toBe(2);
+    expect(zapIndex({ count: walked.length, from: 2, step: 1 })).toBe(0);
+    expect(scopeChannels({ list: 'chile', group: 'news' }, sparse, []).map((c) => c.number)).toEqual([1, 9]);
   });
 
   it('Favoritos walks the Favoritos in marking order, whatever Lista they come from', () => {
