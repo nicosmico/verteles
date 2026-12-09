@@ -25,7 +25,7 @@ export interface ChunkedImportOptions extends ImportOptions {
 
 export const CHUNK_SIZE = 200;
 
-interface Entry {
+export interface Entry {
   attributes: Record<string, string>;
   title: string;
   url: string;
@@ -123,7 +123,7 @@ function orderSources(sources: string[], ranked: { height: number; geoBlocked: b
 }
 
 /** "Televisión Ñuble" + "CL" → "television nuble [cl]". */
-function channelKey(name: string, country: string | null): string {
+export function channelKey(name: string, country: string | null): string {
   const normalized = name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -140,8 +140,8 @@ function splitTitle(title: string): { name: string; country: string | null } {
   return { name, country: tagged?.[2]?.toUpperCase() ?? null };
 }
 
-/** Entries one at a time, reading the text line by line without splitting it whole. */
-function* parseEntries(text: string): Generator<Entry> {
+/** Entries one at a time, reading the text line by line without splitting it whole. Also used by the Verteles Chile merge job. */
+export function* parseEntries(text: string): Generator<Entry> {
   let pending: Omit<Entry, 'url'> | null = null;
   let start = 0;
   while (start <= text.length) {
