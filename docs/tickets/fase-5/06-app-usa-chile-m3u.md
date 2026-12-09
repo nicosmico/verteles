@@ -1,6 +1,6 @@
 # 06 — Verteles Chile: la app usa `chile.m3u` y migra sin pérdida
 
-**Tipo:** AFK · **Depende de:** 02, 05 · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** 02, 05 · **Issue:** [#83](https://github.com/nicosmico/verteles/issues/83)
 
 ## Qué construir
 

@@ -1,6 +1,6 @@
 # 02 — Numeración estable y `tvg-chno`
 
-**Tipo:** AFK · **Depende de:** 01 · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** 01 · **Issue:** [#79](https://github.com/nicosmico/verteles/issues/79)
 
 ## Qué construir
 

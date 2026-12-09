@@ -1,6 +1,6 @@
 # 04 — Probar Fuentes y ordenarlas
 
-**Tipo:** AFK · **Depende de:** 03 · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** 03 · **Issue:** [#81](https://github.com/nicosmico/verteles/issues/81)
 
 ## Qué construir
 

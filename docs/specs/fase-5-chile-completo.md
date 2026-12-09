@@ -215,7 +215,7 @@ Seams (TDD):
 
 ## Tickets
 
-Ver [`docs/tickets/fase-5/`](../tickets/fase-5/README.md). Issue de la fase: pendiente.
+Ver [`docs/tickets/fase-5/`](../tickets/fase-5/README.md). Issue de la fase: [#77](https://github.com/nicosmico/verteles/issues/77).
 
 ## Decisiones del dueño (09-12-2026)
 

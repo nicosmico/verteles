@@ -1,6 +1,6 @@
 # 08 — Lanzamiento v0.6.0 y prueba en el TV
 
-**Tipo:** HITL · **Depende de:** 01–07 · **Issue:** pendiente
+**Tipo:** HITL · **Depende de:** 01–07 · **Issue:** [#85](https://github.com/nicosmico/verteles/issues/85)
 
 ## Qué construir
 

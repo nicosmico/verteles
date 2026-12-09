@@ -1,6 +1,6 @@
 # 01 — Fusionar Listas con tabla de equivalencias
 
-**Tipo:** AFK · **Depende de:** — · **Issue:** pendiente
+**Tipo:** AFK · **Depende de:** — · **Issue:** [#78](https://github.com/nicosmico/verteles/issues/78)
 
 ## Qué construir
 
