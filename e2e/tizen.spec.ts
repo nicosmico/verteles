@@ -201,7 +201,7 @@ test('on a TV, ▶ opens the Opciones del canal and ◀ closes them', async ({ p
 
   await pressKeyCode(page, 39); // Right.
   const menu = selector.getByRole('menu', { name: 'Opciones del canal' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal', 'Formato de imagen: Original']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal']);
 
   await pressKeyCode(page, 37); // Left.
   await expect(menu).toHaveCount(0);
@@ -386,52 +386,4 @@ test('on a TV, the options of a Channel float outside the Selector panel, over t
   const box = (await menu.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(before.panel!.x + before.panel!.width);
   expect(box.x + box.width).toBeLessThanOrEqual(1920);
-});
-
-test('on a TV, the green key cycles the Formato de imagen through AVPlay, and a Channel tuned later gets its own', async ({ page }) => {
-  const GREEN = 404;
-  await page.addInitScript(() => {
-    const calls: string[] = [];
-    let listener: { oncurrentplaytime?: (ms: number) => void } = {};
-    Object.assign(window, {
-      __avplay: calls,
-      webapis: {
-        avplay: {
-          open: (url: string) => calls.push(`open ${url.split('/').pop()}`),
-          close: () => {},
-          stop: () => {},
-          setDisplayRect: () => {},
-          setDisplayMethod: (method: string) => calls.push(method.replace('PLAYER_DISPLAY_MODE_', '')),
-          setListener: (next: typeof listener) => (listener = next),
-          prepareAsync: (onSuccess: () => void) => setTimeout(onSuccess, 10),
-          play: () => setTimeout(() => listener.oncurrentplaytime?.(1), 10),
-        },
-      },
-    });
-  });
-  const calls = () => page.evaluate(() => (window as unknown as { __avplay: string[] }).__avplay);
-  await page.goto(tizenIndex);
-  await expect(channel(page)).toHaveText('24 horas');
-  await expect.poll(calls).toContain('LETTER_BOX');
-
-  await pressKeyCode(page, GREEN);
-  await expect(page.getByTestId('favorite-pill')).toHaveText('Formato: Estirar');
-  await expect.poll(calls).toContain('FULL_SCREEN');
-  await pressKeyCode(page, GREEN);
-  await expect(page.getByTestId('favorite-pill')).toHaveText('Formato: Zoom');
-  await expect.poll(calls).toContain('CROPPED_FULL_SCREEN');
-
-  // Another Channel is tuned as Original; coming back to this one brings the Zoom back, before its first frame.
-  await pressKeyCode(page, 38);
-  await expect(channel(page)).not.toHaveText('24 horas');
-  await pressKeyCode(page, 40);
-  await expect(channel(page)).toHaveText('24 horas');
-  // After each open comes the display method of that Channel: letterbox for the other one, the Zoom for this.
-  await expect
-    .poll(async () => {
-      const all = await calls();
-      const opens = all.flatMap((call, at) => (call.startsWith('open') ? [at] : []));
-      return opens.map((at) => all.slice(at, at + 2).at(-1));
-    })
-    .toEqual(['LETTER_BOX', 'LETTER_BOX', 'CROPPED_FULL_SCREEN']);
 });

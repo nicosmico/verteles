@@ -110,15 +110,6 @@ export function HideIcon() {
   );
 }
 
-/** A screen with corner brackets: Formato de imagen. */
-export function FormatIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
-    </svg>
-  );
-}
-
 /** Three dots: the options of a row (pointer and touch). */
 export function MoreIcon() {
   return (

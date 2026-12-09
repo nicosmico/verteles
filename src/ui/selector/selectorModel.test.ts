@@ -365,14 +365,14 @@ describe('Selector de canales', () => {
     });
   });
   describe('Opciones del canal', () => {
-    it('opens with Right on a Channel, with Favoritos first, Ocultar canal next and Formato de imagen last', () => {
+    it('opens with Right on a Channel, with Favoritos first and Ocultar canal after', () => {
       const model = open('tvn [cl]');
 
       expect(model.press('Right')).toBe('none');
 
       const menu = model.view().menu;
       expect(menu?.channel.name).toBe('TVN');
-      expect(menu?.items).toEqual(['favorite', 'hide', 'format']);
+      expect(menu?.items).toEqual(['favorite', 'hide']);
       expect(menu?.focused).toBe(0);
     });
 
@@ -409,6 +409,7 @@ describe('Selector de canales', () => {
 
       model.press('Right');
       model.press('Down');
+      model.press('Down'); // The last one stays.
       expect(model.press('Ok')).toEqual({ option: 'hide', channel: expect.objectContaining({ name: 'TVN' }) });
     });
 
@@ -422,32 +423,12 @@ describe('Selector de canales', () => {
       expect(model.view().channels[model.view().focused]?.name).toBe('TVN');
     });
 
-    it('the last option stays when going further down', () => {
-      const model = open('tvn [cl]');
-      model.press('Right');
-      model.press('Down');
-      model.press('Down');
-      model.press('Down');
-      expect(model.view().menu?.focused).toBe(2);
-    });
-
-    it('Formato de imagen cycles in place: the menu stays open, still on that option', () => {
-      const model = open('tvn [cl]');
-      model.press('Right');
-      model.press('Down');
-      model.press('Down');
-
-      expect(model.press('Ok')).toEqual({ option: 'format', channel: expect.objectContaining({ name: 'TVN' }) });
-      expect(model.view().menu?.focused).toBe(2);
-      expect(model.press('Ok')).toEqual({ option: 'format', channel: expect.objectContaining({ name: 'TVN' }) });
-    });
-
-    it('in Favoritos offers Favoritos and Formato, but not hiding: a Favorito may belong to another Lista', () => {
+    it('in Favoritos offers only Quitar de Favoritos: a Favorito may belong to another Lista', () => {
       const model = open('tvn [cl]', ['tvn [cl]'], { list: 'favorites' });
 
       model.press('Right');
 
-      expect(model.view().menu?.items).toEqual(['favorite', 'format']);
+      expect(model.view().menu?.items).toEqual(['favorite']);
     });
 
     it('does nothing on an empty Favoritos, and in the Grupos column Right still goes to the Channels', () => {
@@ -555,14 +536,14 @@ describe('Opciones del canal con puntero', () => {
     const { menu, focused } = model.view();
     expect(menu?.channel.name).toBe('Radio ADN');
     expect(focused).toBe(1);
-    expect(menu?.items).toEqual(['favorite', 'hide', 'format']);
+    expect(menu?.items).toEqual(['favorite', 'hide']);
   });
 
   it('offers only the Favorito inside Favoritos', () => {
     const model = open('tvn [cl]', ['tvn [cl]']);
     model.selectGroup(0);
     model.openMenuAt(0);
-    expect(model.view().menu?.items).toEqual(['favorite', 'format']);
+    expect(model.view().menu?.items).toEqual(['favorite']);
   });
 
   it('ignores a row that is not there', () => {
@@ -581,13 +562,6 @@ describe('Opciones del canal con puntero', () => {
     expect(model.view().menu).toBeNull();
   });
 
-  it('keeps the menu open when the Formato de imagen is picked', () => {
-    const model = open();
-    model.openMenuAt(2);
-    expect(model.pickOption(2)).toEqual({ option: 'format', channel: lista[2] });
-    expect(model.view().menu?.channel).toBe(lista[2]);
-  });
-
   it('picking an option that does not exist does nothing', () => {
     const model = open();
     model.openMenuAt(0);
@@ -596,9 +570,9 @@ describe('Opciones del canal con puntero', () => {
 });
 
 describe('channelOptions', () => {
-  it('hiding is done from the Lista, never from Favoritos; Formato de imagen is everywhere', () => {
-    expect(channelOptions('favorites')).toEqual(['favorite', 'format']);
-    expect(channelOptions('all')).toEqual(['favorite', 'hide', 'format']);
-    expect(channelOptions('group')).toEqual(['favorite', 'hide', 'format']);
+  it('hiding is done from the Lista, never from Favoritos', () => {
+    expect(channelOptions('favorites')).toEqual(['favorite']);
+    expect(channelOptions('all')).toEqual(['favorite', 'hide']);
+    expect(channelOptions('group')).toEqual(['favorite', 'hide']);
   });
 });

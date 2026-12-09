@@ -61,7 +61,6 @@ import { NumberPanel } from "./NumberPanel";
 import { createBannerVisibility } from "./bannerVisibility";
 import { LAST_CHANNEL, type LastChannel } from "./lastChannel";
 import { Controls, PortraitListBar } from "./Controls";
-import { formatKey, formatLabel, formatOf, nextFormat, readFormats, withFormat, type FormatMap, type ImageFormat } from "../../domain/picture/imageFormat";
 import { SoundPill } from "./SoundPill";
 import { KeyCap } from "../keycap/KeyCap";
 import { UpDownArrows } from "./icons";
@@ -220,45 +219,8 @@ export function TvScreen(props: Props) {
   // Set by the first Zapping, so a slow startup never overrides the viewer's choice.
   let tunedByViewer = false;
 
-  // Formato de imagen: saved per Lista (`format:<id>`, by Identidad de canal) and read once per Lista, when
-  // one of its Channels is first tuned. It is applied before tuning, so the first frame already has it.
-  const [formats, setFormats] = createSignal<Record<string, FormatMap>>({});
-  let setPlayerFormat: (format: ImageFormat) => void = () => {};
-  const formatOfChannel = (channel: Channel) => formatOf(formats()[listOf(channel)], channel.key);
-  const loadFormats = async (listId: string) => {
-    const storage = props.storage;
-    // Storage still opening (or none): nothing is known yet, so nothing is remembered as "no formats".
-    if (formats()[listId] || !storage) return;
-    const saved = await storage.get<unknown>(formatKey(listId)).then(readFormats, () => ({}) as FormatMap);
-    setFormats((all) => (all[listId] ? all : { ...all, [listId]: saved }));
-  };
-  const isOnScreen = (channel: Channel) => !!current && current.key === channel.key && listOf(current) === listOf(channel);
-  const showFormat = (channel: Channel) => {
-    if (!formats()[listOf(channel)]) {
-      setPlayerFormat("original");
-      void loadFormats(listOf(channel)).then(() => isOnScreen(channel) && setPlayerFormat(formatOfChannel(channel)));
-    } else setPlayerFormat(formatOfChannel(channel));
-  };
-  /** Opciones del canal / green key: Original → Estirar → Zoom for a Channel; the one on screen changes at once. */
-  const cycleFormat = (channel: Channel) =>
-    void loadFormats(listOf(channel)).then(() => {
-      const listId = listOf(channel);
-      const next = nextFormat(formatOfChannel(channel));
-      const map = withFormat(formats()[listId] ?? {}, channel.key, next);
-      setFormats((all) => ({ ...all, [listId]: map }));
-      void (Object.keys(map).length > 0 ? props.storage?.set(formatKey(listId), map) : props.storage?.remove(formatKey(listId)))?.catch(() => {});
-      if (isOnScreen(channel)) setPlayerFormat(next);
-      showNotice(`Formato: ${formatLabel(next)}`);
-    });
-  // Storage opened after the first Channel was tuned: its saved format arrives now.
-  createEffect(() => {
-    const channel = props.storage && current;
-    if (channel) untrack(() => showFormat(channel));
-  });
-
   const tuneChannel = (channel: Channel) => {
     current = channel;
-    showFormat(channel);
     tune(channel);
     banner.show();
     // Saved whole, so the next launch can tune it before the Lista loads.
@@ -289,7 +251,6 @@ export function TvScreen(props: Props) {
     const stopReturn = player.onReturn?.(() => current && tuner.tune(current));
     if (stopReturn) onCleanup(stopReturn);
     setPlayerMuted = (muted) => player.setMuted(muted);
-    setPlayerFormat = (format) => player.setFormat(format);
     if (player.presentation) {
       setPresentation(player.presentation);
       onCleanup(
@@ -876,7 +837,6 @@ export function TvScreen(props: Props) {
   // next Zapping goes on from where it was (the Selector is rebuilt by the effect on `shown`).
   const chooseOption = ({ option, channel }: { option: ChannelOption; channel: Channel }) => {
     if (option === "favorite") return toggleFavorite(channel);
-    if (option === "format") return cycleFormat(channel);
     props.onHideChannel(channel);
     showNotice("Canal oculto · Recupéralo en Ajustes");
   };
@@ -963,7 +923,6 @@ export function TvScreen(props: Props) {
         setMissingNumber(null);
         return numbers.digit(digit);
       }
-      if (key === "Green") return current ? cycleFormat(current) : undefined;
       if (key && selector) return pressInPanel(key);
       if (key === "ChannelUp" || key === "Up") zap(1);
       else if (key === "ChannelDown" || key === "Down") zap(-1);
@@ -1084,7 +1043,6 @@ export function TvScreen(props: Props) {
             listId={props.listId}
             current={currentRef()}
             isFavorite={isFavoriteChannel}
-            formatOf={formatOfChannel}
             rowHeight={rowSize().rowHeight}
             visibleRows={rowSize().visibleRows}
             pointer={pointerActions ?? undefined}
@@ -1244,7 +1202,6 @@ export function TvScreen(props: Props) {
             library={props.library}
             favoritesOf={(id) => countListFavorites(props.favorites, id)}
             isFavorite={isFavoriteChannel}
-            formatOf={formatOfChannel}
             hidden={hiddenNow()}
             refresh={refreshAll()}
             version={__APP_VERSION__}
@@ -1258,8 +1215,7 @@ export function TvScreen(props: Props) {
             onRefreshAll={() => void refreshEverything()}
             onShowChannel={props.onShowChannel}
             onChooseOption={(option, channel) => {
-              // Formato de imagen cycles in place: the sheet stays open to show the new value.
-              if (option !== "format") setSheet(null);
+              setSheet(null);
               chooseOption({ option, channel });
             }}
           />

@@ -37,7 +37,7 @@ test('Right opens the options of the focused Channel and Left closes them, leavi
 
   await expect(menu(page)).toContainText('002 · Radio ADN');
   await expect(focusedOption(page)).toHaveText('Agregar a Favoritos');
-  await expect(menu(page).getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal', 'Formato de imagen: Original']);
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Agregar a Favoritos', 'Ocultar canal']);
   // The legend follows the menu, and stays on one line.
   await expect(selector(page).locator('footer')).toContainText('Elegir');
   await expect(selector(page).locator('footer')).toContainText('Cerrar todo');
@@ -191,5 +191,5 @@ test('Favoritos offers only Quitar de Favoritos', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
 
-  await expect(menu(page).getByRole('menuitem')).toHaveText(['Quitar de Favoritos', 'Formato de imagen: Original']);
+  await expect(menu(page).getByRole('menuitem')).toHaveText(['Quitar de Favoritos']);
 });
