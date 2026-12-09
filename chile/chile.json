@@ -1,9 +1,9 @@
 {
-  "generadoEn": "2026-12-09T12:11:22.845Z",
+  "generadoEn": "2026-12-09T12:46:43.996Z",
   "canales": 261,
   "conVariasFuentes": 67,
-  "fuentes": 367,
-  "fuentesDistintas": 365,
+  "fuentes": 366,
+  "fuentesDistintas": 364,
   "http": 40,
   "tablaSinFuentes": [],
   "posiblesDuplicados": [
@@ -222,10 +222,10 @@
       "prioridad": 1,
       "activa": true,
       "licencia": "Unlicense (dominio público)",
-      "canales": 106,
-      "fuentes": 183,
+      "canales": 105,
+      "fuentes": 182,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-09T12:11:22.534Z",
+      "descargadoEn": "2026-12-09T12:46:43.891Z",
       "error": null
     },
     {
@@ -236,7 +236,7 @@
       "canales": 224,
       "fuentes": 176,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-09T12:11:22.534Z",
+      "descargadoEn": "2026-12-09T12:46:43.891Z",
       "error": null
     },
     {
@@ -247,20 +247,20 @@
       "canales": 26,
       "fuentes": 8,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-09T12:11:22.534Z",
+      "descargadoEn": "2026-12-09T12:46:43.891Z",
       "error": null
     }
   ],
   "prueba": {
     "desde": "fuera de Chile (runner de GitHub): una Fuente que solo responde en Chile puede verse caída o bloqueada aquí",
-    "probadoEn": "2026-12-09T12:11:22.845Z",
-    "fuentes": 365,
-    "ok": 284,
+    "probadoEn": "2026-12-09T12:46:43.996Z",
+    "fuentes": 364,
+    "ok": 285,
     "geo": 26,
-    "falla": 55,
+    "falla": 53,
     "fallando": 0,
     "sinProbar": 0,
-    "conCors": 284,
+    "conCors": 285,
     "canalesSinFuenteViva": [
       "telecanal [cl]",
       "chv noticias [cl]",
@@ -271,7 +271,6 @@
       "13e [cl]",
       "deportes13 [cl]",
       "chilevision deportes [cl]",
-      "radio adn [cl]",
       "aysen tv [cl]",
       "caracola tv la florida [cl]",
       "radio carolina tv [cl]",
@@ -293,7 +292,7 @@
       "fm plus tv [cl]",
       "juntos tv (chile) [cl]",
       "opinionsur [cl]",
-      "patagonia radio tv [cl]",
+      "polar tv (chile) [cl]",
       "radio frecuencia uno [cl]",
       "radio via libre [cl]",
       "rewind tv [cl]",
@@ -319,11 +318,6 @@
     ]
   },
   "fuentesProbadas": {
-    "https://jireh-9-hls-video-cl-movistar.dps.live/hls-video/ey6283je82983je9823je8jowowiekldk9838274/13live/13live.smil/13live/livestream1/chunks.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
-    },
     "https://redirector.dps.live/hls/13cl/playlist.m3u8": {
       "estado": "ok",
       "fallasSeguidas": 0,
@@ -435,8 +429,8 @@
       "cors": true
     },
     "https://mdstrm.com/live-stream-playlist/6491ced935a5833c47dd7f41.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
+      "estado": "geo",
+      "fallasSeguidas": 0,
       "cors": false
     },
     "https://redirector.rudo.video/hls-video/10b92cafdf3646cbc1e727f3dc76863621a327fd/chvn/chvn.smil/playlist.m3u8": {
@@ -530,9 +524,9 @@
       "cors": true
     },
     "https://redirector.rudo.video/hls-video/931b584451fa6dd1313ee66efbfd5802e3f3bcea/adntv/adntv.smil/playlist.m3u8": {
-      "estado": "geo",
+      "estado": "ok",
       "fallasSeguidas": 0,
-      "cors": false
+      "cors": true
     },
     "https://redirector.rudo.video/hls-video/ey6283je82983je9823je8jowowiekldk9838274/921tv/921tv.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1055,9 +1049,9 @@
       "cors": true
     },
     "https://redirector.dps.live/hls/pucontv/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://pnt.janusmedia.tv/hls/pnt.m3u8": {
       "estado": "ok",
@@ -1710,14 +1704,14 @@
       "cors": true
     },
     "https://video01.logicahost.com.br/grupomedia/grupomedia/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
-    },
-    "https://polartv.webredirect.org/memfs/319ac83c-e602-4e91-8104-2b5501380b5e.m3u8": {
       "estado": "ok",
       "fallasSeguidas": 0,
       "cors": true
+    },
+    "https://polartv.webredirect.org/memfs/319ac83c-e602-4e91-8104-2b5501380b5e.m3u8": {
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://5eaccbab48461.streamlock.net:1936/heqhvtgebg/heqhvtgebg/playlist.m3u8": {
       "estado": "ok",
