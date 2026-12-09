@@ -18,7 +18,7 @@ Demo: `node scripts/chile.mjs` baja los tres orígenes y deja `chile.m3u` con �
 
 - [x] Unit (TDD, con un `fetch` falso): origen que falla usa su última copia buena; origen apagado (`activa: false`) se omite; tope de tamaño; cada origen con su filtro.
 - [x] El informe cuenta Canales y Fuentes por origen y marca cuáles vienen de una copia vieja.
-- [ ] Free-TV se puede apagar sin tocar código (`activa: false`), y su licencia queda revisada y anotada; si no es clara, se apaga.
+- [x] Free-TV se puede apagar sin tocar código (`activa: false`), y su licencia queda revisada y anotada: sin licencia visible; el dueño decidió mantenerla activa (09-12-2026).
   - Hecho: se apaga con `activa: false` (probado con un origen inactivo) y la revisión está anotada en `origenes.json` y en la spec: **no hay licencia ni condiciones de uso** en el repositorio (ver la spec). Pendiente: el dueño decide si se apaga; hasta entonces queda `activa: true` con `"licencia": "sin licencia encontrada"` y el informe la muestra.
 - [x] Los números de la spec se reproducen con los archivos reales (≈ 270 Canales, 358 Fuentes distintas).
   - Descarga real del 09-12-2026 (`node scripts/chile.mjs --no-probe`): **261 Canales**, 67 con 2+ Fuentes, 367 Fuentes (**365 distintas**, 40 `http`). Por Lista: Alplox 106 Canales / 183 Fuentes (59 KB), iptv-org 224 / 176 (47 KB), Free-TV 26 / 8 (586 KB, todo el mundo). Los 261 caen en el rango que la spec daba con la tabla completa (≈ 260–270); las 365 Fuentes distintas, frente a 358, son las de las Listas de hoy.
