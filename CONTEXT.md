@@ -110,6 +110,10 @@ _Avoid_: OSD, info bar, playback bar
 El estado de un Canal que ya se veía y se detiene esperando datos. El Banner lo dice solo si la espera dura más de 500 ms; al volver los datos, vuelve a *En vivo*. La app no ofrece pausa ni «volver al vivo»: si el video queda a más de ~10 s de su posición normal en vivo, salta solo (web).
 _Avoid_: buffering (en la UI), diferido, fuera de vivo
 
+**Fuente recordada** (`SourceMemory`):
+La Fuente que llegó al primer cuadro de un Canal en este dispositivo. El sintonizador la prueba primero la vez siguiente y, si falla, la olvida y sigue con las demás en el orden de siempre. Se guarda por Lista e Identidad de canal (el mismo Canal en dos Listas son dos entradas), con tope de ≈ 200 (se descartan las más antiguas), y solo cuando cambia. Sirve para cualquier Lista y no tiene pantalla ni ajuste.
+_Avoid_: caché de Fuentes, Fuente favorita
+
 **Sin señal** (`lost`):
 El estado de un Canal que se veía y se cortó a mitad de transmisión. La app reintenta sus Fuentes desde la primera; si ninguna responde, pasa a Canal no disponible.
 _Avoid_: error de stream, canal caído

@@ -15,9 +15,9 @@ Demo: un Canal cuyas dos primeras Fuentes están caídas y la tercera funciona: 
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): la recordada va primero; se olvida si falla; el tope descarta los más viejos; registro dañado se ignora; no escribe si no cambió.
-- [ ] E2E web: la segunda sintonización de un Canal con Fuentes caídas conecta a la que funcionó la primera vez.
-- [ ] Sin cambio medible en el Zapping ni en la apertura (no agrega red ni trabajo en el arranque).
+- [x] Unit (TDD): la recordada va primero; se olvida si falla; el tope descarta los más viejos; registro dañado se ignora; no escribe si no cambió.
+- [x] E2E web: la segunda sintonización de un Canal con Fuentes caídas conecta a la que funcionó la primera vez.
+- [x] Sin cambio medible en el Zapping ni en la apertura (no agrega red ni trabajo en el arranque).
 
 ## Notas
 

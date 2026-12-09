@@ -14,6 +14,7 @@ import {
   type TunerClock,
   type TunerState,
 } from "../../domain/playback/tuner";
+import type { SourceMemory } from "../../domain/playback/sourceMemory";
 import { zapIndex } from "../../domain/playback/zap";
 import { channelRef, countListFavorites, isFavorite, resolveFavorites, type Favorite } from "../../domain/favorites/favorites";
 import { ALL_CHANNELS, scopeChannels, type ZapScope } from "../../domain/playback/zapScope";
@@ -141,6 +142,8 @@ interface Props {
   onRemoveList(id: string): Promise<RemoveOutcome>;
   /** The last Channel watched: undefined while Storage is being read, null when there is none. */
   resume: LastChannel | null | undefined;
+  /** Which Source worked for each Channel: the tuner tries it first. */
+  sourceMemory: SourceMemory;
   /** Null when the platform cannot persist. */
   storage: Storage | null;
   keys: KeyBus;
@@ -264,6 +267,8 @@ export function TvScreen(props: Props) {
       player,
       clock,
       sourceTimeoutMs: SOURCE_TIMEOUT_MS,
+      memory: props.sourceMemory,
+      memoryRef: refOf,
       onChange(next) {
         setState(next);
         // While connecting, buffering, signal lost or unavailable, the Banner is the only thing on screen worth reading.

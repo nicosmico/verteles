@@ -19,6 +19,7 @@ import { type LoadFailure, LoadErrorScreen, LoadingScreen } from '../startup/Sta
 import { readFavorites, removeListFavorites, toggleFavorite as toggleFavoriteIn, updateCopies, type Favorite } from '../../domain/favorites/favorites';
 import { CHILE } from '../../domain/playlist/suggested';
 import { ALL_CHANNELS, readZapScope, type ZapScope } from '../../domain/playback/zapScope';
+import { createSourceMemory, SOURCE_MEMORY } from '../../domain/playback/sourceMemory';
 import { LAST_CHANNEL, readLastChannel, type LastChannel } from '../tv/lastChannel';
 import type { FrameStats } from '../selector/ChannelSelector';
 import type { ActivateOutcome, AddOutcome } from '../lists/failureMessages';
@@ -50,6 +51,8 @@ export function Shell() {
   const [storage, setStorage] = createSignal<Storage | null | undefined>(undefined);
   // The last Channel watched: read first, so Ver TV can tune it while the Lista still loads.
   const [resume, setResume] = createSignal<LastChannel | null | undefined>(undefined);
+  // Which Source worked for each Channel; it writes to Storage only when that changes.
+  const sourceMemory = createSourceMemory({ save: (record) => void storage()?.set(SOURCE_MEMORY, record).catch(noop) });
   // Favoritos: one for every Lista, in marking order, each with its Lista and a copy of its Channel.
   const [favorites, setFavorites] = createSignal<Favorite[]>([]);
   const [favoritesRead, setFavoritesRead] = createSignal(false);
@@ -59,8 +62,12 @@ export function Shell() {
   const [library, setLibrary] = createSignal<Library>(initialLibrary());
   void platform.openStorage().then(
     async (opened) => {
-      void opened.get(LAST_CHANNEL).then(
-        (stored) => setResume(readLastChannel(stored)),
+      // The Sources that worked are read with it, so the Channel tuned on opening already tries the right one first.
+      void Promise.all([opened.get(LAST_CHANNEL), opened.get(SOURCE_MEMORY).catch(() => undefined)]).then(
+        ([stored, remembered]) => {
+          sourceMemory.load(remembered);
+          setResume(readLastChannel(stored));
+        },
         () => setResume(null),
       );
       // The Lista activa decides what to load, so it is read before Storage is announced.
@@ -369,7 +376,7 @@ export function Shell() {
   return (
     <Switch>
       <Match when={watching()}>
-        <TvScreen channels={channels()} hidden={hidden()} onHideChannel={hideChannel} onShowChannel={showChannel} resume={resume()} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
+        <TvScreen channels={channels()} hidden={hidden()} onHideChannel={hideChannel} onShowChannel={showChannel} resume={resume()} sourceMemory={sourceMemory} storage={storage() ?? null} keys={keys} onFirstFrame={onFirstFrame} onSelectorFrames={setSelectorFrames}
           favorites={favorites()} scope={scope()} onToggleFavorite={toggleFavorite} onScope={changeScope}
           library={library()} listId={typeof lista() === 'object' ? (lista() as ListaSummary).id : activePlaylist(library()).id}
           onActivateList={activateList} onCancelActivate={cancelActivate} onAddList={addList} onRefreshList={refreshList} onRemoveList={removeList} />
