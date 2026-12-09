@@ -4,6 +4,7 @@ import { failStreams, playStreams, serveLista, serveLogos, storedValue } from '.
 
 // Listas sugeridas por país (docs/tickets/fase-3/09-catalogo-iptv-org-opcional.md), with iptv-org served locally.
 const AR = readFileSync('e2e/fixtures/iptv-org/ar.m3u', 'utf8');
+const CHILE_URL = 'https://nicosmico.github.io/verteles/chile/chile.m3u';
 const AR_URL = 'https://iptv-org.github.io/iptv/countries/ar.m3u';
 const headers = { 'access-control-allow-origin': '*' };
 
@@ -61,7 +62,7 @@ test.describe('on the TV', () => {
     await expect(page.getByTestId('banner-number')).toHaveText('001');
     const library = (await storedValue(page, 'playlists')) as { name: string; url: string }[];
     expect(library.map((p) => [p.name, p.url])).toEqual([
-      ['Chile', expect.stringContaining('raw.githubusercontent.com')],
+      ['Verteles Chile', CHILE_URL],
       ['Argentina', AR_URL],
     ]);
     expect(await storedValue(page, 'activePlaylist')).toBe(AR_URL);

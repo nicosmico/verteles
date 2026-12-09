@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { failStreams, serveLista, serveLogos, storedValue, swipe } from './support';
 
 // Listas, Favoritos and Opciones del canal with a finger (docs/tickets/fase-3/07-telefono-y-puntero.md).
-const CHILE = 'https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u';
+const CHILE = 'https://nicosmico.github.io/verteles/chile/chile.m3u';
 const SPORTS_URL = 'https://lists.test/deportes.m3u';
 const SPORTS = `#EXTM3U
 #EXTINF:-1 tvg-id="dep1" group-title="sports",Deportes Uno
@@ -61,7 +61,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('one row has LISTA: CHILE ▾ on the left and compact ▲ ▼ on the right; the big buttons are gone', async ({ page }) => {
-  await expect(listButton(page)).toContainText('Chile');
+  await expect(listButton(page)).toContainText('Verteles Chile');
   await expect(page.getByText('Anterior', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Siguiente', { exact: true })).toHaveCount(0);
 
@@ -97,11 +97,11 @@ test('LISTA ▾ opens a sheet with the Listas, Explorar listas, Agregar por URL 
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page)).toContainText('Mis listas');
   await expect(sheet(page)).toContainText('1 de 10');
-  await expect(sheet(page)).toContainText('Chile');
+  await expect(sheet(page)).toContainText('Verteles Chile');
   await expect(sheet(page).getByRole('button', { name: 'Agregar por URL' })).toBeVisible();
   await expect(sheet(page).getByRole('button', { name: 'Ajustes' })).toBeVisible();
   await expectFinger(sheet(page).getByRole('button', { name: 'Agregar por URL' }));
-  await expectFinger(sheet(page).getByRole('button', { name: 'Opciones de Chile' }));
+  await expectFinger(sheet(page).getByRole('button', { name: 'Opciones de Verteles Chile' }));
 
   // A tap on the video behind it.
   await page.touchscreen.tap(195, 40);
@@ -174,11 +174,11 @@ test('choosing another Lista makes it the active one and tunes its Channel 1', a
 
   await listButton(page).tap();
   await expect(sheet(page)).toContainText('2 de 10');
-  await sheet(page).getByRole('button', { name: /^Chile/ }).tap();
+  await sheet(page).getByRole('button', { name: /^Verteles Chile/ }).tap();
 
   await expect(sheet(page)).toHaveCount(0);
   await expect(tuned(page)).toHaveText('24 horas');
-  await expect(listButton(page)).toContainText('Chile');
+  await expect(listButton(page)).toContainText('Verteles Chile');
 });
 
 test('Eliminar asks first, says how many Favoritos go, and then deletes the Lista; Cancelar leaves everything', async ({ page }) => {
@@ -210,14 +210,14 @@ test('Eliminar asks first, says how many Favoritos go, and then deletes the List
 
 test('the last Lista cannot be deleted', async ({ page }) => {
   await listButton(page).tap();
-  await sheet(page).getByRole('button', { name: 'Opciones de Chile' }).tap();
+  await sheet(page).getByRole('button', { name: 'Opciones de Verteles Chile' }).tap();
   await expect(sheet(page).getByRole('button', { name: 'Eliminar' })).toBeDisabled();
   await expect(sheet(page)).toContainText('No se puede eliminar la última lista');
 });
 
 test('Actualizar says it is up to date', async ({ page }) => {
   await listButton(page).tap();
-  await sheet(page).getByRole('button', { name: 'Opciones de Chile' }).tap();
+  await sheet(page).getByRole('button', { name: 'Opciones de Verteles Chile' }).tap();
   await sheet(page).getByRole('button', { name: 'Actualizar' }).tap();
   await expect(sheet(page).getByRole('status')).toContainText('Ya está al día');
 });

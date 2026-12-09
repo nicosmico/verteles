@@ -4,8 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 const tizenIndex = pathToFileURL(`${process.cwd()}/dist-tizen/index.html`).href;
 
-// Keep these tests offline: the Lista de Chile comes from the fixture, every other request fails.
+// Keep these tests offline: Verteles Chile comes from the fixture, every other request fails.
 const fixture = readFileSync('src/domain/playlist/fixtures/alplox-2026-11-26.m3u', 'utf8');
+const chileM3u = readFileSync('e2e/fixtures/chile.m3u', 'utf8');
+const CHILE_URL = /nicosmico\.github\.io\/verteles\/chile\/chile\.m3u/;
 test.beforeEach(async ({ page }) => {
   // An AVPlay that always plays: on "Canal no disponible" OK retries instead of opening the Selector. Tests may replace it.
   await page.addInitScript(() => {
@@ -26,7 +28,7 @@ test.beforeEach(async ({ page }) => {
     });
   });
   await page.route(/^https?:\/\//, (route) =>
-    /raw\.githubusercontent\.com/.test(route.request().url())
+    CHILE_URL.test(route.request().url())
       ? route.fulfill({ body: fixture, headers: { 'access-control-allow-origin': '*' } })
       : route.fulfill({ status: 503 }),
   );
@@ -276,6 +278,39 @@ test('on a TV, going Home releases AVPlay and coming back tunes the Channel agai
   await expect.poll(async () => (await calls()).filter((call) => call.startsWith('open ')).length).toBe(2);
   await expect(page.getByText('En vivo')).toBeVisible();
   expect((await calls()).at(-1)).toBe('play');
+});
+
+test('on a TV, the verteles-cors mark of chile.m3u is ignored: the Sources go in the order of the file', async ({ page }) => {
+  await page.addInitScript(() => {
+    const opened: string[] = [];
+    let listener: { oncurrentplaytime?: (ms: number) => void } = {};
+    Object.assign(window, {
+      __opened: opened,
+      webapis: {
+        avplay: {
+          open: (url: string) => opened.push(url),
+          close: () => {},
+          stop: () => {},
+          setDisplayRect: () => {},
+          setDisplayMethod: () => {},
+          setListener: (next: typeof listener) => (listener = next),
+          prepareAsync: (onSuccess: () => void) => setTimeout(onSuccess, 10),
+          play: () => setTimeout(() => listener.oncurrentplaytime?.(1), 10),
+        },
+      },
+    });
+  });
+  await page.route(CHILE_URL, (route) => route.fulfill({ body: chileM3u, headers: { 'access-control-allow-origin': '*' } }));
+  await page.goto(tizenIndex);
+  await expect(channel(page)).toHaveText('Canal 13');
+
+  await page.keyboard.press('9');
+  await page.keyboard.press('Enter');
+  await expect(channel(page)).toHaveText('24 Horas');
+  await expect(page.getByText('En vivo')).toBeVisible();
+  const opened = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
+  expect(opened.at(-1)).toBe('https://streams.test/chile/24h-a.m3u8');
+  expect(opened).not.toContain('https://streams.test/chile/24h-b.m3u8');
 });
 
 test('on a TV, AVPlay buffering shows Cargando… and live again once it completes', async ({ page }) => {

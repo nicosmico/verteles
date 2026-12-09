@@ -121,13 +121,13 @@ test('Eliminar asks in a full-panel confirmation with the Favoritos count, focus
   await page.keyboard.press('Enter');
 
   // The active Lista was deleted: Chile takes over and its Channel 1 is tuned.
-  await expect(mine(page)).toContainText('Deportes eliminada · Ahora ves Chile');
+  await expect(mine(page)).toContainText('Deportes eliminada · Ahora ves Verteles Chile');
   await expect(mine(page).getByRole('option', { name: /Deportes/ })).toHaveCount(0);
   await expect(mine(page)).toContainText('1 de 10');
   await expect(tuned(page)).toHaveText('24 horas');
   await expect(number(page)).toHaveText('001');
   expect(await storedValue(page, 'playlists')).toHaveLength(1);
-  expect(await storedValue(page, 'activePlaylist')).toContain('raw.githubusercontent.com');
+  expect(await storedValue(page, 'activePlaylist')).toBe('https://nicosmico.github.io/verteles/chile/chile.m3u');
   expect(await storedValue(page, 'favorites')).toHaveLength(1);
   // No orphan text left in Storage.
   expect(await storedValue(page, `playlist:${SPORTS_URL}`)).toBeUndefined();
@@ -145,7 +145,7 @@ test('without Favoritos the confirmation leaves that sentence out; ◀ ▶ move 
   await optionsOf(page, 1, 0); // Chile, not the active one
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(confirm(page)).toContainText('¿Eliminar Chile?');
+  await expect(confirm(page)).toContainText('¿Eliminar Verteles Chile?');
   await expect(confirm(page)).not.toContainText('Favorito');
   await expect(mine(page)).toContainText('Cancelar');
 
@@ -197,7 +197,7 @@ test.describe('on the TV (Tizen user agent)', () => {
     await expect(confirm(page).getByRole('button', { name: 'Eliminar' })).toHaveAttribute('data-focused', 'true');
     await page.keyboard.press('Enter');
 
-    await expect(mine(page)).toContainText('Chile eliminada');
+    await expect(mine(page)).toContainText('Verteles Chile eliminada');
     expect(await storedValue(page, 'playlists')).toHaveLength(1);
   });
 });
@@ -211,12 +211,12 @@ test('deleting a Lista that is not the active one leaves the video and the activ
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
 
-  await expect(mine(page)).toContainText('Chile eliminada');
-  await expect(mine(page).getByRole('option', { name: /Chile/ })).toHaveCount(0);
+  await expect(mine(page)).toContainText('Verteles Chile eliminada');
+  await expect(mine(page).getByRole('option', { name: /Verteles Chile/ })).toHaveCount(0);
   await expect(tuned(page)).toHaveText('Deportes Uno');
   expect(await storedValue(page, 'activePlaylist')).toBe(SPORTS_URL);
   expect(await storedValue(page, 'playlists')).toHaveLength(1);
-  expect(await storedValue(page, 'playlist:https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u')).toBeUndefined();
+  expect(await storedValue(page, 'playlist:https://nicosmico.github.io/verteles/chile/chile.m3u')).toBeUndefined();
 });
 
 test('the last Lista does not offer Eliminar: it is dimmed with the reason and cannot be reached', async ({ page }) => {

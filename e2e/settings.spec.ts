@@ -51,7 +51,7 @@ test('Ajustes → Canales ocultos → Mostrar brings a Channel back to the Selec
 
   await page.keyboard.press('Enter'); // Mostrar Radio ADN
   await expect(hiddenRows(page)).toHaveCount(1);
-  expect(await storedValue(page, 'hidden:https://raw.githubusercontent.com/Alplox/json-teles/refs/heads/main/channels.m3u')).toHaveLength(1);
+  expect(await storedValue(page, 'hidden:https://nicosmico.github.io/verteles/chile/chile.m3u')).toHaveLength(1);
 
   await page.keyboard.press('ArrowLeft'); // Ajustes
   await expect(settings(page).getByRole('option').first()).toContainText('1');
@@ -111,7 +111,7 @@ test('Actualizar listas ahora shows the result of each Lista and keeps the keys 
   await page.keyboard.press('Enter');
 
   const results = settings(page).getByRole('status');
-  await expect(results).toContainText('Chile');
+  await expect(results).toContainText('Verteles Chile');
   await expect(results).toContainText('Ya está al día');
   // Not blocked: ◀ goes back to the Selector at once.
   await page.keyboard.press('ArrowLeft');

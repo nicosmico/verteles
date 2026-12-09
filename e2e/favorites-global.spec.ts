@@ -97,7 +97,7 @@ test('a Favorito marked in Chile stays after switching Lista, names its Lista an
   await openFavoritos(page);
   const row = channels(page).getByRole('option').first();
   await expect(row).toContainText('24 horas');
-  await expect(row.getByTestId('row-list')).toHaveText('Chile');
+  await expect(row.getByTestId('row-list')).toHaveText('Verteles Chile');
   await expect(selector(page)).toContainText('Favoritos · todas las Listas');
   // Favoritos is not part of the Lista activa: its name stays as the title of the Grupos.
   await expect(selector(page).getByTestId('list-title')).toHaveText('Deportes');
@@ -129,7 +129,7 @@ test('Favoritos of two Listas each keep their Lista; Zapping walks them in order
 
   await openFavoritos(page);
   await expect(channels(page).getByRole('option')).toHaveCount(2);
-  await expect(channels(page).getByTestId('row-list')).toHaveText(['Chile', 'Deportes']);
+  await expect(channels(page).getByTestId('row-list')).toHaveText(['Verteles Chile', 'Deportes']);
   await page.keyboard.press('ArrowRight'); // On Deportes Uno, the Channel on screen.
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
@@ -175,7 +175,7 @@ test('Favoritos saved by phase 2 (only keys) become Favoritos of Chile without l
 
   await openFavoritos(page);
   await expect(channels(page).getByRole('option')).toHaveCount(2);
-  await expect(channels(page).getByTestId('row-list')).toHaveText(['Chile', 'Chile']);
+  await expect(channels(page).getByTestId('row-list')).toHaveText(['Verteles Chile', 'Verteles Chile']);
   await expect(channels(page)).toContainText('Radio ADN');
   // The copy was completed when the Channels showed up in the Lista.
   await expect.poll(() => storedValue(page, 'favorites')).toMatchObject([{ copy: { name: '24 horas' } }, { copy: { name: 'Radio ADN' } }]);
