@@ -120,5 +120,8 @@
     { "clave": "crtv chile [cl]", "nombre": "Crtv Chile", "grupo": "Entretenimiento", "alias": ["CRTV (Chile)"] }
   ],
   "excluir": [],
+  "excluirFuentes": [
+    "https://jireh-9-hls-video-cl-movistar.dps.live/hls-video/ey6283je82983je9823je8jowowiekldk9838274/13live/13live.smil/13live/livestream1/chunks.m3u8"
+  ],
   "grupos": { "Chile": "General" }
 }

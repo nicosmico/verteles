@@ -56,6 +56,11 @@ export interface ChileTable {
   canales: ChileTableChannel[];
   /** Names that are not wanted, whatever their spelling. */
   excluir?: string[];
+  /**
+   * Source URLs that are not wanted although their Channel is (e.g. a test signal with color bars listed as the
+   * Channel). The only Sources the merge ever drops: every other Source is kept, at worst at the end.
+   */
+  excluirFuentes?: string[];
   /** Translation of a Grupo of a Lista de origen to Spanish, for the ones iptv-org's categories do not cover. */
   grupos?: Record<string, string>;
 }
@@ -238,6 +243,7 @@ export function mergeChile(
   const byName = new Map<string, ChileTableChannel>();
   for (const channel of table.canales) for (const name of tableNames(channel)) if (!byName.has(name)) byName.set(name, channel);
   const excluded = new Set((table.excluir ?? []).map(normalizeName));
+  const excludedSources = new Set(table.excluirFuentes ?? []);
   const groups = new Map(Object.entries(table.grupos ?? {}).map(([from, to]) => [from.toLowerCase(), to]));
   const translate = (group: string) => groups.get(group.trim().toLowerCase()) ?? translateCategory(group);
 
@@ -249,7 +255,7 @@ export function mergeChile(
     stats.set(origin.id, stat);
     if (origin.active === false) continue;
     for (const item of parseEntries(origin.text)) {
-      if (!belongs(item, origin.filter)) continue;
+      if (!belongs(item, origin.filter) || excludedSources.has(item.url)) continue;
       const display = displayName(item.title);
       const normalized = normalizeName(item.title);
       if (!normalized || excluded.has(normalized)) continue;

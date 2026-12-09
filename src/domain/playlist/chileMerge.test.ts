@@ -100,6 +100,21 @@ describe('mergeChile', () => {
     expect(channels.map((c) => c.name)).toEqual(['TVN']);
   });
 
+  it('drops the Sources of `excluirFuentes` (a test signal), keeping the Channel and its other Sources', () => {
+    const { channels } = mergeChile(
+      [
+        alplox(...entry('Canal 13 (Señal de Pruebas) [CL]', 'https://test.example/bars.m3u8')),
+        iptvOrg(...entry('Canal 13 (Chile)', 'https://iptv.example/13.m3u8'), ...entry('Canal 13 (Chile)', 'https://test.example/bars.m3u8')),
+      ],
+      {
+        canales: [{ clave: 'canal 13 (senal de pruebas) [cl]', nombre: 'Canal 13', alias: ['Canal 13 (Chile)', 'Canal 13 (Señal de Pruebas)'] }],
+        excluirFuentes: ['https://test.example/bars.m3u8'],
+      },
+    );
+
+    expect(channels.map((c) => [c.key, c.name, c.sources])).toEqual([['canal 13 (senal de pruebas) [cl]', 'Canal 13', ['https://iptv.example/13.m3u8']]]);
+  });
+
   it('merges the Sources of one Channel without repeating a URL', () => {
     const { channels, report } = mergeChile(
       [
@@ -389,8 +404,8 @@ describe('Verteles Chile with the real Listas', () => {
     for (const channel of today) {
       const merged = keys.get(channel.key);
       expect(merged, channel.key).toBeDefined();
-      // Never a Source less than the Lista had.
-      for (const source of channel.sources) expect(merged?.sources, channel.key).toContain(source);
+      // Never a Source less than the Lista had, but the ones the table excludes on purpose (a test signal).
+      for (const source of channel.sources) if (!table.excluirFuentes?.includes(source)) expect(merged?.sources, channel.key).toContain(source);
     }
   });
 
@@ -413,8 +428,9 @@ describe('Verteles Chile with the real Listas', () => {
     expect(named('t13')).toHaveLength(1);
     expect(named('canal 13')).toHaveLength(1);
     const sourcesOf = (key: string) => result.channels.find((c) => c.key === key)?.sources.length ?? 0;
-    for (const key of ['canal 13 (senal de pruebas) [cl]', 'tvn [cl]', 'mega [cl]', 'ucv tv [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(3);
-    for (const key of ['t13 - teletrece [cl]', 'chilevision [cl]', 'tv chile [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(2);
+    for (const key of ['tvn [cl]', 'mega [cl]', 'ucv tv [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(3);
+    // Canal 13: Alplox's only entry is a test signal (color bars), excluded by URL; iptv-org and Free-TV bring the real ones.
+    for (const key of ['canal 13 (senal de pruebas) [cl]', 't13 - teletrece [cl]', 'chilevision [cl]', 'tv chile [cl]']) expect(sourcesOf(key), key).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps every Channel in a Grupo in Spanish', () => {
