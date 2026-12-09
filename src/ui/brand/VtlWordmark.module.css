@@ -1,0 +1,12 @@
+.wordmark {
+  display: block;
+  height: auto;
+}
+
+.letters {
+  fill: var(--color-text);
+}
+
+.amber {
+  fill: var(--color-accent);
+}
