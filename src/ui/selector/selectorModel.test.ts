@@ -588,3 +588,114 @@ describe('channelOptions', () => {
     expect(channelOptions('group')).toEqual(['favorite', 'hide']);
   });
 });
+
+describe('Probar otra fuente', () => {
+  const watching = (index: number, count: number) => ({ index, count });
+  const openWatching = (watchedSource: { index: number; count: number } | null, currentKey = 'tvn [cl]', scope: ZapScope = ALL_CHANNELS, favoriteKeys: string[] = []) =>
+    createSelectorModel({ channels: lista, favorites: resolveFavorites(favoriteKeys), scope, currentKey, listId: 'chile', watchedSource, visibleRows: 3 });
+
+  it('is offered last, for the Channel on screen with 2 or more Sources, with the number of the one it would try', () => {
+    const model = openWatching(watching(0, 3));
+
+    model.press('Right');
+
+    expect(model.view().menu?.items).toEqual(['favorite', 'hide', 'source']);
+    expect(model.view().menu?.nextSource).toEqual({ number: 2, of: 3 });
+  });
+
+  it('goes to the Source after the one playing, and from the last back to the first', () => {
+    const second = openWatching(watching(1, 3));
+    second.press('Right');
+    expect(second.view().menu?.nextSource).toEqual({ number: 3, of: 3 });
+
+    const last = openWatching(watching(2, 3));
+    last.press('Right');
+    expect(last.view().menu?.nextSource).toEqual({ number: 1, of: 3 });
+  });
+
+  it('is not offered with a single Source, or while nothing plays', () => {
+    for (const watched of [watching(0, 1), null]) {
+      const model = openWatching(watched);
+      model.press('Right');
+      expect(model.view().menu?.items).toEqual(['favorite', 'hide']);
+      expect(model.view().menu?.nextSource).toBeNull();
+    }
+  });
+
+  it('is not offered for a Channel that is not on screen', () => {
+    const model = openWatching(watching(0, 3));
+    model.press('Down'); // CNN Chile is not the one on screen.
+
+    model.press('Right');
+
+    expect(model.view().menu?.channel.name).toBe('CNN Chile');
+    expect(model.view().menu?.items).toEqual(['favorite', 'hide']);
+  });
+
+  it('is not offered for the same Channel of another Lista: a Favorito of another Lista is another Channel', () => {
+    const model = createSelectorModel({
+      channels: lista,
+      favorites: [],
+      scope: ALL_CHANNELS,
+      currentKey: 'tvn [cl]',
+      currentList: 'other',
+      listId: 'chile',
+      watchedSource: watching(0, 3),
+      visibleRows: 3,
+    });
+
+    model.press('Right');
+
+    expect(model.view().menu?.items).toEqual(['favorite', 'hide']);
+  });
+
+  it('in Favoritos, the Favorito on screen offers it after Quitar de Favoritos', () => {
+    const model = openWatching(watching(0, 2), 'tvn [cl]', { list: 'favorites' }, ['tvn [cl]']);
+
+    model.press('Right');
+
+    expect(model.view().menu?.items).toEqual(['favorite', 'source']);
+    expect(model.view().menu?.nextSource).toEqual({ number: 2, of: 2 });
+  });
+
+  it('OK on it chooses it, for the Channel with its menu open', () => {
+    const model = openWatching(watching(0, 3));
+    model.press('Right');
+    model.press('Down');
+    model.press('Down');
+
+    expect(model.press('Ok')).toEqual({ option: 'source', channel: expect.objectContaining({ name: 'TVN' }) });
+  });
+
+  it('follows the Source on screen while the Selector is open', () => {
+    const model = openWatching(watching(0, 3));
+
+    model.setWatchedSource(watching(1, 3));
+    model.press('Right');
+
+    expect(model.view().menu?.nextSource).toEqual({ number: 3, of: 3 });
+  });
+
+  it('a long press on a phone row: `choicesFor` says what the sheet offers', () => {
+    const model = openWatching(watching(0, 3));
+    const [, radio, tvn] = model.view().channels;
+
+    expect(model.choicesFor(tvn!)).toEqual({ items: ['favorite', 'hide', 'source'], nextSource: { number: 2, of: 3 } });
+    expect(model.choicesFor(radio!)).toEqual({ items: ['favorite', 'hide'], nextSource: null });
+  });
+
+  it('pointer: pickOption chooses it like a key does', () => {
+    const model = openWatching(watching(0, 2));
+    model.openMenuAt(2);
+
+    expect(model.pickOption(2)).toEqual({ option: 'source', channel: expect.objectContaining({ name: 'TVN' }) });
+  });
+});
+
+describe('channelOptions with Probar otra fuente', () => {
+  it('adds it last when the Channel can try another Source', () => {
+    expect(channelOptions('all', true)).toEqual(['favorite', 'hide', 'source']);
+    expect(channelOptions('favorites', true)).toEqual(['favorite', 'source']);
+    expect(channelOptions('all', false)).toEqual(['favorite', 'hide']);
+  });
+});

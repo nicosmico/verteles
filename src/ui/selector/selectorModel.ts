@@ -2,6 +2,7 @@ import type { RemoteKey } from '../../domain/remote/remoteKey';
 import type { Channel } from '../../domain/playlist/channel';
 import { groupLabel } from '../../domain/playlist/groupLabel';
 import { ALL_CHANNELS, type ZapScope } from '../../domain/playback/zapScope';
+import { nextSourceIndex } from '../../domain/playback/tuner';
 import { createFocusMap } from '../focus/focusMap';
 import { scrollToShow } from '../list/window';
 
@@ -16,16 +17,43 @@ export type SelectorGroup =
   | { kind: 'all'; label: 'Todos' }
   | { kind: 'group'; id: string; label: string };
 
-/** What Opciones del canal offers: mark or unmark the Favorito, or hide the Channel. */
-export type ChannelOption = 'favorite' | 'hide';
+/** What Opciones del canal offers: mark or unmark the Favorito, hide the Channel, or (the Channel on screen) try its next Source. */
+export type ChannelOption = 'favorite' | 'hide' | 'source';
 
-/** What Opciones del canal offers for a Channel listed in this kind of Grupo: Favoritos mixes Listas and keeps only its own option, so hiding is done from the Lista the Channel is in. */
-export const channelOptions = (kind: SelectorGroup['kind'] | undefined): ChannelOption[] => (kind === 'favorites' ? ['favorite'] : ['favorite', 'hide']);
+/** The Source the Channel on screen plays now (`index` in `channel.sources`), among the `count` it has. */
+export interface WatchedSource {
+  index: number;
+  count: number;
+}
+
+/** What «Probar otra fuente (2 de 3)» says: `number` is the Source it would try, counting from 1. */
+export interface NextSource {
+  number: number;
+  of: number;
+}
+
+/** What Opciones del canal offers a Channel: its options, and which Source «Probar otra fuente» would try (null when it is not offered). */
+export interface ChannelChoices {
+  items: ChannelOption[];
+  nextSource: NextSource | null;
+}
+
+/**
+ * What Opciones del canal offers for a Channel listed in this kind of Grupo: Favoritos mixes Listas and keeps only
+ * its own option, so hiding is done from the Lista the Channel is in. Probar otra fuente goes last, for the Channel
+ * on screen when it can try another Source.
+ */
+export const channelOptions = (kind: SelectorGroup['kind'] | undefined, canTrySource = false): ChannelOption[] => {
+  const items: ChannelOption[] = kind === 'favorites' ? ['favorite'] : ['favorite', 'hide'];
+  return canTrySource ? [...items, 'source'] : items;
+};
 
 /** The small menu of the Channel with focus (TV: ▶ on its row). */
 export interface ChannelMenu {
   channel: Channel;
   items: ChannelOption[];
+  /** The Source «Probar otra fuente» would try; null when the menu does not offer it. */
+  nextSource: NextSource | null;
   /** Index in `items` of the option with focus. */
   focused: number;
 }
@@ -65,6 +93,8 @@ interface Options {
   listId?: string;
   /** The Lista the Channel on screen comes from (a Favorito may be of another one); the Lista activa by default. */
   currentList?: string;
+  /** The Source the Channel on screen plays, for Probar otra fuente; null while nothing plays or it has no other Source. */
+  watchedSource?: WatchedSource | null;
   visibleRows: number;
 }
 
@@ -89,6 +119,7 @@ export function createSelectorModel(options: Options) {
   let first = 0;
   let groupsFirst = 0;
   let menu: ChannelMenu | null = null;
+  let watchedSource = options.watchedSource ?? null;
 
   const focus = createFocusMap<'groups' | 'channels'>({
     start: 'channels',
@@ -106,7 +137,13 @@ export function createSelectorModel(options: Options) {
     const channel = listed[index];
     return channel ? { tune: channel, scope: scopeOf(groups[group]) } : 'none';
   };
-  const optionsOf = (): ChannelOption[] => channelOptions(groups[group]?.kind);
+  /** Opciones del canal of a Channel listed in the current Grupo: Probar otra fuente only for the one on screen. */
+  const choicesOf = (channel: Channel): ChannelChoices => {
+    const onScreen = watchedSource !== null && watchedSource.count >= 2 && isCurrent(channel, currentKey, currentList);
+    const nextSource = onScreen && watchedSource ? { number: nextSourceIndex(watchedSource.index, watchedSource.count) + 1, of: watchedSource.count } : null;
+    return { items: channelOptions(groups[group]?.kind, nextSource !== null), nextSource };
+  };
+  const menuOf = (channel: Channel): ChannelMenu => ({ channel, ...choicesOf(channel), focused: 0 });
   /** *Listas* is the entry after the last Grupo. */
   const onLists = () => focus.current().zone === 'groups' && focus.current().index === groups.length;
   /** *Ajustes* is the entry after *Listas*. */
@@ -204,8 +241,16 @@ export function createSelectorModel(options: Options) {
       const channel = listed[index];
       if (!channel) return;
       focus.focus('channels', index);
-      menu = { channel, items: optionsOf(), focused: 0 };
+      menu = menuOf(channel);
     },
+
+    /** The Channel on screen plays another Source (or none): the next Opciones del canal say so. */
+    setWatchedSource(next: WatchedSource | null) {
+      watchedSource = next;
+    },
+
+    /** What Opciones del canal offers `channel` of the listed Grupo, for the phone's sheet (which has no menu of its own here). */
+    choicesFor: choicesOf,
 
     /** Pointer and touch: closes Opciones del canal, leaving the Selector as it is. */
     closeMenu() {
@@ -263,7 +308,7 @@ export function createSelectorModel(options: Options) {
         focus.press('Left');
       } else if (key === 'Right') {
         const channel = listed[index];
-        if (channel) menu = { channel, items: optionsOf(), focused: 0 };
+        if (channel) menu = menuOf(channel);
       }
       return 'none';
     },
