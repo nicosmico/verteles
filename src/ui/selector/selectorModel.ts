@@ -48,6 +48,13 @@ export const channelOptions = (kind: SelectorGroup['kind'] | undefined, canTrySo
   return canTrySource ? [...items, 'source'] : items;
 };
 
+/** What an option says in Opciones del canal (the TV panel and the phone's sheet share it). */
+export const optionLabel = (option: ChannelOption, { favorite, nextSource }: { favorite: boolean; nextSource: NextSource | null }): string => {
+  if (option === 'hide') return 'Ocultar canal';
+  if (option === 'source') return nextSource ? `Probar otra fuente (${nextSource.number} de ${nextSource.of})` : 'Probar otra fuente';
+  return favorite ? 'Quitar de Favoritos' : 'Agregar a Favoritos';
+};
+
 /** The small menu of the Channel with focus (TV: ▶ on its row). */
 export interface ChannelMenu {
   channel: Channel;

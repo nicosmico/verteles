@@ -319,7 +319,7 @@ describe('tuner with a memory of Sources', () => {
     tuner.tune(MEGA);
 
     expect(player.loads.map((load) => load.url)).toEqual(['https://c/mega.m3u8']);
-    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 0 });
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 2 });
   });
 
   it('forgets the remembered Source when it fails and goes on with the rest in the usual order', () => {
@@ -394,10 +394,10 @@ describe('tuner starting from a given Source (Probar otra fuente)', () => {
     tuner.tune(MEGA, { from: 1 });
 
     expect(urls(player)).toEqual(['https://b/mega.m3u8']);
-    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 0, channelSourceIndex: 1 });
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 1 });
 
     player.last.emit('playing');
-    expect(current()).toMatchObject({ status: 'playing', channelSourceIndex: 1 });
+    expect(current()).toMatchObject({ status: 'playing', sourceIndex: 1 });
   });
 
   it('goes on with the following Sources and wraps around, so the one it left is tried last', () => {
@@ -405,13 +405,13 @@ describe('tuner starting from a given Source (Probar otra fuente)', () => {
     tuner.tune(MEGA, { from: 1 });
 
     player.last.emit('error');
-    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 1, channelSourceIndex: 2 });
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 2 });
     player.last.emit('error');
-    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 2, channelSourceIndex: 0 });
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 0 });
     player.last.emit('playing');
 
     expect(urls(player)).toEqual(['https://b/mega.m3u8', 'https://c/mega.m3u8', 'https://a/mega.m3u8']);
-    expect(current()).toMatchObject({ status: 'playing', channelSourceIndex: 0 });
+    expect(current()).toMatchObject({ status: 'playing', sourceIndex: 0 });
   });
 
   it('is Canal no disponible only when every Source failed, the one it started from included', () => {
@@ -420,11 +420,11 @@ describe('tuner starting from a given Source (Probar otra fuente)', () => {
 
     player.last.emit('error');
     clock.advance(8000);
-    expect(current()).toMatchObject({ status: 'connecting', channelSourceIndex: 1 });
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 1 });
     player.last.emit('error');
 
     expect(urls(player)).toEqual(['https://c/mega.m3u8', 'https://a/mega.m3u8', 'https://b/mega.m3u8']);
-    expect(current()).toMatchObject({ status: 'unavailable', channelSourceIndex: 1 });
+    expect(current()).toMatchObject({ status: 'unavailable', sourceIndex: 1 });
   });
 
   it('starting from the first Source is the usual tune', () => {
@@ -436,21 +436,13 @@ describe('tuner starting from a given Source (Probar otra fuente)', () => {
     expect(urls(player)).toEqual(['https://a/mega.m3u8', 'https://b/mega.m3u8', 'https://c/mega.m3u8']);
   });
 
-  it("keeps `sourceIndex` as the position in the order tried and `channelSourceIndex` as the Channel's own, with no `from`", () => {
-    const { player, tuner, current } = setup();
-    tuner.tune(MEGA);
-    player.last.emit('error');
-
-    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 1, channelSourceIndex: 1 });
-  });
-
   it('retries a broken Source from the one the viewer chose', () => {
     const { player, tuner, current } = setup();
     tuner.tune(MEGA, { from: 1 });
     player.last.emit('playing');
     player.last.emit('error');
 
-    expect(current()).toMatchObject({ status: 'lost', channelSourceIndex: 1 });
+    expect(current()).toMatchObject({ status: 'lost', sourceIndex: 1 });
     expect(player.last.url).toBe('https://b/mega.m3u8');
   });
 
@@ -487,7 +479,7 @@ describe('tuner starting from a given Source, with a memory of Sources', () => {
     player.loads.length = 0;
     tuner.tune(MEGA, { from: 0 });
     expect(player.last.url).toBe('https://a/mega.m3u8');
-    expect(current()).toMatchObject({ status: 'connecting', channelSourceIndex: 0 });
+    expect(current()).toMatchObject({ status: 'connecting', sourceIndex: 0 });
     player.last.emit('playing');
 
     // A is the usual first Source: nothing to remember, the Channel opens on it.

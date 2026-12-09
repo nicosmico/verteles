@@ -187,6 +187,12 @@
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
 }
 
+/* «Probar otra fuente (2 de 3)» is longer than the other options. */
+.menuWide {
+  width: 580px;
+  max-width: 100%;
+}
+
 .menuTitle {
   padding: 4px 8px 12px;
   border-bottom: 2px solid var(--color-line);

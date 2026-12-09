@@ -30,10 +30,8 @@ export interface TunerState {
   channel: Channel;
   /** `buffering` is Cargando… (playing, waiting for data); `lost` is Sin señal (it broke mid-stream, trying the Sources again). */
   status: 'connecting' | 'playing' | 'buffering' | 'lost' | 'unavailable';
-  /** Position, in the order the Sources are being tried, of the one being tried or playing: what Conectando (n/m) counts. */
-  sourceIndex: number;
   /** Index in `channel.sources` (the Lista's order, the numbering the viewer sees) of the Source being tried or playing. */
-  channelSourceIndex: number;
+  sourceIndex: number;
   /** Time from tuning to the first frame, once playing; null after a recovery (not a first frame). */
   firstFrameMs: number | null;
   /** On `unavailable`: every Source failed because the browser blocked it, so the Channel works only on the TV app. */
@@ -86,7 +84,8 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
       const startedAt = clock.now();
       const ref = memory && memoryRef ? memoryRef(channel) : null;
       const sources = sourcesToTry(channel, from, memory, ref);
-      // The Source's index in the Channel (the Lista's order), for the number the viewer sees.
+      // The Source's index in the Channel (the Lista's order), which is what the state reports: the Sources may be
+      // tried in another order (the Fuente recordada first, or from the one the viewer chose).
       const own = (position: number) => Math.max(channel.sources.indexOf(sources[position] ?? ''), 0);
       // When playback broke after playing, within the last RECOVERY_WINDOW_MS: a Source that plays and breaks over and
       // over ends as Canal no disponible instead of looping. A new tune (also Reintentar) starts with none.
@@ -103,14 +102,13 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
           onChange({
             channel,
             status: 'unavailable',
-            sourceIndex: sources.length - 1,
-            channelSourceIndex: own(sources.length - 1),
+            sourceIndex: own(sources.length - 1),
             firstFrameMs: null,
             blockedByBrowser,
           });
           return;
         }
-        onChange({ channel, status: recovering ? 'lost' : 'connecting', sourceIndex, channelSourceIndex: own(sourceIndex), firstFrameMs: null });
+        onChange({ channel, status: recovering ? 'lost' : 'connecting', sourceIndex: own(sourceIndex), firstFrameMs: null });
 
         // connecting: waiting for the first frame; playing: past it; done: this load no longer counts.
         let phase: 'connecting' | 'playing' | 'done' = 'connecting';
@@ -147,7 +145,7 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             }
             phase = 'playing';
             if (memory && ref !== null) memory.played(ref, channel.sources, url);
-            onChange({ channel, status: 'playing', sourceIndex, channelSourceIndex: own(sourceIndex), firstFrameMs: recovering ? null : clock.now() - startedAt });
+            onChange({ channel, status: 'playing', sourceIndex: own(sourceIndex), firstFrameMs: recovering ? null : clock.now() - startedAt });
             return;
           }
           if (event === 'stalled') {
@@ -156,13 +154,13 @@ export function createTuner({ player, clock, sourceTimeoutMs, stallDelayMs = 500
             cancelStall = clock.setTimer(() => {
               if (current !== attempt || phase !== 'playing') return;
               buffering = true;
-              onChange({ channel, status: 'buffering', sourceIndex, channelSourceIndex: own(sourceIndex), firstFrameMs: null });
+              onChange({ channel, status: 'buffering', sourceIndex: own(sourceIndex), firstFrameMs: null });
             }, stallDelayMs);
           } else if (event === 'playing') {
             cancelStall();
             if (!buffering) return;
             buffering = false;
-            onChange({ channel, status: 'playing', sourceIndex, channelSourceIndex: own(sourceIndex), firstFrameMs: null });
+            onChange({ channel, status: 'playing', sourceIndex: own(sourceIndex), firstFrameMs: null });
           } else {
             finish();
             const at = clock.now();
