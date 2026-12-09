@@ -7,7 +7,7 @@
 Que las Fuentes que responden vayan primero, sin eliminar ninguna.
 
 - Probador en el script: `GET` del `.m3u8` (8 s de límite, 20 a la vez, sin `HEAD`); viva si responde 200 y el cuerpo empieza con `#EXTM3U`; si es una lista maestra, se pide una vez su primera variante.
-- Resultado por Fuente: `ok`, `geo` (403 / 451 o página de bloqueo: se trata como desconocida) o `falla` (timeout, 404, 410, DNS, cuerpo inválido). `chile.json` guarda las **fallas seguidas** por Fuente; con 3 seguidas, la Fuente pasa al final (pregunta 6).
+- Resultado por Fuente: `ok`, `geo` (403 / 451 o página de bloqueo: se trata como desconocida) o `falla` (timeout, 404, 410, DNS, cuerpo inválido). `chile.json` guarda las **fallas seguidas** por Fuente; con 3 seguidas, la Fuente pasa al final.
 - Ordenamiento puro en `chileMerge`: respondieron › desconocidas › fallando; dentro de cada grupo `https` antes que `http`, luego la prioridad del origen, la mejor calidad y las `[Geo-blocked]` al final. **Nunca se elimina una Fuente.**
 - El informe resume: Fuentes que responden, `geo`, fallando, y los Canales que quedaron sin ninguna viva.
 
