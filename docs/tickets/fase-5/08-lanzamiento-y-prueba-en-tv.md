@@ -8,9 +8,9 @@ Publicar `v0.6.0` con el workflow Release, instalarla en el televisor con `npm r
 
 ## Criterios de aceptación
 
-- [ ] Preguntas abiertas de la spec respondidas y reflejadas en ella; ADR-0013 aprobado; licencia de Free-TV confirmada (o apagado).
+- [ ] ADR-0013 aprobado; licencia de Free-TV confirmada (o apagado).
 - [ ] El job programado corrió al menos una vez por su cuenta (no solo a mano) y `chile.m3u` está publicado.
-- [ ] Release v0.6.0 publicado (web + build de Tizen); notas con el aviso de números nuevos si se eligió la opción B.
+- [ ] Release v0.6.0 publicado (web + build de Tizen); notas con el aviso de números nuevos y del nombre *Verteles Chile*.
 - [ ] **HITL:**
   - abrir la app desde `v0.4.0` conserva Favoritos, Canales ocultos y el último Canal;
   - la apertura → video no es más lenta que en `v0.4.0`;

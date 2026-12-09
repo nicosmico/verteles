@@ -9,7 +9,7 @@ Que todo corra solo y el archivo quede en una URL fija.
 - `.github/workflows/chile.yml`: una vez al día (`17 7 * * *` UTC) y `workflow_dispatch`; Node del `.nvmrc`; corre el script, revisa la cordura (≥ 80 % de los Canales de la corrida anterior, ningún Canal de la tabla sin Fuentes) y publica `chile/chile.m3u` y `chile/chile.json` en `gh-pages` (`target-folder: chile`, `clean: false`, `concurrency: gh-pages`).
 - **`deploy-web.yml` agrega `chile/` a `clean-exclude`**; si no, cada despliegue de la web borra el archivo. Se comprueba con un despliegue real.
 - Si la cordura falla o el script revienta, el job **falla sin publicar**; Pages sigue con el archivo anterior y GitHub avisa al dueño.
-- Numeración: el job escribe `data/chile/numeracion.json` en `main` solo cuando hay Canales nuevos (commit del bot, sin disparar otros workflows), o en `gh-pages/chile/` si `main` lo impide (pregunta 4).
+- Numeración: el job escribe `data/chile/numeracion.json` en `main` solo cuando hay Canales nuevos (commit del bot, sin disparar otros workflows).
 - Se verifica en `nicosmico.github.io` que el archivo responde con `Access-Control-Allow-Origin: *` y con tipo de contenido razonable, para la web de otros orígenes (previews).
 
 Demo: lanzar el job a mano, abrir `https://nicosmico.github.io/verteles/chile/chile.m3u` y agregarlo en la app por URL; lanzar un despliegue de la web y ver que el archivo sigue ahí.

@@ -1,4 +1,4 @@
-# 03 — Fuentes de origen y descarga con respaldo
+# 03 — Listas de origen y última copia buena
 
 **Tipo:** AFK · **Depende de:** 01 · **Issue:** pendiente
 
@@ -6,7 +6,7 @@
 
 Que el generador baje de verdad las Listas de origen y no dependa de que todas respondan.
 
-- `data/chile/fuentes.json` con las Listas de origen: Alplox, iptv-org `cl.m3u` y Free-TV (`playlist.m3u8`, solo `tvg-country="CL"`), cada una con `id`, `url`, `prioridad`, `activa` y `licencia`. Alplox primero (curada y solo `https`).
+- `data/chile/origenes.json` con las Listas de origen: Alplox, iptv-org `cl.m3u` y Free-TV (`playlist.m3u8`, solo `tvg-country="CL"`), cada una con `id`, `url`, `prioridad`, `activa` y `licencia`. Alplox primero (curada y solo `https`).
 - `scripts/chile.mjs` (solo red y archivos): descarga cada origen con tiempo límite y tope de tamaño, y pasa el texto a `chileMerge`. Cada descarga buena se guarda como **última copia buena**; si falla, se usa esa copia y el informe lo dice.
 - Filtros por origen: Alplox por `[CL]`, iptv-org entero (también las 6 `.cl` que solo trae `index.m3u`, si se decide), Free-TV por `tvg-country`. Las cabeceras `http-referrer` y `http-user-agent` se ignoran (como en la fase 3).
 - Las señales de pago de Latinoamérica quedan al final; `excluir` permite sacarlas.
@@ -18,7 +18,7 @@ Demo: `node scripts/chile.mjs` baja los tres orígenes y deja `chile.m3u` con �
 
 - [ ] Unit (TDD, con un `fetch` falso): origen que falla usa su última copia buena; origen apagado (`activa: false`) se omite; tope de tamaño; cada origen con su filtro.
 - [ ] El informe cuenta Canales y Fuentes por origen y marca cuáles vienen de una copia vieja.
-- [ ] Free-TV se puede apagar sin tocar código (pregunta 2).
+- [ ] Free-TV se puede apagar sin tocar código (`activa: false`), y su licencia queda revisada y anotada; si no es clara, se apaga.
 - [ ] Los números de la spec se reproducen con los archivos reales (≈ 270 Canales, 358 Fuentes distintas).
 
 ## Notas

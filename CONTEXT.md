@@ -21,7 +21,15 @@ La Lista que arma el usuario marcando Canales de cualquier Lista importada, en e
 _Avoid_: favoritos como filtro
 
 **Lista activa** (`activePlaylist`):
-La Lista que se está viendo (al inicio, la Lista de Chile; el usuario puede agregar otras y cambiarla). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
+La Lista que se está viendo (al inicio, *Verteles Chile*; el usuario puede agregar otras y cambiarla). Siempre hay exactamente una. El Zapping recorre su Alcance del Zapping, que puede ser un Grupo suyo o Favoritos.
+
+**Verteles Chile** (`VERTELES_CHILE`):
+La Lista de Chile que arma Verteles: un job diario une las Listas de origen (Alplox, iptv-org, Free-TV), numera seguido desde el 1 con los Canales principales primero y publica `chile.m3u` en GitHub Pages. Es la única Lista que viene cargada. Lleva el nombre de la app para no confundirse con sus Listas de origen. Antes de `v0.6.0` se llamaba *Chile* y era la de Alplox.
+_Avoid_: Lista de Alplox, Chile (a secas)
+
+**Lista de origen** (`ChileOrigin`):
+Una Lista pública de la que se arma Verteles Chile (`data/chile/origenes.json`), con un interruptor interno `activa`. No la ve el espectador.
+_Avoid_: fuente (una Fuente es la URL de stream de un Canal)
 
 **Agregar por URL** (`AddPlaylist`):
 El formulario de panel completo, abierto desde la entrada *Agregar por URL* (*Si tienes el enlace de una lista*) de Mis Listas: campo de URL y nombre (propuesto desde la URL, editable). Si la Lista se descarga y trae al menos un Canal, se guarda y pasa a ser la Lista activa; si no, dice "No se pudo descargar la lista" o "El archivo no es una lista M3U" y no guarda nada. En el televisor Back lo cancela y vuelve a Mis Listas.
@@ -32,7 +40,7 @@ La entrada de Mis Listas (*Elige un país y mira sus canales*) que abre el catá
 _Avoid_: Listas sugeridas (como nombre de la vista), catálogo (en la UI)
 
 **Lista sugerida** (`SuggestedPlaylist`):
-Una Lista importada que la app ofrece lista para agregar: Chile, que viene agregada y activa, y las **Listas sugeridas por país** de iptv-org (una por país, ≈ 250), que se eligen desde *Explorar listas*, se descargan de `iptv-org.github.io` y quedan como cualquier Lista (nombre: el país en español). Los países ya agregados dicen `AGREGADA`; uno sin Lista dice "Este país no tiene canales en el catálogo". Al importarlas, el Canal pierde los sufijos de calidad y banderas (`(1080p)`, `[Geo-blocked]`), sus calidades son Fuentes de un solo Canal y los Grupos salen en español.
+Una Lista importada que la app ofrece lista para agregar: Verteles Chile, que viene agregada y activa, y las **Listas sugeridas por país** de iptv-org (una por país, ≈ 250), que se eligen desde *Explorar listas*, se descargan de `iptv-org.github.io` y quedan como cualquier Lista (nombre: el país en español). Los países ya agregados dicen `AGREGADA`; uno sin Lista dice "Este país no tiene canales en el catálogo". Al importarlas, el Canal pierde los sufijos de calidad y banderas (`(1080p)`, `[Geo-blocked]`), sus calidades son Fuentes de un solo Canal y los Grupos salen en español.
 _Avoid_: lista por defecto, preset
 
 **Mis Listas** (`MyPlaylists`):

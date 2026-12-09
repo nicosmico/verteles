@@ -1,23 +1,22 @@
-# 06 — La app usa `chile.m3u` y migra sin pérdida
+# 06 — Verteles Chile: la app usa `chile.m3u` y migra sin pérdida
 
 **Tipo:** AFK · **Depende de:** 02, 05 · **Issue:** pendiente
 
 ## Qué construir
 
-Lo que el espectador nota: la Lista de Chile es la nueva, y no pierde nada al actualizar.
+Lo que el espectador nota: la Lista se llama *Verteles Chile*, es la nueva, y no pierde nada al actualizar.
 
-- `suggested.ts`: *Chile* pasa a `https://nicosmico.github.io/verteles/chile/chile.m3u`, con la URL de Alplox como **respaldo** (con el filtro `CL`). Si `chile.m3u` no baja y no hay copia, se usa el respaldo, y la app sigue como hoy.
-- **Migración** en `library.ts`: la Lista de Chile conserva su `id` (la URL de Alplox) y cambia su `url`; así Favoritos (`listId`), Canales ocultos (`hidden:<id>`) y la Lista activa siguen apuntando bien. Quien eliminó Chile no la recupera; instalaciones nuevas empiezan con la URL nueva.
-- La copia guardada es por `url`: tras actualizar, la primera apertura sintoniza el último Canal con sus Fuentes ya guardadas y baja el archivo; sin red, usa la copia antigua de Alplox; cuando la nueva está lista, borra la antigua.
-- Diagnóstico muestra de dónde vino la Lista activa (`chile.m3u` o respaldo).
+- `suggested.ts`: *Chile* pasa a llamarse **Verteles Chile** y a `https://nicosmico.github.io/verteles/chile/chile.m3u`. Es la única Lista que viene cargada. Sin Lista de respaldo: si `chile.m3u` no baja, se usa la copia guardada; sin copia (instalación nueva sin red), el error de siempre con Reintentar.
+- **Migración** en `library.ts`: la Lista de Chile conserva su `id` (la URL de Alplox) y cambia su `url` y su nombre (a *Verteles Chile*, salvo que el espectador lo haya cambiado); así Favoritos (`listId`), Canales ocultos (`hidden:<id>`) y la Lista activa siguen apuntando bien. Quien eliminó Chile no la recupera; instalaciones nuevas empiezan con la URL nueva.
+- La copia guardada es por `url`: tras actualizar, la primera apertura sintoniza el último Canal con sus Fuentes ya guardadas y baja el archivo; sin red, sigue con la copia antigua; cuando la nueva está lista, borra la antigua.
 - Las claves coinciden con las de hoy (ticket 01), así que nada de lo guardado por clave se rompe.
 
-Demo: con el estado de `v0.4.0` (Favorito, Canal oculto, último Canal) abrir la versión nueva y ver los tres intactos con ≈ 270 Canales; apagar la red de `chile.m3u` y ver que entra el respaldo.
+Demo: con el estado de `v0.4.x` (Favorito, Canal oculto, último Canal) abrir la versión nueva y ver *Verteles Chile* con los tres intactos y ≈ 270 Canales; apagar la red de `chile.m3u` y ver que sigue la copia guardada.
 
 ## Criterios de aceptación
 
-- [ ] Unit (TDD): lectura del registro de `v0.4.x` (misma `id`, nueva `url`, con `respaldo`); Chile eliminada sigue eliminada; instalación nueva; límite de 10 Listas intacto.
-- [ ] E2E (Listas de ejemplo locales): estado antiguo con Favorito, Canal oculto y último Canal → tras migrar los tres siguen; `chile.m3u` caído → entra el respaldo y se ve igual que hoy; Actualizar funciona con ambas rutas.
+- [ ] Unit (TDD): lectura del registro de `v0.4.x` (misma `id`, nueva `url`, nombre *Verteles Chile*; un nombre cambiado por el espectador se respeta); Chile eliminada sigue eliminada; instalación nueva; límite de 10 Listas intacto.
+- [ ] E2E (Listas de ejemplo locales): estado antiguo con Favorito, Canal oculto y último Canal → tras migrar los tres siguen; `chile.m3u` caído → sigue la copia guardada; Actualizar baja el archivo nuevo.
 - [ ] Sin cambio en el tamaño del JS inicial (< 60 KiB gzip).
 - [ ] Apertura → video sin cambio frente a `v0.4.0` en el emulador/medición local.
 
