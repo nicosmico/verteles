@@ -35,9 +35,7 @@ export default defineConfig({
       name: 'iphone',
       testMatch: /phone[\w-]*\.spec\.ts$/,
       grepInvert: /@chromium-only/,
-      // No service worker here: the app's offline start and updates have their own spec (pwa.spec.ts, Chromium),
-      // and the phone flows should not depend on a worker's timing in an engine this spec cannot try locally.
-      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure', serviceWorkers: 'block' },
+      use: { ...devices['iPhone 13'], baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
     },
   ],
   webServer: {
