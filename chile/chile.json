@@ -1,5 +1,5 @@
 {
-  "generadoEn": "2026-12-12T00:27:39.822Z",
+  "generadoEn": "2026-12-12T23:04:11.179Z",
   "canales": 261,
   "conVariasFuentes": 67,
   "fuentes": 365,
@@ -225,7 +225,7 @@
       "canales": 104,
       "fuentes": 181,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-12T00:27:39.700Z",
+      "descargadoEn": "2026-12-12T23:04:11.092Z",
       "error": null
     },
     {
@@ -236,7 +236,7 @@
       "canales": 224,
       "fuentes": 176,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-12T00:27:39.700Z",
+      "descargadoEn": "2026-12-12T23:04:11.092Z",
       "error": null
     },
     {
@@ -247,20 +247,20 @@
       "canales": 26,
       "fuentes": 8,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-12T00:27:39.700Z",
+      "descargadoEn": "2026-12-12T23:04:11.092Z",
       "error": null
     }
   ],
   "prueba": {
     "desde": "fuera de Chile (runner de GitHub): una Fuente que solo responde en Chile puede verse caída o bloqueada aquí",
-    "probadoEn": "2026-12-12T00:27:39.822Z",
+    "probadoEn": "2026-12-12T23:04:11.179Z",
     "fuentes": 363,
-    "ok": 283,
-    "geo": 25,
+    "ok": 284,
+    "geo": 24,
     "falla": 55,
     "fallando": 0,
     "sinProbar": 0,
-    "conCors": 283,
+    "conCors": 284,
     "canalesSinFuenteViva": [
       "telecanal [cl]",
       "chv noticias [cl]",
@@ -296,11 +296,11 @@
       "opinionsur [cl]",
       "radio via libre [cl]",
       "rewind tv [cl]",
+      "rial tv [cl]",
       "telecauquenes [cl]",
       "tne [cl]",
       "v classic tv [cl]",
       "vida nueva tv [cl]",
-      "zona latina [cl]",
       "zona play tv [cl]",
       "disney channel latin america panregional hd [cl]",
       "disney channel latin america south [cl]",
@@ -1383,9 +1383,9 @@
       "cors": true
     },
     "https://5ff3d9babae13.streamlock.net:1936/jwagpqxehu/jwagpqxehu/playlist.m3u8": {
-      "estado": "geo",
+      "estado": "ok",
       "fallasSeguidas": 0,
-      "cors": false
+      "cors": true
     },
     "https://unlimited2-cl-isp.dps.live/vtv/vtv.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1833,9 +1833,9 @@
       "cors": false
     },
     "https://5eaccbab48461.streamlock.net:1936/8124/8124/playlist.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://streaming.purum.cl/ritoquetv/index.m3u8": {
       "estado": "ok",
@@ -1968,9 +1968,9 @@
       "cors": true
     },
     "http://45.170.130.224:8000/play/a00x/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://tv1.mediacp.eu:3131/live/dilxbgxylive.m3u8": {
       "estado": "falla",

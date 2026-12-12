@@ -425,7 +425,7 @@ https://tls-cl.cdnz.cl/umag2/live/playlist.m3u8
 https://5ff3d9babae13.streamlock.net/jwagpqxehu/jwagpqxehu/playlist.m3u8
 #EXTINF:-1 tvg-id="vision plus tv melipilla [cl]" tvg-chno="115" tvg-logo="https://visionplustv.cl/wp-content/uploads/2024/06/VP017.png" group-title="General" verteles-cors="1",Vision Plus TV Melipilla [CL]
 https://5ff3d9babae13.streamlock.net:443/jwagpqxehu/jwagpqxehu/playlist.m3u8
-#EXTINF:-1 tvg-id="vision plus tv melipilla [cl]" tvg-chno="115" tvg-logo="https://visionplustv.cl/wp-content/uploads/2024/06/VP017.png" group-title="General",Vision Plus TV Melipilla [CL]
+#EXTINF:-1 tvg-id="vision plus tv melipilla [cl]" tvg-chno="115" tvg-logo="https://visionplustv.cl/wp-content/uploads/2024/06/VP017.png" group-title="General" verteles-cors="1",Vision Plus TV Melipilla [CL]
 https://5ff3d9babae13.streamlock.net:1936/jwagpqxehu/jwagpqxehu/playlist.m3u8
 #EXTINF:-1 tvg-id="vtv [cl]" tvg-chno="116" tvg-logo="https://graph.facebook.com/canalvtvcl/picture?width=800&height=800" group-title="General" verteles-cors="1",VTV [CL]
 https://unlimited2-cl-isp.dps.live/vtv/vtv.smil/playlist.m3u8
@@ -607,7 +607,7 @@ https://live.tvcontrolcp.com:8081/radiozona/index.m3u8
 https://vdochile.com:3864/stream/play.m3u8
 #EXTINF:-1 tvg-id="rewind tv [cl]" tvg-chno="201" tvg-logo="https://i.imgur.com/OG0RC2e.png" group-title="Música",Rewind TV [CL]
 https://tls-cl.cdnz.cl/rewindtv/live/playlist.m3u8
-#EXTINF:-1 tvg-id="rial tv [cl]" tvg-chno="202" tvg-logo="https://i.imgur.com/zcwQyPI.png" group-title="General" verteles-cors="1",Rial TV [CL]
+#EXTINF:-1 tvg-id="rial tv [cl]" tvg-chno="202" tvg-logo="https://i.imgur.com/zcwQyPI.png" group-title="General",Rial TV [CL]
 https://5eaccbab48461.streamlock.net:1936/8124/8124/playlist.m3u8
 #EXTINF:-1 tvg-id="ritoque tv [cl]" tvg-chno="203" tvg-logo="https://i.imgur.com/nTVJcFA.png" group-title="Música" verteles-cors="1",Ritoque TV [CL]
 https://streaming.purum.cl/ritoquetv/index.m3u8
@@ -663,7 +663,7 @@ https://mc.servidor.stream:19360/8240/8240.m3u8
 https://unlimited1-us.dps.live/vtv/vtv.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="wapp [cl]" tvg-chno="229" tvg-logo="https://i.imgur.com/Bv1yJ1d.png" group-title="Estilo de vida" verteles-cors="1",Wapp [CL]
 https://stream.wapptv.cl/video/index.m3u8
-#EXTINF:-1 tvg-id="zona latina [cl]" tvg-chno="230" tvg-logo="https://i.imgur.com/lMyZZtk.png" group-title="Otros",Zona Latina [CL]
+#EXTINF:-1 tvg-id="zona latina [cl]" tvg-chno="230" tvg-logo="https://i.imgur.com/lMyZZtk.png" group-title="Otros" verteles-cors="1",Zona Latina [CL]
 http://45.170.130.224:8000/play/a00x/index.m3u8
 #EXTINF:-1 tvg-id="zona play tv [cl]" tvg-chno="231" tvg-logo="https://i.imgur.com/GewcpHv.png" group-title="Entretenimiento",Zona Play TV [CL]
 https://tv1.mediacp.eu:3131/live/dilxbgxylive.m3u8
