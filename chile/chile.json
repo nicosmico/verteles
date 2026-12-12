@@ -1,5 +1,5 @@
 {
-  "generadoEn": "2026-12-11T00:04:52.859Z",
+  "generadoEn": "2026-12-12T00:27:39.822Z",
   "canales": 261,
   "conVariasFuentes": 67,
   "fuentes": 365,
@@ -225,7 +225,7 @@
       "canales": 104,
       "fuentes": 181,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-11T00:04:52.665Z",
+      "descargadoEn": "2026-12-12T00:27:39.700Z",
       "error": null
     },
     {
@@ -236,7 +236,7 @@
       "canales": 224,
       "fuentes": 176,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-11T00:04:52.665Z",
+      "descargadoEn": "2026-12-12T00:27:39.700Z",
       "error": null
     },
     {
@@ -247,20 +247,20 @@
       "canales": 26,
       "fuentes": 8,
       "copiaVieja": false,
-      "descargadoEn": "2026-12-11T00:04:52.665Z",
+      "descargadoEn": "2026-12-12T00:27:39.700Z",
       "error": null
     }
   ],
   "prueba": {
     "desde": "fuera de Chile (runner de GitHub): una Fuente que solo responde en Chile puede verse caída o bloqueada aquí",
-    "probadoEn": "2026-12-11T00:04:52.859Z",
+    "probadoEn": "2026-12-12T00:27:39.822Z",
     "fuentes": 363,
-    "ok": 272,
-    "geo": 26,
-    "falla": 65,
+    "ok": 283,
+    "geo": 25,
+    "falla": 55,
     "fallando": 0,
     "sinProbar": 0,
-    "conCors": 272,
+    "conCors": 283,
     "canalesSinFuenteViva": [
       "telecanal [cl]",
       "chv noticias [cl]",
@@ -284,30 +284,21 @@
       "radio graneros tv [cl]",
       "subela radio [cl]",
       "radio romantica tv [cl]",
-      "tvr television regional [cl]",
-      "ua tv (u. autonoma) [cl]",
-      "uatv [cl]",
+      "tv uct (u. catolica de temuco) [cl]",
       "ufromedios [cl]",
+      "umag tv (u. de magallanes) [cl]",
       "umag tv 2 (u. de magallanes) [cl]",
       "arica tv [cl]",
       "buin somos todos [cl]",
       "docevision [cl]",
       "el radar [cl]",
-      "epa! tv [cl]",
-      "estacion limache tv [cl]",
-      "fm plus tv [cl]",
       "juntos tv (chile) [cl]",
-      "oli tv (chile) [cl]",
       "opinionsur [cl]",
       "radio via libre [cl]",
       "rewind tv [cl]",
-      "rial tv [cl]",
-      "san nicolas tv [cl]",
-      "solo bailalo [cl]",
       "telecauquenes [cl]",
-      "tendencias prime [cl]",
+      "tne [cl]",
       "v classic tv [cl]",
-      "via x [cl]",
       "vida nueva tv [cl]",
       "zona latina [cl]",
       "zona play tv [cl]",
@@ -1211,15 +1202,15 @@
       "fallasSeguidas": 0,
       "cors": true
     },
-    "https://v2.tustreaming.cl/tevex/index.m3u8": {
+    "https://v4.tustreaming.cl:443/tevexinter/index.m3u8": {
       "estado": "ok",
       "fallasSeguidas": 0,
       "cors": true
     },
-    "https://v4.tustreaming.cl:443/tevexinter/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+    "https://v2.tustreaming.cl/tevex/index.m3u8": {
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://tvcosta.gleeze.com/memfs/39cef946-1aac-4418-8df8-6d8ff6d0a680.m3u8": {
       "estado": "ok",
@@ -1242,19 +1233,19 @@
       "cors": true
     },
     "https://unlimited1-cl-isp.dps.live/uct/uct.smil/playlist.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://unlimited2-cl-isp.dps.live/uct/uct.smil/playlist.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://unlimited1-us.dps.live/uct/uct.smil/playlist.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://v1.tustreaming.cl/tv5linares/index.m3u8": {
       "estado": "ok",
@@ -1282,19 +1273,19 @@
       "cors": true
     },
     "https://redirector.dps.live/hls/tvr/playlist.m3u8": {
-      "estado": "geo",
+      "estado": "ok",
       "fallasSeguidas": 0,
-      "cors": false
+      "cors": true
     },
     "https://unlimited1-cl-isp.dps.live/tvr/tvr.smil/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://unlimited1-us.dps.live/tvr/tvr.smil/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://unlimited6-cl.dps.live/tvu/tvu.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1327,24 +1318,24 @@
       "cors": true
     },
     "https://unlimited2-cl-isp.dps.live/uatv/uatv.smil/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://unlimited1-cl-isp.dps.live/uatv/uatv.smil/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://pantera1-100gb-cl-movistar.dps.live/uatv/uatv.smil/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://unlimited1-us.dps.live/uatv/uatv.smil/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://pantera1-100gb-cl-movistar.dps.live/ucvtveventos/ucvtveventos.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1372,9 +1363,9 @@
       "cors": false
     },
     "https://tls-cl.cdnz.cl/umag1/ngrp:live_all/playlist.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://tls-cl.cdnz.cl/umag2/live/playlist.m3u8": {
       "estado": "falla",
@@ -1392,9 +1383,9 @@
       "cors": true
     },
     "https://5ff3d9babae13.streamlock.net:1936/jwagpqxehu/jwagpqxehu/playlist.m3u8": {
-      "estado": "ok",
+      "estado": "geo",
       "fallasSeguidas": 0,
-      "cors": true
+      "cors": false
     },
     "https://unlimited2-cl-isp.dps.live/vtv/vtv.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1567,14 +1558,14 @@
       "cors": true
     },
     "https://live-evg10.tv360.bitel.com.pe/bitel/epatv/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://v4.tustreaming.cl/limachemovil/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://unlimited1-cl-isp.dps.live/supersonikatv/supersonikatv.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1582,9 +1573,9 @@
       "cors": true
     },
     "https://v2.tustreaming.cl/fmplus/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://multimedia.fortalezatv.cl/video/video.m3u8": {
       "estado": "ok",
@@ -1687,9 +1678,9 @@
       "cors": true
     },
     "https://v4.tustreaming.cl/retroplaytv/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://183.bozztv.com/giatv/giatv-opinionsurc/opinionsurc/playlist.m3u8": {
       "estado": "falla",
@@ -1842,9 +1833,9 @@
       "cors": false
     },
     "https://5eaccbab48461.streamlock.net:1936/8124/8124/playlist.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://streaming.purum.cl/ritoquetv/index.m3u8": {
       "estado": "ok",
@@ -1862,9 +1853,9 @@
       "cors": true
     },
     "https://v4.tustreaming.cl/sannicolastv/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://pantera1-100gb-cl-movistar.dps.live/smtv/smtv.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1877,9 +1868,9 @@
       "cors": true
     },
     "https://5ff3d9babae13.streamlock.net/8000/8000/playlist.m3u8": {
-      "estado": "geo",
+      "estado": "ok",
       "fallasSeguidas": 0,
-      "cors": false
+      "cors": true
     },
     "https://surtv-2.mddsoluciones.cl/play/ZZZ-WEB-001:ULpj2JxXM9/live/surtvweb/playlist.m3u8": {
       "estado": "ok",
@@ -1907,9 +1898,9 @@
       "cors": true
     },
     "https://v4.tustreaming.cl/tendenciastv/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://unlimited1-us.dps.live/thema/thema.smil/playlist.m3u8": {
       "estado": "ok",
@@ -1917,9 +1908,9 @@
       "cors": true
     },
     "https://v2.tustreaming.cl/tnetv/index.m3u8": {
-      "estado": "ok",
-      "fallasSeguidas": 0,
-      "cors": true
+      "estado": "falla",
+      "fallasSeguidas": 1,
+      "cors": false
     },
     "https://tvturf4.janus.cl/playlist/stream.m3u8?d=w&id=": {
       "estado": "ok",
@@ -1962,9 +1953,9 @@
       "cors": true
     },
     "http://45.170.130.224:8000/play/a025/index.m3u8": {
-      "estado": "falla",
-      "fallasSeguidas": 1,
-      "cors": false
+      "estado": "ok",
+      "fallasSeguidas": 0,
+      "cors": true
     },
     "https://mc.servidor.stream:19360/8240/8240.m3u8": {
       "estado": "falla",
