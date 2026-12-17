@@ -357,7 +357,7 @@ https://mediacp.nnw.cl:19360/temucotelevision/temucotelevision.m3u8
 https://v4.tustreaming.cl:443/tevexinter/index.m3u8
 #EXTINF:-1 tvg-id="tevex oficial [cl]" tvg-chno="99" tvg-logo="https://tevex.cl/wp-content/uploads/2021/01/logo_tevex_formato_3.svg" group-title="General" verteles-cors="1",Tevex Oficial [CL]
 https://v2.tustreaming.cl/tevex/index.m3u8
-#EXTINF:-1 tvg-id="tv costa [cl]" tvg-chno="100" tvg-logo="https://tvcosta.cl/wp-content/uploads/2022/12/TV-Costa.jpg" group-title="General" verteles-cors="1",TV Costa [CL]
+#EXTINF:-1 tvg-id="tv costa [cl]" tvg-chno="100" tvg-logo="https://tvcosta.cl/wp-content/uploads/2022/12/TV-Costa.jpg" group-title="General",TV Costa [CL]
 https://tvcosta.gleeze.com/memfs/39cef946-1aac-4418-8df8-6d8ff6d0a680.m3u8
 #EXTINF:-1 tvg-id="t-vinet digital [cl]" tvg-chno="101" tvg-logo="https://tvinet.cl/site/wp-content/uploads/cropped-channels4_profile-192x192.jpg" group-title="General" verteles-cors="1",T-Vinet Digital [CL]
 https://unlimited6-cl.dps.live/inet2/inet2.smil/playlist.m3u8
@@ -399,13 +399,13 @@ https://unlimited1-cl-isp.dps.live/campustv/campustv.smil/playlist.m3u8
 https://pantera1-100gb-cl-movistar.dps.live/campustv/campustv.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="utalcatv (u. de talca) - campus tv [cl]" tvg-chno="107" tvg-logo="https://tv.utalca.cl/wp-content/uploads/2023/10/cropped-Isologo-UTalcaTV-3-32x32.png" group-title="General" verteles-cors="1",UTalcaTV (U. de Talca) - Campus TV [CL]
 https://unlimited1-us.dps.live/campustv/campustv.smil/campustv/livestream1/chunks.m3u8
-#EXTINF:-1 tvg-id="ua tv (u. autonoma) [cl]" tvg-chno="108" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/UATV.png/320px-UATV.png" group-title="General" verteles-cors="1",UA TV (U. Autonoma) [CL]
+#EXTINF:-1 tvg-id="ua tv (u. autonoma) [cl]" tvg-chno="108" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/UATV.png/320px-UATV.png" group-title="General",UA TV (U. Autonoma) [CL]
 https://unlimited2-cl-isp.dps.live/uatv/uatv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="ua tv (u. autonoma) [cl]" tvg-chno="108" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/UATV.png/320px-UATV.png" group-title="General" verteles-cors="1",UA TV (U. Autonoma) [CL]
+#EXTINF:-1 tvg-id="ua tv (u. autonoma) [cl]" tvg-chno="108" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/5/58/UATV.png/320px-UATV.png" group-title="General",UA TV (U. Autonoma) [CL]
 https://unlimited1-cl-isp.dps.live/uatv/uatv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="uatv [cl]" tvg-chno="109" tvg-logo="https://graph.facebook.com/uatvnoticias/picture?width=800&height=800" group-title="General" verteles-cors="1",UATV [CL]
+#EXTINF:-1 tvg-id="uatv [cl]" tvg-chno="109" tvg-logo="https://graph.facebook.com/uatvnoticias/picture?width=800&height=800" group-title="General",UATV [CL]
 https://pantera1-100gb-cl-movistar.dps.live/uatv/uatv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="uatv [cl]" tvg-chno="109" tvg-logo="https://graph.facebook.com/uatvnoticias/picture?width=800&height=800" group-title="General" verteles-cors="1",UATV [CL]
+#EXTINF:-1 tvg-id="uatv [cl]" tvg-chno="109" tvg-logo="https://graph.facebook.com/uatvnoticias/picture?width=800&height=800" group-title="General",UATV [CL]
 https://unlimited1-us.dps.live/uatv/uatv.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="ucv tv eventos [cl]" tvg-chno="110" group-title="General" verteles-cors="1",UCV TV Eventos [CL]
 https://pantera1-100gb-cl-movistar.dps.live/ucvtveventos/ucvtveventos.smil/playlist.m3u8
@@ -513,7 +513,7 @@ https://v1.tustreaming.cl/genialtv/index.m3u8
 https://live-evg8.tv360.bitel.com.pe/bitel/girovisualSRT-TRA/playlist.m3u8
 #EXTINF:-1 tvg-id="gvision [cl]" tvg-chno="154" tvg-logo="https://i.imgur.com/jUPHG21.png" group-title="Educación" verteles-cors="1",GVision [CL]
 https://videostream.chileservidores.com:8081/tome/index.m3u8
-#EXTINF:-1 tvg-id="iquique tv [cl]" tvg-chno="155" tvg-logo="https://i.imgur.com/ZpXXLox.png" group-title="General",Iquique TV [CL]
+#EXTINF:-1 tvg-id="iquique tv [cl]" tvg-chno="155" tvg-logo="https://i.imgur.com/ZpXXLox.png" group-title="General" verteles-cors="1",Iquique TV [CL]
 https://origin.skarnetchile.com:8081/iquiquetv-hd/index.m3u8
 #EXTINF:-1 tvg-id="isa tv [cl]" tvg-chno="156" tvg-logo="https://i.imgur.com/24qGdyn.jpeg" group-title="Religión" verteles-cors="1",ISA TV [CL]
 https://scl.edge.grupoz.cl/isatv/live/playlist.m3u8
@@ -555,7 +555,7 @@ https://envivo.osornotv.cl/memfs/cb5800be-330b-40c9-8519-af788c7e29eb.m3u8
 https://streampanelcp.palmundofm.cl/hls/palmundofm/visual/hd.m3u8
 #EXTINF:-1 tvg-id="patagonia radio tv [cl]" tvg-chno="175" tvg-logo="https://i.imgur.com/oFuWBZO.png" group-title="Música" verteles-cors="1",Patagonia Radio TV [CL]
 https://video01.logicahost.com.br/grupomedia/grupomedia/playlist.m3u8
-#EXTINF:-1 tvg-id="polar tv (chile) [cl]" tvg-chno="176" tvg-logo="https://i.imgur.com/4exfvPt.png" group-title="General" verteles-cors="1",Polar TV (Chile) [CL]
+#EXTINF:-1 tvg-id="polar tv (chile) [cl]" tvg-chno="176" tvg-logo="https://i.imgur.com/4exfvPt.png" group-title="General",Polar TV (Chile) [CL]
 https://polartv.webredirect.org/memfs/319ac83c-e602-4e91-8104-2b5501380b5e.m3u8
 #EXTINF:-1 tvg-id="primitivos tv [cl]" tvg-chno="177" tvg-logo="https://i.imgur.com/w9WpbTN.jpeg" group-title="General" verteles-cors="1",Primitivos TV [CL]
 https://5eaccbab48461.streamlock.net:1936/heqhvtgebg/heqhvtgebg/playlist.m3u8
@@ -577,7 +577,7 @@ https://stmv5.voxtvhd.com.br/edelweisstv/edelweisstv/playlist.m3u8
 https://tv.arkeo.cl:1936/elsembrador/elsembrador/playlist.m3u8
 #EXTINF:-1 tvg-id="radio fantasia tv [cl]" tvg-chno="186" tvg-logo="https://cdn.m3u.cl/logo/389_Radio_Fantasia_TV.png" group-title="General" verteles-cors="1",Radio Fantasia TV [CL]
 https://v2.tustreaming.cl/fantasiatv/index.m3u8
-#EXTINF:-1 tvg-id="radio frecuencia uno [cl]" tvg-chno="187" tvg-logo="https://cdn.m3u.cl/logo/1646_Radio_Frecuencia_Uno.png" group-title="General" verteles-cors="1",Radio Frecuencia Uno [CL]
+#EXTINF:-1 tvg-id="radio frecuencia uno [cl]" tvg-chno="187" tvg-logo="https://cdn.m3u.cl/logo/1646_Radio_Frecuencia_Uno.png" group-title="General",Radio Frecuencia Uno [CL]
 https://v1.tustreaming.cl/frecuencia1tv/index.m3u8
 #EXTINF:-1 tvg-id="radio la serena tv [cl]" tvg-chno="188" tvg-logo="https://i.imgur.com/65ftM3v.png" group-title="Música" verteles-cors="1",Radio La Serena TV [CL]
 https://5ff3d9babae13.streamlock.net/chrgkqgkyb/chrgkqgkyb/playlist.m3u8
@@ -615,7 +615,7 @@ https://streaming.purum.cl/ritoquetv/index.m3u8
 https://5ff3d9babae13.streamlock.net/wympnqeqts/wympnqeqts/playlist.m3u8
 #EXTINF:-1 tvg-id="sabor tv [cl]" tvg-chno="205" tvg-logo="https://cdn.m3u.cl/logo/416_Sabor_TV.png" group-title="Música" verteles-cors="1",Sabor TV [CL]
 https://v1.tustreaming.cl/sabortv/index.m3u8
-#EXTINF:-1 tvg-id="san nicolas tv [cl]" tvg-chno="206" tvg-logo="https://i.imgur.com/z94YCpH.png" group-title="General" verteles-cors="1",San Nicolas TV [CL]
+#EXTINF:-1 tvg-id="san nicolas tv [cl]" tvg-chno="206" tvg-logo="https://i.imgur.com/z94YCpH.png" group-title="General",San Nicolas TV [CL]
 https://v4.tustreaming.cl/sannicolastv/index.m3u8
 #EXTINF:-1 tvg-id="santa maria television [cl]" tvg-chno="207" tvg-logo="https://i.imgur.com/SnbGpoK.png" group-title="Otros" verteles-cors="1",Santa Maria Television [CL]
 https://pantera1-100gb-cl-movistar.dps.live/smtv/smtv.smil/playlist.m3u8
@@ -681,7 +681,7 @@ http://15.204.246.24:8080/DisneyHD/index.m3u8
 http://45.134.141.161:2200/ARG/Disney_Channel/index.m3u8
 #EXTINF:-1 tvg-id="disney channel latin america south [cl]" tvg-chno="238" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/f/ff/2024_Disney_Channel_text_logo.svg" group-title="Animación",Disney Channel Latin America South [CL]
 https://bantel-cdn1.iptvperu.tv:1936/btnscrtn/disney-channel-key/chunks.m3u8
-#EXTINF:-1 tvg-id="disney jr. latin america south [cl]" tvg-chno="239" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/e/e3/2024_Disney_Jr._Logo.svg" group-title="Animación",Disney Jr. Latin America South [CL]
+#EXTINF:-1 tvg-id="disney jr. latin america south [cl]" tvg-chno="239" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/e/e3/2024_Disney_Jr._Logo.svg" group-title="Animación" verteles-cors="1",Disney Jr. Latin America South [CL]
 http://45.185.163.75:8000/play/a016/index.m3u8
 #EXTINF:-1 tvg-id="disney jr. latin america south [cl]" tvg-chno="239" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/e/e3/2024_Disney_Jr._Logo.svg" group-title="Animación",Disney Jr. Latin America South [CL]
 http://bantel-cdn1.iptvperu.tv:1935/btnscrtn/disney_jr.stream/playlist.m3u8
