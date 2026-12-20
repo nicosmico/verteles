@@ -1,5 +1,5 @@
 {
-  "siguiente": 264,
+  "siguiente": 267,
   "numeros": {
     "canal 13 (senal de pruebas) [cl]": 1,
     "mega [cl]": 2,
@@ -263,6 +263,9 @@
     "tooncast [cl]": 260,
     "usa network latin america [cl]": 261,
     "libelulachile tv [cl]": 262,
-    "tnt sports [cl]": 263
+    "tnt sports [cl]": 263,
+    "disney channel latin america panregionalhd [cl]": 264,
+    "hola! tv latin america [cl]": 265,
+    "space alternate [cl]": 266
   }
 }
