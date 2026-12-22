@@ -1,5 +1,5 @@
 {
-  "siguiente": 267,
+  "siguiente": 277,
   "numeros": {
     "canal 13 (senal de pruebas) [cl]": 1,
     "mega [cl]": 2,
@@ -266,6 +266,16 @@
     "tnt sports [cl]": 263,
     "disney channel latin america panregionalhd [cl]": 264,
     "hola! tv latin america [cl]": 265,
-    "space alternate [cl]": 266
+    "space alternate [cl]": 266,
+    "oli tv [cl]": 267,
+    "polar tv [cl]": 268,
+    "televida [cl]": 269,
+    "animal planet latin america hd [cl]": 270,
+    "central tv [cl]": 271,
+    "crtv [cl]": 272,
+    "juntos tv [cl]": 273,
+    "star channel [cl]": 274,
+    "utv [cl]": 275,
+    "tvr [cl]": 276
   }
 }
