@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { mergeChile, parseChileTable } from '../src/domain/playlist/chileMerge';
+import { parsePreviousReport } from '../src/domain/playlist/chileProbe';
 import { downloadText, loadOrigins, parseOrigins, type OriginSpec } from './chile-origins.mjs';
 
 const m3u = (...lines: string[]) => ['#EXTM3U', ...lines].join('\n');
@@ -78,6 +79,15 @@ describe('downloadText', () => {
     await expect(downloadText('https://alplox.example/channels.m3u', { fetch, timeoutMs: 20 })).rejects.toThrow(/sin respuesta/);
     const html = (async () => new Response('<html>blocked</html>')) as unknown as typeof globalThis.fetch;
     await expect(downloadText('https://x.example/a', { fetch: html })).rejects.toThrow(/M3U/);
+  });
+
+  it('gives a text that is not an M3U when asked to, like the JSON report of the previous run', async () => {
+    const report = JSON.stringify({ canales: 265, fuentesProbadas: { 'https://a.example/tvn.m3u8': { fallasSeguidas: 2 } } });
+    const site = (async () => new Response(report)) as unknown as typeof globalThis.fetch;
+
+    const text = await downloadText('https://site.example/chile/chile.json', { fetch: site, requireM3u: false });
+
+    expect(parsePreviousReport(text)).toEqual({ failures: { 'https://a.example/tvn.m3u8': 2 }, downloadedAt: {}, channels: 265 });
   });
 
   it('stops at the size limit, whether the server declares its size or not', async () => {

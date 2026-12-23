@@ -58,7 +58,7 @@ export async function downloadText(url, { fetch = globalThis.fetch, timeoutMs = 
       }
     }
     const text = new TextDecoder().decode(Buffer.concat(chunks));
-    if (!text.replace(/^﻿/, '').trimStart().startsWith('#EXTM3U')) throw new Error('no es un M3U');
+    if (requireM3u && !text.replace(/^﻿/, '').trimStart().startsWith('#EXTM3U')) throw new Error('no es un M3U');
     return text;
   } catch (error) {
     if (signal.aborted) throw new Error(`sin respuesta en ${timeoutMs / 1000} s`);
