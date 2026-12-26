@@ -1,5 +1,5 @@
 {
-  "siguiente": 277,
+  "siguiente": 278,
   "numeros": {
     "canal 13 (senal de pruebas) [cl]": 1,
     "mega [cl]": 2,
@@ -276,6 +276,7 @@
     "juntos tv [cl]": 273,
     "star channel [cl]": 274,
     "utv [cl]": 275,
-    "tvr [cl]": 276
+    "tvr [cl]": 276,
+    "club tv (chile) [cl]": 277
   }
 }
