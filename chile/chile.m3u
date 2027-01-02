@@ -13,7 +13,7 @@ http://186.33.57.100:8000/play/a1h4/index.m3u8
 http://15.204.246.24:8080/CHVHD/index.m3u8
 #EXTINF:-1 tvg-id="chilevision [cl]" tvg-chno="3" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/8/87/Emblema_de_Chilevisi%C3%B3n.svg" group-title="General",Chilevisión [CL]
 https://redirector.rudo.video/hls-video/10b92cafdf3646cbc1e727f3dc76863621a327fd/chv/chv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="tvn [cl]" tvg-chno="4" tvg-logo="https://i.imgur.com/3FKZHL4.png" group-title="General" verteles-cors="1",TVN [CL]
+#EXTINF:-1 tvg-id="tvn [cl]" tvg-chno="4" tvg-logo="https://i.imgur.com/3FKZHL4.png" group-title="General",TVN [CL]
 http://15.204.246.24:8080/TVNHD/index.m3u8
 #EXTINF:-1 tvg-id="tvn [cl]" tvg-chno="4" tvg-logo="https://i.imgur.com/3FKZHL4.png" group-title="General",TVN [CL]
 https://iptv2.intersurtv.cl/TVN/index.m3u8
@@ -137,11 +137,11 @@ https://unlimited1-cl-isp.dps.live/canal2/canal2.smil/playlist.m3u8
 https://5ff3d9babae13.streamlock.net/aufymdjpjf/aufymdjpjf/playlist.m3u8
 #EXTINF:-1 tvg-id="canal 5 pto. montt [cl]" tvg-chno="39" tvg-logo="https://canal5.cl/wp/wp-content/uploads/2025/06/canal5-300x169.png" group-title="General" verteles-cors="1",Canal 5 Pto. Montt [CL]
 https://5ff3d9babae13.streamlock.net:443/aufymdjpjf/aufymdjpjf/playlist.m3u8
-#EXTINF:-1 tvg-id="canal 9 [cl]" tvg-chno="40" tvg-logo="https://graph.facebook.com/BioBioTV/picture?width=800&height=800" group-title="General",Canal 9 [CL]
+#EXTINF:-1 tvg-id="canal 9 [cl]" tvg-chno="40" tvg-logo="https://graph.facebook.com/BioBioTV/picture?width=800&height=800" group-title="General" verteles-cors="1",Canal 9 [CL]
 https://unlimited6-cl.dps.live/c9/c9.smil/c9/livestream1/chunks.m3u8
-#EXTINF:-1 tvg-id="canal 9 [cl]" tvg-chno="40" tvg-logo="https://graph.facebook.com/BioBioTV/picture?width=800&height=800" group-title="General",Canal 9 [CL]
+#EXTINF:-1 tvg-id="canal 9 [cl]" tvg-chno="40" tvg-logo="https://graph.facebook.com/BioBioTV/picture?width=800&height=800" group-title="General" verteles-cors="1",Canal 9 [CL]
 https://unlimited1-cl-isp.dps.live/c9/c9.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="canal 9 [cl]" tvg-chno="40" tvg-logo="https://graph.facebook.com/BioBioTV/picture?width=800&height=800" group-title="General",Canal 9 [CL]
+#EXTINF:-1 tvg-id="canal 9 [cl]" tvg-chno="40" tvg-logo="https://graph.facebook.com/BioBioTV/picture?width=800&height=800" group-title="General" verteles-cors="1",Canal 9 [CL]
 https://unlimited6-cl.dps.live/c9/c9.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="canal local quillota [cl]" tvg-chno="41" tvg-logo="https://canallocal.cl/wp-content/uploads/2020/04/cropped-CANALLOCAL-2.png" group-title="General" verteles-cors="1",Canal Local Quillota [CL]
 https://v2.tustreaming.cl/canallocalcl/index.m3u8
@@ -163,11 +163,11 @@ https://wifispeed.trapemn.tv:1936/comunales/caracola-tv/chunks.m3u8
 https://mdstrm.com/live-stream-playlist/63a06468117f42713374addd.m3u8
 #EXTINF:-1 tvg-id="chile channel tv [cl]" tvg-chno="45" tvg-logo="https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/1f/dd/0d/1fdd0d87-c7de-609a-8682-40859129708f/AppIcon-BuildServer-0-0-1x_U007emarketing-0-11-0-85-220.png/200x200ia-75.webp" group-title="Aire libre" verteles-cors="1",Chile Channel TV [CL]
 https://v2.tustreaming.cl/chilechannel/index.m3u8
-#EXTINF:-1 tvg-id="chiloe red 25 [cl]" tvg-chno="46" tvg-logo="https://graph.facebook.com/chiloered25/picture?width=800&height=800" group-title="General" verteles-cors="1",Chiloé Red 25 [CL]
+#EXTINF:-1 tvg-id="chiloe red 25 [cl]" tvg-chno="46" tvg-logo="https://graph.facebook.com/chiloered25/picture?width=800&height=800" group-title="General",Chiloé Red 25 [CL]
 https://v2.tustreaming.cl/chiloered/index.m3u8
-#EXTINF:-1 tvg-id="clicktv chile (coronel) [cl]" tvg-chno="47" tvg-logo="https://graph.facebook.com/clicktvchile/picture?width=800&height=800" group-title="General" verteles-cors="1",ClickTv Chile (Coronel) [CL]
+#EXTINF:-1 tvg-id="clicktv chile (coronel) [cl]" tvg-chno="47" tvg-logo="https://graph.facebook.com/clicktvchile/picture?width=800&height=800" group-title="General",ClickTv Chile (Coronel) [CL]
 https://v2.tustreaming.cl/clicktv/playlist.m3u8
-#EXTINF:-1 tvg-id="clicktv chile (coronel) [cl]" tvg-chno="47" tvg-logo="https://graph.facebook.com/clicktvchile/picture?width=800&height=800" group-title="General" verteles-cors="1",ClickTv Chile (Coronel) [CL]
+#EXTINF:-1 tvg-id="clicktv chile (coronel) [cl]" tvg-chno="47" tvg-logo="https://graph.facebook.com/clicktvchile/picture?width=800&height=800" group-title="General",ClickTv Chile (Coronel) [CL]
 https://v2.tustreaming.cl/clicktv/index.m3u8
 #EXTINF:-1 tvg-id="club tv santa juana [cl]" tvg-chno="48" tvg-logo="https://graph.facebook.com/clubtvcanal/picture?width=800&height=800" group-title="General" verteles-cors="1",Club TV Santa Juana [CL]
 https://cloudpro.servidoresdestream.com:8081/8010/index.m3u8
@@ -323,7 +323,7 @@ https://ibanez.servercl.com/hls/live.m3u8
 https://mdstrm.com/live-stream-playlist/6580414b99f9d36397019551.m3u8
 #EXTINF:-1 tvg-id="radio romantica tv [cl]" tvg-chno="90" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/8/8b/Marca-radio-romantica.jpg" group-title="Música",Radio Romántica TV [CL]
 https://mdstrm.com/live-stream-playlist/63a0674c1137d408b45d4821.m3u8
-#EXTINF:-1 tvg-id="rtc television [cl]" tvg-chno="91" tvg-logo="https://www.rtctelevision.cl/images/logortc.png" group-title="General",RTC Television [CL]
+#EXTINF:-1 tvg-id="rtc television [cl]" tvg-chno="91" tvg-logo="https://www.rtctelevision.cl/images/logortc.png" group-title="General" verteles-cors="1",RTC Television [CL]
 https://scl.edge.grupoz.cl/rtcstreaming/live/playlist.m3u8
 #EXTINF:-1 tvg-id="sextavision [cl]" tvg-chno="92" tvg-logo="https://sextavision.cl/wp-content/uploads/2024/06/cropped-ojo-SV-32x32.png" group-title="General" verteles-cors="1",Sextavision [CL]
 https://5ff3d9babae13.streamlock.net:443/fzkqsdfray/fzkqsdfray/playlist.m3u8
@@ -369,9 +369,9 @@ https://unlimited1-cl-isp.dps.live/uct/uct.smil/playlist.m3u8
 https://unlimited2-cl-isp.dps.live/uct/uct.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="tv uct (u. catolica de temuco) [cl]" tvg-chno="102" tvg-logo="https://tvuct.cl/wp-content/uploads/2023/08/logo-white.png" group-title="General" verteles-cors="1",TV UCT (U. Católica de Temuco) [CL]
 https://unlimited1-us.dps.live/uct/uct.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="tv5 linares [cl]" tvg-chno="103" tvg-logo="https://s3-mspro.nyc3.cdn.digitaloceanspaces.com/tenant/5f47d1b0c6169d337c4d532e/mediaLibrary/photo/dfc35dae-1ef2-41dc-a0b5-79e0522be723-extra-large-standard-q100.webp" group-title="General" verteles-cors="1",TV5 Linares [CL]
+#EXTINF:-1 tvg-id="tv5 linares [cl]" tvg-chno="103" tvg-logo="https://s3-mspro.nyc3.cdn.digitaloceanspaces.com/tenant/5f47d1b0c6169d337c4d532e/mediaLibrary/photo/dfc35dae-1ef2-41dc-a0b5-79e0522be723-extra-large-standard-q100.webp" group-title="General",TV5 Linares [CL]
 https://v1.tustreaming.cl/tv5linares/index.m3u8
-#EXTINF:-1 tvg-id="tv5 linares [cl]" tvg-chno="103" tvg-logo="https://s3-mspro.nyc3.cdn.digitaloceanspaces.com/tenant/5f47d1b0c6169d337c4d532e/mediaLibrary/photo/dfc35dae-1ef2-41dc-a0b5-79e0522be723-extra-large-standard-q100.webp" group-title="General" verteles-cors="1",TV5 Linares [CL]
+#EXTINF:-1 tvg-id="tv5 linares [cl]" tvg-chno="103" tvg-logo="https://s3-mspro.nyc3.cdn.digitaloceanspaces.com/tenant/5f47d1b0c6169d337c4d532e/mediaLibrary/photo/dfc35dae-1ef2-41dc-a0b5-79e0522be723-extra-large-standard-q100.webp" group-title="General",TV5 Linares [CL]
 https://v1.tustreaming.cl/tv5linares/tracks-v1a1/mono.m3u8
 #EXTINF:-1 tvg-id="tvo san vicente [cl]" tvg-chno="104" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/2/23/Logotipo_TVO_San_Vicente.png" group-title="General" verteles-cors="1",TVO San Vicente [CL]
 https://5ff3d9babae13.streamlock.net/8014/8014/playlist.m3u8
@@ -529,7 +529,7 @@ https://v1.tustreaming.cl/melinkana/index.m3u8
 https://tv.arkeo.cl:1936/radiolila/radiolila/playlist.m3u8
 #EXTINF:-1 tvg-id="maray tv [cl]" tvg-chno="163" tvg-logo="https://i.imgur.com/YinMA8c.png" group-title="General" verteles-cors="1",Maray TV [CL]
 https://5eaccbab48461.streamlock.net:1936/8242/ngrp:8242_all/playlist.m3u8
-#EXTINF:-1 tvg-id="mas radio tv [cl]" tvg-chno="164" tvg-logo="https://cdn.m3u.cl/logo/1495_Mas_Radio_TV.png" group-title="General",Mas Radio TV [CL]
+#EXTINF:-1 tvg-id="mas radio tv [cl]" tvg-chno="164" tvg-logo="https://cdn.m3u.cl/logo/1495_Mas_Radio_TV.png" group-title="General" verteles-cors="1",Mas Radio TV [CL]
 https://iptv.intersurtv.cl/intersur_mauletv/index.m3u8
 #EXTINF:-1 tvg-id="mtna tv [cl]" tvg-chno="165" tvg-logo="https://i.imgur.com/v7SA92F.png" group-title="Religión" verteles-cors="1",MTNA TV [CL]
 https://live.mtna.tv/hls/mtna/mtna.m3u8
@@ -557,7 +557,7 @@ https://video01.logicahost.com.br/grupomedia/grupomedia/playlist.m3u8
 https://polartv.webredirect.org/memfs/319ac83c-e602-4e91-8104-2b5501380b5e.m3u8
 #EXTINF:-1 tvg-id="primitivos tv [cl]" tvg-chno="177" tvg-logo="https://i.imgur.com/w9WpbTN.jpeg" group-title="General" verteles-cors="1",Primitivos TV [CL]
 https://5eaccbab48461.streamlock.net:1936/heqhvtgebg/heqhvtgebg/playlist.m3u8
-#EXTINF:-1 tvg-id="radio ancoa tv [cl]" tvg-chno="178" tvg-logo="https://cdn.m3u.cl/logo/406_Radio_Ancoa_TV.png" group-title="General" verteles-cors="1",Radio Ancoa TV [CL]
+#EXTINF:-1 tvg-id="radio ancoa tv [cl]" tvg-chno="178" tvg-logo="https://cdn.m3u.cl/logo/406_Radio_Ancoa_TV.png" group-title="General",Radio Ancoa TV [CL]
 https://v2.tustreaming.cl/radioancoatv/index.m3u8
 #EXTINF:-1 tvg-id="radio armonia tv [cl]" tvg-chno="179" tvg-logo="https://i.imgur.com/puWBnP3.png" group-title="Religión" verteles-cors="1",Radio Armonia TV [CL]
 https://v2.tustreaming.cl/armoniamovil/index.m3u8
@@ -639,7 +639,7 @@ https://unlimited1-us.dps.live/thema/thema.smil/playlist.m3u8
 https://v2.tustreaming.cl/tnetv/index.m3u8
 #EXTINF:-1 tvg-id="turf movil [cl]" tvg-chno="218" tvg-logo="https://i.imgur.com/TwIe4lK.png" group-title="Deportes" verteles-cors="1",Turf Movil [CL]
 https://tvturf4.janus.cl/playlist/stream.m3u8?d=w&id=
-#EXTINF:-1 tvg-id="turismo travel tv [cl]" tvg-chno="219" tvg-logo="https://i.imgur.com/4ixl8Px.png" group-title="Viajes",Turismo Travel TV [CL]
+#EXTINF:-1 tvg-id="turismo travel tv [cl]" tvg-chno="219" tvg-logo="https://i.imgur.com/4ixl8Px.png" group-title="Viajes" verteles-cors="1",Turismo Travel TV [CL]
 https://stmv3.voxtvhd.com.br/turismotraveltv/turismotraveltv/playlist.m3u8
 #EXTINF:-1 tvg-id="turno [cl]" tvg-chno="220" tvg-logo="https://i.imgur.com/XuSeHBt.png" group-title="Noticias" verteles-cors="1",Turno [CL]
 https://redirector.dps.live/hls/turno/playlist.m3u8
@@ -693,7 +693,7 @@ http://38.87.224.19:2220/play/a01p/index.m3u8
 http://38.250.174.39:8199/play/a03f/index.m3u8
 #EXTINF:-1 tvg-id="lifetime latin america [cl]" tvg-chno="247" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Logo_Lifetime_2020.svg/960px-Logo_Lifetime_2020.svg.png" group-title="Entretenimiento" verteles-cors="1",Lifetime Latin America [CL]
 http://138.121.15.230:9002/LIFETIME/index.m3u8
-#EXTINF:-1 tvg-id="mtv latin america [cl]" tvg-chno="248" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/MTV_2021_%28brand_version%29.svg/960px-MTV_2021_%28brand_version%29.svg.png" group-title="Entretenimiento" verteles-cors="1",MTV Latin America [CL]
+#EXTINF:-1 tvg-id="mtv latin america [cl]" tvg-chno="248" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/MTV_2021_%28brand_version%29.svg/960px-MTV_2021_%28brand_version%29.svg.png" group-title="Entretenimiento",MTV Latin America [CL]
 http://15.204.246.24:8080/MTVHD/index.m3u8
 #EXTINF:-1 tvg-id="national geographic latin america [cl]" tvg-chno="249" tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Natgeologo.svg/960px-Natgeologo.svg.png" group-title="Documentales" verteles-cors="1",National Geographic Latin America [CL]
 http://15.204.246.24:8080/NatGeoHD/index.m3u8
